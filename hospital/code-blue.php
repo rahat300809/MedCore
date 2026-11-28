@@ -110,20 +110,20 @@ require __DIR__ . '/../app/views/layout/portal_shell_start.php';
         <div>
           <h3 style="margin:0;font-size:1.05rem;color:#0f172a">AudioToText + Groq Co-Pilot</h3>
           <p style="margin:0.15rem 0 0;font-size:0.8rem;color:var(--muted)">
-            Whisper অডিও→টেক্সট · Groq ইন্টারভেনশন sort/রেকর্ড · Pulse/Epi রিমাইন্ডার
+            Record → Whisper টেক্সট → Groq ইন্টারভেনশন sort · Pulse/Epi রিমাইন্ডার
           </p>
         </div>
       </div>
       <div style="display:flex;align-items:center;gap:0.5rem">
         <button type="button" class="mc-btn mc-btn-primary mc-btn-sm" id="btnVoiceToggle" onclick="toggleVoiceListening()">
-          <i class="bi bi-mic-fill"></i> <span id="voiceBtnText">Start listening</span>
+          <i class="bi bi-mic-fill"></i> <span id="voiceBtnText">Start recording</span>
         </button>
       </div>
     </div>
 
     <div class="cb-transcript-box" id="transcriptBox">
       <span class="transcript-placeholder" id="transcriptPlaceholder">
-        মাইক চালু করুন — টিম যে কথা বলবে (Epi, Shock, CPR, ROSC) Whisper ট্রান্সক্রাইব করে Groq সাজিয়ে ledger-এ লিখবে। অথবা নিচের simulate chips ব্যবহার করুন।
+        <strong>Start recording</strong> → কথা বলুন (Epi / Shock / CPR / ROSC) ≥2 সেকেন্ড → <strong>Stop &amp; transcribe</strong>। পুরো অডিও একবারে Whisper-এ যাবে। অথবা নিচের simulate chips ব্যবহার করুন।
       </span>
       <span id="liveTranscriptText" style="color:#0f172a;font-weight:600"></span>
     </div>
@@ -550,32 +550,47 @@ function toggleVoiceListening() {
     cbAudioClient = MedCoreAudioToText.create({
       endpoint: '<?= APP_URL ?>/audio-transcribe.php',
       mode: 'code_blue',
-      chunkMs: 4500,
-      onPartial: function (t) {
-        document.getElementById('transcriptPlaceholder').style.display = 'none';
-        document.getElementById('liveTranscriptText').textContent = t;
-      },
       onFinal: function (t) {
         document.getElementById('transcriptPlaceholder').style.display = 'none';
         document.getElementById('liveTranscriptText').textContent = t;
-        if (engineEl) engineEl.style.color = '';
+        if (engineEl) {
+          engineEl.style.color = '';
+          engineEl.textContent = 'Transcribed · sending to Groq ACLS sort…';
+        }
         processTranscriptWithGroq(t);
       },
-      onStatus: function (s) {
+      onStatus: function (s, extra) {
         if (!engineEl) return;
-        if (s === 'whisper') {
-          engineEl.style.color = '';
-          engineEl.textContent = 'Engine: Whisper (AudioToText) → Groq refine + ACLS sort · speak clearly, text appears every ~4–5s';
+        engineEl.style.color = '';
+        if (s === 'recording') {
+          const sec = Math.floor(((extra && extra.elapsedMs) || 0) / 1000);
+          engineEl.textContent = 'Recording… ' + sec + 's — speak now, then press Stop & transcribe';
         } else if (s === 'uploading') {
-          engineEl.style.color = '';
-          engineEl.textContent = 'Uploading audio segment to Whisper…';
-        } else if (s === 'webspeech') {
-          engineEl.style.color = '';
-          engineEl.textContent = 'Engine: Web Speech fallback → Groq';
+          engineEl.textContent = 'Uploading full recording to Whisper…';
+          btnText.textContent = 'Transcribing…';
+          btn.disabled = true;
+        } else if (s === 'done') {
+          engineEl.textContent = 'Done — Whisper text ready';
+          btn.disabled = false;
+          btnText.textContent = 'Start recording';
+          btn.classList.remove('mc-btn-danger');
+          pulse.classList.remove('listening');
+          isListening = false;
+        } else if (s === 'idle') {
+          btn.disabled = false;
+          btnText.textContent = 'Start recording';
+          btn.classList.remove('mc-btn-danger');
+          pulse.classList.remove('listening');
+          isListening = false;
         }
       },
       onError: function (msg) {
         console.warn('ASR:', msg);
+        btn.disabled = false;
+        btnText.textContent = 'Start recording';
+        btn.classList.remove('mc-btn-danger');
+        pulse.classList.remove('listening');
+        isListening = false;
         if (engineEl) {
           engineEl.style.color = '#b42318';
           engineEl.textContent = 'ASR: ' + msg;
@@ -584,21 +599,23 @@ function toggleVoiceListening() {
     });
     cbAudioClient.start().then(function () {
       isListening = true;
-      btnText.textContent = 'Listening…';
+      btnText.textContent = 'Stop & transcribe';
       btn.classList.add('mc-btn-danger');
       pulse.classList.add('listening');
       document.getElementById('transcriptPlaceholder').style.display = 'none';
-      if (engineEl) engineEl.textContent = 'Listening… allow mic, then speak (Epi / Shock / CPR).';
+      document.getElementById('liveTranscriptText').textContent = 'Recording…';
+      if (engineEl) engineEl.textContent = 'Recording… speak (Epi / Shock / CPR), then stop.';
     }).catch(function (err) {
-      alert('Microphone permission required for AudioToText. ' + (err && err.message ? err.message : ''));
+      alert('Microphone permission required. ' + (err && err.message ? err.message : ''));
     });
   } else {
-    isListening = false;
     if (cbAudioClient) cbAudioClient.stop();
-    if (recognition) recognition.stop();
-    btnText.textContent = 'Start listening';
-    btn.classList.remove('mc-btn-danger');
-    pulse.classList.remove('listening');
+    btnText.textContent = 'Transcribing…';
+    btn.disabled = true;
+    if (engineEl) {
+      engineEl.style.color = '';
+      engineEl.textContent = 'Stopping recorder → Whisper…';
+    }
   }
 }
 

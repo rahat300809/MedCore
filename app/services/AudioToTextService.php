@@ -80,7 +80,7 @@ class AudioToTextService {
             : 'You clean doctor-patient consultation speech-to-text. Fix medical terms, keep Bengali and English as spoken. Return ONLY the cleaned transcript.';
 
         $postData = [
-            'model' => GROQ_MODEL,
+            'model' => 'qwen/qwen3.8-27b',
             'messages' => [
                 ['role' => 'system', 'content' => $system],
                 ['role' => 'user', 'content' => $rawText],

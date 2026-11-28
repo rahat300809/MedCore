@@ -327,15 +327,24 @@ require_once __DIR__ . '/../app/views/media.php';
       z-index: 10;
       box-shadow: 0 20px 45px -10px rgba(15, 23, 42, 0.12), 0 4px 12px rgba(0, 0, 0, 0.03), inset 0 1px 0 #ffffff;
     }
+    @media (max-width: 768px) {
+      .filter-card-bar {
+        margin-top: 18px;
+        padding: 18px 16px;
+      }
+    }
     .filter-form-grid {
       display: grid;
       grid-template-columns: 2.2fr 1.6fr 1.2fr;
       gap: 18px;
       align-items: flex-end;
+      width: 100%;
+      box-sizing: border-box;
     }
     @media (max-width: 900px) {
       .filter-form-grid {
         grid-template-columns: 1fr;
+        gap: 14px;
       }
     }
     .filter-field-col {
@@ -343,6 +352,8 @@ require_once __DIR__ . '/../app/views/media.php';
       flex-direction: column;
       gap: 6px;
       width: 100%;
+      min-width: 0;
+      box-sizing: border-box;
     }
     .filter-field-col label {
       font-size: 11.5px;
@@ -351,6 +362,8 @@ require_once __DIR__ . '/../app/views/media.php';
       text-transform: uppercase;
       letter-spacing: 0.5px;
       margin: 0;
+      display: block;
+      line-height: 1.3;
     }
     .filter-input-wrap {
       position: relative;
