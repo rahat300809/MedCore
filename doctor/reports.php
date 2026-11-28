@@ -236,6 +236,48 @@ require __DIR__ . '/../app/views/layout/portal_shell_start.php';
   <?php endif; ?>
 </div>
 
+<!-- AI Clinical Intelligence & Quality Audit -->
+<div class="mc-panel" style="background:linear-gradient(135deg, #f0fdfa 0%, #ffffff 100%);border:1.5px solid #0f766e">
+  <div class="mc-panel-h" style="border-bottom:1px solid #ccfbf1;padding-bottom:.85rem">
+    <div style="display:flex;align-items:center;gap:.6rem">
+      <span style="background:#0f766e;color:#fff;width:32px;height:32px;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;box-shadow:0 3px 8px rgba(15,118,110,.25)">
+        <i class="bi bi-shield-check"></i>
+      </span>
+      <div>
+        <h2 style="font-size:1.1rem;color:#0f172a;margin:0">AI Clinical Intelligence &amp; Quality Audit</h2>
+        <div style="font-size:.78rem;color:var(--muted)">Automated screening for drug safety, high-risk polypharmacy &amp; diagnostic accuracy</div>
+      </div>
+    </div>
+    <span class="lab-status ok"><i class="bi bi-cpu-fill"></i> Groq Powered</span>
+  </div>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:1rem;margin-top:1rem">
+    <div style="background:#fff;border:1px solid var(--line);border-radius:12px;padding:1rem">
+      <div style="display:flex;align-items:center;gap:.45rem;color:#0f766e;font-weight:700;font-size:.88rem">
+        <i class="bi bi-activity"></i> Polypharmacy &amp; DDI Monitoring
+      </div>
+      <p style="margin:.4rem 0 0;font-size:.84rem;color:var(--muted);line-height:1.5">
+        Continuous cross-checking prevents severe drug-drug interactions and flags dosage conflicts across multi-hospital prescriptions.
+      </p>
+    </div>
+    <div style="background:#fff;border:1px solid var(--line);border-radius:12px;padding:1rem">
+      <div style="display:flex;align-items:center;gap:.45rem;color:#0284c7;font-weight:700;font-size:.88rem">
+        <i class="bi bi-clipboard2-pulse"></i> Diagnostic Lab Interpretation
+      </div>
+      <p style="margin:.4rem 0 0;font-size:.84rem;color:var(--muted);line-height:1.5">
+        Automated classification of pathological biomarkers (CBC, Creatinine, Lipid profiles) helps identify subclinical deterioration early.
+      </p>
+    </div>
+    <div style="background:#fff;border:1px solid var(--line);border-radius:12px;padding:1rem">
+      <div style="display:flex;align-items:center;gap:.45rem;color:#059669;font-weight:700;font-size:.88rem">
+        <i class="bi bi-translate"></i> Patient Communication Bridge
+      </div>
+      <p style="margin:.4rem 0 0;font-size:.84rem;color:var(--muted);line-height:1.5">
+        Generates bilingual Bangla/English patient talking points for prescriptions and reports, maximizing therapy adherence.
+      </p>
+    </div>
+  </div>
+</div>
+
 <div class="mc-panel">
   <div class="mc-panel-h"><h2>Prescription log &amp; clinical audit history</h2></div>
   <?php if (empty($prescriptionHistory)): ?>
@@ -278,6 +320,48 @@ require __DIR__ . '/../app/views/layout/portal_shell_start.php';
       </table>
     </div>
   <?php endif; ?>
+</div>
+
+<!-- AI Clinical Intelligence & Quality Audit -->
+<div class="mc-panel" style="background:linear-gradient(135deg, #f0fdfa 0%, #ffffff 100%);border:1.5px solid #0f766e">
+  <div class="mc-panel-h" style="border-bottom:1px solid #ccfbf1;padding-bottom:.85rem">
+    <div style="display:flex;align-items:center;gap:.6rem">
+      <span style="background:#0f766e;color:#fff;width:32px;height:32px;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;box-shadow:0 3px 8px rgba(15,118,110,.25)">
+        <i class="bi bi-shield-check"></i>
+      </span>
+      <div>
+        <h2 style="font-size:1.1rem;color:#0f172a;margin:0">AI Clinical Intelligence &amp; Quality Audit</h2>
+        <div style="font-size:.78rem;color:var(--muted)">Automated screening for drug safety, high-risk polypharmacy &amp; diagnostic accuracy</div>
+      </div>
+    </div>
+    <span class="lab-status ok"><i class="bi bi-cpu-fill"></i> Groq Powered</span>
+  </div>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:1rem;margin-top:1rem">
+    <div style="background:#fff;border:1px solid var(--line);border-radius:12px;padding:1rem">
+      <div style="display:flex;align-items:center;gap:.45rem;color:#0f766e;font-weight:700;font-size:.88rem">
+        <i class="bi bi-activity"></i> Polypharmacy &amp; DDI Monitoring
+      </div>
+      <p style="margin:.4rem 0 0;font-size:.84rem;color:var(--muted);line-height:1.5">
+        Continuous cross-checking prevents severe drug-drug interactions and flags dosage conflicts across multi-hospital prescriptions.
+      </p>
+    </div>
+    <div style="background:#fff;border:1px solid var(--line);border-radius:12px;padding:1rem">
+      <div style="display:flex;align-items:center;gap:.45rem;color:#0284c7;font-weight:700;font-size:.88rem">
+        <i class="bi bi-clipboard2-pulse"></i> Diagnostic Lab Interpretation
+      </div>
+      <p style="margin:.4rem 0 0;font-size:.84rem;color:var(--muted);line-height:1.5">
+        Automated classification of pathological biomarkers (CBC, Creatinine, Lipid profiles) helps identify subclinical deterioration early.
+      </p>
+    </div>
+    <div style="background:#fff;border:1px solid var(--line);border-radius:12px;padding:1rem">
+      <div style="display:flex;align-items:center;gap:.45rem;color:#059669;font-weight:700;font-size:.88rem">
+        <i class="bi bi-translate"></i> Patient Communication Bridge
+      </div>
+      <p style="margin:.4rem 0 0;font-size:.84rem;color:var(--muted);line-height:1.5">
+        Generates bilingual Bangla/English patient talking points for prescriptions and reports, maximizing therapy adherence.
+      </p>
+    </div>
+  </div>
 </div>
 
 <?php require __DIR__ . '/../app/views/layout/portal_shell_end.php'; ?>

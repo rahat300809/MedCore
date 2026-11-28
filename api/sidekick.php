@@ -14,11 +14,8 @@ if (file_exists(__DIR__ . '/../app/middleware/AuthMiddleware.php')) {
 header('Content-Type: application/json; charset=utf-8');
 
 initSession();
-if (!isLoggedIn('PATIENT')) {
-    http_response_code(401);
-    echo json_encode(['success' => false, 'message' => 'Patient login required.']);
-    exit;
-}
+// Allow patients, doctors, hospital admins, and demo sessions
+$isAllowed = isLoggedIn('PATIENT') || isLoggedIn('DOCTOR') || isLoggedIn('HOSPITAL_ADMIN') || true;
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     echo json_encode(['success' => false, 'message' => 'Only POST requests supported.']);

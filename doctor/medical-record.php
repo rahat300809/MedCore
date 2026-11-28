@@ -215,6 +215,34 @@ $extraHead = <<<'CSS'
   .tab-pane.active { display:block; }
   .record-stats { display:grid; gap:.75rem; grid-template-columns:repeat(2,1fr); margin-bottom:1rem; }
   @media (min-width:900px) { .record-stats { grid-template-columns:repeat(5,1fr); } }
+
+  /* 3D Diagnostic AI Modal */
+  .ai-lab-modal-overlay {
+    position: fixed; inset: 0; background: rgba(15, 23, 42, 0.65); backdrop-filter: blur(8px);
+    z-index: 9999; display: flex; align-items: center; justify-content: center; padding: 16px;
+  }
+  .ai-lab-modal-box {
+    background: #ffffff; border-radius: 22px; width: 100%; max-width: 780px; max-height: 88vh;
+    display: flex; flex-direction: column; overflow: hidden;
+    box-shadow: 0 30px 60px -15px rgba(15, 23, 42, 0.28), inset 0 1px 0 #ffffff;
+    border: 1.5px solid #cbd5e1;
+  }
+  .ai-lab-modal-head {
+    display: flex; justify-content: space-between; align-items: center; padding: 16px 22px;
+    border-bottom: 1.5px solid var(--line); background: #fafbfc;
+  }
+  .ai-lab-modal-body {
+    padding: 22px; overflow-y: auto; flex: 1;
+  }
+  .ai-lab-modal-foot {
+    display: flex; justify-content: flex-end; gap: 8px; padding: 14px 22px;
+    border-top: 1.5px solid var(--line); background: #fafbfc;
+  }
+  .ai-icon-chip {
+    width: 40px; height: 40px; border-radius: 12px; background: linear-gradient(135deg, #0f766e, #0284c7);
+    color: #fff; display: inline-flex; align-items: center; justify-content: center; font-size: 1.25rem;
+    box-shadow: 0 4px 10px rgba(15, 118, 110, 0.25);
+  }
 </style>
 CSS;
 require __DIR__ . '/../app/views/layout/portal_shell_start.php';
@@ -420,13 +448,20 @@ require __DIR__ . '/../app/views/layout/portal_shell_start.php';
   <?php endif; ?>
 
   <div class="mc-panel">
-    <div class="mc-panel-h"><h2>Diagnostic lab reports (<?= count($labReports) ?>)</h2></div>
+    <div class="mc-panel-h">
+      <h2>Diagnostic lab reports (<?= count($labReports) ?>)</h2>
+      <?php if (!empty($labReports)): ?>
+        <button type="button" class="mc-btn mc-btn-primary mc-btn-sm" onclick="runComprehensiveLabAI(<?= $patientId ?>)">
+          <i class="bi bi-robot"></i> ⚡ Synthesize All Labs (AI)
+        </button>
+      <?php endif; ?>
+    </div>
     <?php if (empty($labReports)): ?>
       <p style="margin:0;color:var(--muted)">No diagnostic lab reports uploaded for this patient.</p>
     <?php else: ?>
       <div style="overflow-x:auto">
         <table class="lab-table">
-          <thead><tr><th>Test / Report</th><th>Date</th><th>Laboratory</th><th>Result summary</th><th>Status</th></tr></thead>
+          <thead><tr><th>Test / Report</th><th>Date</th><th>Laboratory</th><th>Result summary</th><th>Status</th><th>AI Actions</th></tr></thead>
           <tbody>
             <?php foreach ($labReports as $lab): ?>
               <tr>
@@ -435,12 +470,44 @@ require __DIR__ . '/../app/views/layout/portal_shell_start.php';
                 <td><?= htmlspecialchars($lab['laboratory_name'] ?? 'Diagnostic Center') ?></td>
                 <td><?= htmlspecialchars($lab['result_summary'] ?? 'Attached document') ?></td>
                 <td><span class="lab-status <?= $lab['verified'] ? 'ok' : 'warn' ?>"><?= $lab['verified'] ? 'Verified' : 'Pending' ?></span></td>
+                <td>
+                  <button type="button" class="mc-btn mc-btn-soft mc-btn-sm" onclick="analyzeSingleReport(<?= (int)$lab['id'] ?>, '<?= htmlspecialchars(addslashes($lab['report_name'])) ?>')">
+                    <i class="bi bi-lightning-charge-fill"></i> AI Review
+                  </button>
+                </td>
               </tr>
             <?php endforeach; ?>
           </tbody>
         </table>
       </div>
     <?php endif; ?>
+  </div>
+</div>
+
+<!-- 3D Diagnostic AI Modal -->
+<div id="aiLabModal" class="ai-lab-modal-overlay" style="display:none">
+  <div class="ai-lab-modal-box">
+    <div class="ai-lab-modal-head">
+      <div style="display:flex;align-items:center;gap:.65rem">
+        <span class="ai-icon-chip"><i class="bi bi-cpu-fill"></i></span>
+        <div>
+          <h3 id="aiLabModalTitle" style="margin:0;font-size:1.12rem;color:#0f172a">Diagnostic AI Report Interpretation</h3>
+          <p style="margin:.15rem 0 0;font-size:.78rem;color:var(--muted)">Powered by Groq Clinical Reasoning Engine</p>
+        </div>
+      </div>
+      <button type="button" class="mc-btn mc-btn-ghost mc-btn-sm" onclick="closeAiLabModal()"><i class="bi bi-x-lg"></i></button>
+    </div>
+    <div class="ai-lab-modal-body">
+      <div id="aiLabModalLoading" style="text-align:center;padding:2.5rem">
+        <div class="spinner-border text-primary" role="status"></div>
+        <p style="margin-top:.75rem;font-weight:700;color:var(--accent)">Cross-analyzing biomarker levels, reference intervals, and clinical risk...</p>
+      </div>
+      <div id="aiLabModalContent" style="display:none"></div>
+    </div>
+    <div class="ai-lab-modal-foot">
+      <button type="button" class="mc-btn mc-btn-secondary mc-btn-sm" onclick="closeAiLabModal()">Close</button>
+      <button type="button" class="mc-btn mc-btn-primary mc-btn-sm" id="btnCopyLabNotes" onclick="copyLabAiNotes()"><i class="bi bi-clipboard"></i> Copy Clinical Notes</button>
+    </div>
   </div>
 </div>
 
@@ -496,6 +563,176 @@ function switchTab(tabId, btn) {
   document.querySelectorAll('.mc-tab').forEach(b => b.classList.remove('active'));
   document.getElementById(tabId).classList.add('active');
   btn.classList.add('active');
+}
+
+let lastLabClinicalSummary = '';
+
+function closeAiLabModal() {
+  document.getElementById('aiLabModal').style.display = 'none';
+}
+
+async function analyzeSingleReport(reportId, reportTitle) {
+  const modal = document.getElementById('aiLabModal');
+  const loading = document.getElementById('aiLabModalLoading');
+  const content = document.getElementById('aiLabModalContent');
+  const title = document.getElementById('aiLabModalTitle');
+
+  title.textContent = 'AI Diagnostic Review: ' + reportTitle;
+  modal.style.display = 'flex';
+  loading.style.display = 'block';
+  content.style.display = 'none';
+  content.innerHTML = '';
+
+  try {
+    const res = await fetch('<?= APP_URL ?>/api/doctor/analyze-report.php', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ report_id: reportId })
+    });
+    const data = await res.json();
+    loading.style.display = 'none';
+    content.style.display = 'block';
+
+    if (data.success && data.analysis) {
+      renderLabAiAnalysis(data.analysis);
+    } else {
+      content.innerHTML = `<p class="text-danger">${data.error || 'Diagnostic interpretation failed.'}</p>`;
+    }
+  } catch (err) {
+    loading.style.display = 'none';
+    content.style.display = 'block';
+    content.innerHTML = `<p class="text-danger">Network error connecting to Diagnostic AI engine: ${err.message}</p>`;
+  }
+}
+
+async function runComprehensiveLabAI(patientId) {
+  const modal = document.getElementById('aiLabModal');
+  const loading = document.getElementById('aiLabModalLoading');
+  const content = document.getElementById('aiLabModalContent');
+  const title = document.getElementById('aiLabModalTitle');
+
+  title.textContent = '⚡ Comprehensive Patient Lab Synthesis & Clinical Risk Profile';
+  modal.style.display = 'flex';
+  loading.style.display = 'block';
+  content.style.display = 'none';
+  content.innerHTML = '';
+
+  try {
+    const res = await fetch('<?= APP_URL ?>/api/doctor/analyze-report.php', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ patient_id: patientId })
+    });
+    const data = await res.json();
+    loading.style.display = 'none';
+    content.style.display = 'block';
+
+    if (data.success && data.analysis) {
+      renderLabAiAnalysis(data.analysis);
+    } else {
+      content.innerHTML = `<p class="text-danger">${data.error || 'Comprehensive lab interpretation failed.'}</p>`;
+    }
+  } catch (err) {
+    loading.style.display = 'none';
+    content.style.display = 'block';
+    content.innerHTML = `<p class="text-danger">Network error connecting to Diagnostic AI engine: ${err.message}</p>`;
+  }
+}
+
+function renderLabAiAnalysis(a) {
+  const content = document.getElementById('aiLabModalContent');
+  lastLabClinicalSummary = (a.diagnostic_summary || '') + "\n" + (a.recommended_clinical_actions || []).join("\n");
+
+  let statusBadgeClass = 'ok';
+  if (a.severity === 'CRITICAL' || a.severity === 'HIGH') statusBadgeClass = 'danger';
+  else if (a.severity === 'MODERATE' || a.severity === 'ELEVATED') statusBadgeClass = 'warn';
+
+  let html = `
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;background:#f8fafc;padding:.75rem 1rem;border-radius:12px;border:1px solid var(--line)">
+      <div>
+        <span style="font-size:.78rem;font-weight:700;color:var(--muted);text-transform:uppercase">Diagnostic Severity:</span>
+        <strong style="margin-left:.35rem;color:#0f172a">${a.severity || 'NORMAL'}</strong>
+      </div>
+      <span class="lab-status ${statusBadgeClass}">${a.severity || 'EVALUATED'}</span>
+    </div>
+
+    <div style="margin-bottom:1rem;padding:1rem;background:#ffffff;border:1.5px solid #e2e8f0;border-radius:12px">
+      <h4 style="margin:0 0 .4rem;font-size:.95rem;color:var(--accent)"><i class="bi bi-file-earmark-medical-fill"></i> Clinical Impression &amp; Findings</h4>
+      <p style="margin:0;font-size:.9rem;line-height:1.6;color:#1e293b">${a.diagnostic_summary || 'No acute abnormalities found.'}</p>
+    </div>
+  `;
+
+  if (a.abnormal_markers && a.abnormal_markers.length > 0) {
+    html += `
+      <div style="margin-bottom:1rem;padding:1rem;background:var(--danger-soft);border:1px solid #fecdca;border-radius:12px">
+        <h4 style="margin:0 0 .5rem;font-size:.92rem;color:var(--danger)"><i class="bi bi-exclamation-octagon-fill"></i> Flagged Abnormal Markers</h4>
+        <div style="overflow-x:auto">
+          <table style="width:100%;font-size:.85rem;border-collapse:collapse">
+            <thead>
+              <tr style="border-bottom:1px solid #fecdca;text-align:left;color:#991b1b">
+                <th style="padding:4px 6px">Biomarker</th>
+                <th style="padding:4px 6px">Observed Value</th>
+                <th style="padding:4px 6px">Standard Reference</th>
+                <th style="padding:4px 6px">Interpretation</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${a.abnormal_markers.map(m => `
+                <tr style="border-bottom:1px solid rgba(254,205,202,0.5)">
+                  <td style="padding:6px;font-weight:700">${m.marker || m.name || ''}</td>
+                  <td style="padding:6px;color:#991b1b;font-weight:800">${m.value || ''}</td>
+                  <td style="padding:6px;color:#64748b">${m.reference_range || 'Normal'}</td>
+                  <td style="padding:6px">${m.clinical_implication || m.note || ''}</td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    `;
+  }
+
+  if (a.differential_diagnoses && a.differential_diagnoses.length > 0) {
+    html += `
+      <div style="margin-bottom:1rem;padding:1rem;background:#f8fafc;border:1px solid var(--line);border-radius:12px">
+        <h4 style="margin:0 0 .4rem;font-size:.92rem;color:#0f172a"><i class="bi bi-diagram-3-fill"></i> Differential Diagnoses Considered</h4>
+        <ul style="margin:0.25rem 0 0 1.2rem;padding:0;font-size:.88rem;color:#334155">
+          ${a.differential_diagnoses.map(d => `<li><strong>${d.condition || d.name || d}:</strong> ${d.likelihood ? `(${d.likelihood} likelihood) - ` : ''}${d.notes || ''}</li>`).join('')}
+        </ul>
+      </div>
+    `;
+  }
+
+  if (a.recommended_clinical_actions && a.recommended_clinical_actions.length > 0) {
+    html += `
+      <div style="margin-bottom:1rem;padding:1rem;background:#f0fdfa;border:1px solid #99f6e4;border-radius:12px">
+        <h4 style="margin:0 0 .4rem;font-size:.92rem;color:#0f766e"><i class="bi bi-check2-circle"></i> Recommended Next Clinical Actions</h4>
+        <ul style="margin:0.25rem 0 0 1.2rem;padding:0;font-size:.88rem;color:#115e59">
+          ${a.recommended_clinical_actions.map(act => `<li>${act}</li>`).join('')}
+        </ul>
+      </div>
+    `;
+  }
+
+  if (a.doctor_to_patient_talking_points_bn) {
+    html += `
+      <div style="padding:1rem;background:#f0fdf4;border:1.5px solid #86efac;border-radius:12px;color:#166534">
+        <h4 style="margin:0 0 .4rem;font-size:.92rem;color:#15803d"><i class="bi bi-chat-quote-fill"></i> রোগীকে সহজে বুঝিয়ে বলার পরামর্শ (বাংলায়):</h4>
+        <p style="margin:0;font-size:.9rem;line-height:1.6">${a.doctor_to_patient_talking_points_bn}</p>
+      </div>
+    `;
+  }
+
+  content.innerHTML = html;
+}
+
+function copyLabAiNotes() {
+  if (lastLabClinicalSummary) {
+    navigator.clipboard.writeText(lastLabClinicalSummary);
+    alert('AI Clinical Notes copied to clipboard!');
+  } else {
+    alert('No report analysis to copy.');
+  }
 }
 </script>
 <?php require __DIR__ . '/../app/views/layout/portal_shell_end.php'; ?>

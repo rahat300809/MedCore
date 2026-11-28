@@ -343,12 +343,22 @@ require __DIR__ . '/../app/views/layout/portal_shell_start.php';
     </div>
     <div class="mc-form-grid" style="margin-top:.85rem">
       <label class="mc-field" style="margin:0">
-        <span>Chief complaints / symptoms</span>
-        <textarea name="chief_complaint" rows="2" placeholder="e.g. High fever for 3 days, dry cough, body aches"></textarea>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.25rem">
+          <span>Chief complaints / symptoms</span>
+          <button type="button" class="mc-btn mc-btn-ghost mc-btn-sm" onclick="dictateField('chief_complaint_input', this)" style="padding:2px 8px;font-size:0.75rem;color:var(--accent)">
+            <i class="bi bi-mic-fill"></i> Voice Dictate
+          </button>
+        </div>
+        <textarea name="chief_complaint" id="chief_complaint_input" rows="2" placeholder="e.g. High fever for 3 days, dry cough, body aches"></textarea>
       </label>
       <label class="mc-field" style="margin:0">
-        <span>Primary diagnosis *</span>
-        <textarea name="diagnosis" rows="2" placeholder="e.g. Acute Viral Upper Respiratory Tract Infection" required></textarea>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.25rem">
+          <span>Primary diagnosis *</span>
+          <button type="button" class="mc-btn mc-btn-ghost mc-btn-sm" onclick="dictateField('diagnosis_input', this)" style="padding:2px 8px;font-size:0.75rem;color:var(--accent)">
+            <i class="bi bi-mic-fill"></i> Voice Dictate
+          </button>
+        </div>
+        <textarea name="diagnosis" id="diagnosis_input" rows="2" placeholder="e.g. Acute Viral Upper Respiratory Tract Infection" required></textarea>
       </label>
     </div>
   </div>
@@ -356,7 +366,12 @@ require __DIR__ . '/../app/views/layout/portal_shell_start.php';
   <div class="mc-panel">
     <div class="mc-panel-h">
       <h2><i class="bi bi-prescription2"></i> Prescribed medicines (Rx)</h2>
-      <button type="button" class="mc-btn mc-btn-secondary mc-btn-sm" onclick="addMedicineRow()"><i class="bi bi-plus-lg"></i> Add medicine</button>
+      <div style="display:flex;gap:.4rem;flex-wrap:wrap">
+        <button type="button" class="mc-btn mc-btn-secondary mc-btn-sm" onclick="addMedicineRow()"><i class="bi bi-plus-lg"></i> Add medicine</button>
+        <button type="button" class="mc-btn mc-btn-primary mc-btn-sm" id="btnRunRxAI" onclick="runPrescriptionSafetyAnalysis()">
+          <i class="bi bi-robot"></i> ⚡ AI Safety &amp; Interaction Check
+        </button>
+      </div>
     </div>
     <div id="medicines-container">
       <div class="med-row" id="med-row-0">
@@ -407,7 +422,34 @@ require __DIR__ . '/../app/views/layout/portal_shell_start.php';
         </label>
       </div>
     </div>
-    <button type="button" class="mc-btn mc-btn-soft mc-btn-sm" onclick="addMedicineRow()"><i class="bi bi-plus-circle"></i> Add another medicine</button>
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:.5rem">
+      <button type="button" class="mc-btn mc-btn-soft mc-btn-sm" onclick="addMedicineRow()"><i class="bi bi-plus-circle"></i> Add another medicine</button>
+      <span style="font-size:.78rem;color:var(--muted)"><i class="bi bi-shield-check"></i> Groq AI validates allergy cross-reactivity and DDI interactions</span>
+    </div>
+
+    <!-- AI Clinical Safety Assessment Card -->
+    <div id="rxSafetyAiBox" style="display:none;margin-top:1.25rem;border-radius:14px;border:1.5px solid #0f766e;background:linear-gradient(180deg,#f0fdfa 0%,#ffffff 100%);padding:1.15rem;box-shadow:0 8px 24px rgba(15,118,110,0.08)">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.75rem;flex-wrap:wrap;gap:.5rem">
+        <div style="display:flex;align-items:center;gap:.55rem">
+          <span style="background:#0f766e;color:#fff;width:30px;height:30px;border-radius:9px;display:inline-flex;align-items:center;justify-content:center"><i class="bi bi-shield-check"></i></span>
+          <div>
+            <strong style="font-size:1.02rem;color:#0f172a;display:block">Clinical Pharmacology &amp; Safety Review</strong>
+            <span style="font-size:.78rem;color:var(--muted)">Powered by Groq Clinical Reasoning</span>
+          </div>
+        </div>
+        <span id="rxSafetyStatusBadge" class="lab-status ok">Checked</span>
+      </div>
+      <div id="rxSafetyLoading" style="display:none;text-align:center;padding:1.25rem">
+        <div class="spinner-border text-primary" role="status"></div>
+        <div style="margin-top:.45rem;font-weight:700;color:var(--accent)">Cross-referencing patient allergies, contraindications, and DDI...</div>
+      </div>
+      <div id="rxSafetyContent" style="font-size:0.9rem;line-height:1.6;color:#1e293b"></div>
+      <div id="rxSafetyActionWrap" style="display:none;justify-content:flex-end;margin-top:1rem;gap:.5rem">
+        <button type="button" class="mc-btn mc-btn-soft mc-btn-sm" onclick="applyAIToAdvice()">
+          <i class="bi bi-arrow-down-right-square"></i> Append AI Precautions to Patient Advice
+        </button>
+      </div>
+    </div>
   </div>
 
   <div class="mc-panel">
@@ -418,8 +460,13 @@ require __DIR__ . '/../app/views/layout/portal_shell_start.php';
         <textarea name="investigation" rows="3" placeholder="e.g. CBC, Serum Creatinine, Chest X-Ray P/A view"></textarea>
       </label>
       <label class="mc-field" style="margin:0">
-        <span>Special advice &amp; dietary guidelines</span>
-        <textarea name="advice" rows="3" placeholder="e.g. Plenty of oral fluids, rest, avoid spicy and oily food"></textarea>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.25rem">
+          <span>Special advice &amp; dietary guidelines</span>
+          <button type="button" class="mc-btn mc-btn-ghost mc-btn-sm" onclick="dictateField('advice_input', this)" style="padding:2px 8px;font-size:0.75rem;color:var(--accent)">
+            <i class="bi bi-mic-fill"></i> Voice Dictate
+          </button>
+        </div>
+        <textarea name="advice" id="advice_input" rows="3" placeholder="e.g. Plenty of oral fluids, rest, avoid spicy and oily food"></textarea>
       </label>
     </div>
     <label class="mc-field" style="max-width:260px">
@@ -611,6 +658,188 @@ function addPresetTest(name, category, urgency, instructions) {
     if (catSelect) catSelect.value = category;
     if (urgSelect) urgSelect.value = urgency || 'ROUTINE';
     if (instInput) instInput.value = instructions || '';
+  }
+}
+
+let lastAiPrecautions = '';
+
+async function runPrescriptionSafetyAnalysis() {
+  const box = document.getElementById('rxSafetyAiBox');
+  const loading = document.getElementById('rxSafetyLoading');
+  const content = document.getElementById('rxSafetyContent');
+  const badge = document.getElementById('rxSafetyStatusBadge');
+  const actionWrap = document.getElementById('rxSafetyActionWrap');
+
+  // Collect medicines from form
+  const medNames = Array.from(document.querySelectorAll('input[name="med_name[]"]')).map(i => i.value.trim()).filter(Boolean);
+  const medStrengths = Array.from(document.querySelectorAll('input[name="med_strength[]"]')).map(i => i.value.trim());
+  const medFreqs = Array.from(document.querySelectorAll('select[name="med_frequency[]"]')).map(s => s.value.trim());
+  const medForms = Array.from(document.querySelectorAll('select[name="med_form[]"]')).map(s => s.value.trim());
+
+  if (medNames.length === 0) {
+    alert('Please enter at least one medicine before running the clinical safety check.');
+    return;
+  }
+
+  const medicines = medNames.map((name, idx) => ({
+    name: name,
+    strength: medStrengths[idx] || '',
+    frequency: medFreqs[idx] || '',
+    form: medForms[idx] || 'Tablet'
+  }));
+
+  const diagnosis = (document.getElementById('diagnosis_input').value || '').trim();
+
+  box.style.display = 'block';
+  loading.style.display = 'block';
+  content.innerHTML = '';
+  actionWrap.style.display = 'none';
+  badge.className = 'lab-status info';
+  badge.textContent = 'Analyzing…';
+
+  try {
+    const res = await fetch('<?= APP_URL ?>/api/doctor/analyze-prescription.php', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        patient_id: <?= $patientId ?>,
+        diagnosis: diagnosis,
+        medicines: medicines
+      })
+    });
+    const data = await res.json();
+    loading.style.display = 'none';
+
+    if (data.success && data.analysis) {
+      const a = data.analysis;
+      badge.textContent = a.overall_safety || 'COMPLETED';
+      if (a.overall_safety === 'HIGH_RISK') {
+        badge.className = 'lab-status danger';
+      } else if (a.overall_safety === 'MODERATE_RISK') {
+        badge.className = 'lab-status warn';
+      } else {
+        badge.className = 'lab-status ok';
+      }
+
+      let html = `<div style="margin-bottom:0.75rem;padding:0.75rem;background:#fff;border-radius:10px;border:1px solid var(--line)">
+        <div style="font-weight:700;margin-bottom:0.35rem;color:#0f172a"><i class="bi bi-info-circle-fill" style="color:var(--accent)"></i> Summary: ${a.summary || 'No critical issues detected.'}</div>
+      </div>`;
+
+      if (a.contraindications && a.contraindications.length > 0) {
+        html += `<div style="margin-bottom:0.75rem;padding:0.75rem;background:var(--danger-soft);border:1px solid #fecdca;border-radius:10px;color:var(--danger)">
+          <strong><i class="bi bi-exclamation-octagon-fill"></i> Contraindications / Allergy Alerts:</strong>
+          <ul style="margin:0.35rem 0 0 1.2rem;padding:0">
+            ${a.contraindications.map(c => `<li><strong>${c.drug || ''}:</strong> ${c.reason || c}</li>`).join('')}
+          </ul>
+        </div>`;
+      }
+
+      if (a.drug_interactions && a.drug_interactions.length > 0) {
+        html += `<div style="margin-bottom:0.75rem;padding:0.75rem;background:var(--warn-soft);border:1px solid #fedf89;border-radius:10px;color:#92400e">
+          <strong><i class="bi bi-exclamation-triangle-fill"></i> Drug-Drug Interactions (DDI):</strong>
+          <ul style="margin:0.35rem 0 0 1.2rem;padding:0">
+            ${a.drug_interactions.map(d => `<li><strong>${d.pair || ''}:</strong> ${d.effect || d}</li>`).join('')}
+          </ul>
+        </div>`;
+      }
+
+      if (a.recommendations && a.recommendations.length > 0) {
+        html += `<div style="margin-bottom:0.75rem;padding:0.75rem;background:#f8fafc;border:1px solid var(--line);border-radius:10px">
+          <strong style="color:var(--accent)"><i class="bi bi-lightbulb-fill"></i> Clinical Recommendations:</strong>
+          <ul style="margin:0.35rem 0 0 1.2rem;padding:0">
+            ${a.recommendations.map(r => `<li>${r}</li>`).join('')}
+          </ul>
+        </div>`;
+      }
+
+      if (a.patient_explanation_bn) {
+        html += `<div style="padding:0.75rem;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:10px;color:#166534">
+          <strong><i class="bi bi-chat-heart-fill"></i> রোগীকে বোঝানোর পরামর্শ (বাংলায়):</strong>
+          <p style="margin:0.25rem 0 0;font-size:0.88rem">${a.patient_explanation_bn}</p>
+        </div>`;
+        lastAiPrecautions = a.patient_explanation_bn;
+        actionWrap.style.display = 'flex';
+      }
+
+      content.innerHTML = html;
+    } else {
+      content.innerHTML = `<p class="text-danger">${data.error || 'Failed to complete clinical pharmacology review.'}</p>`;
+    }
+  } catch (err) {
+    loading.style.display = 'none';
+    content.innerHTML = `<p class="text-danger">Network error connecting to Groq Clinical AI: ${err.message}</p>`;
+  }
+}
+
+function applyAIToAdvice() {
+  const adviceEl = document.getElementById('advice_input');
+  if (adviceEl && lastAiPrecautions) {
+    if (adviceEl.value.trim().length > 0) {
+      adviceEl.value += "\n\n[AI সতর্কতা ও নির্দেশনা]: " + lastAiPrecautions;
+    } else {
+      adviceEl.value = "[AI সতর্কতা ও নির্দেশনা]: " + lastAiPrecautions;
+    }
+    alert('AI precautions appended to patient advice!');
+  }
+}
+
+let activeDictationTarget = null;
+let activeDictationBtn = null;
+let dictationRecognition = null;
+
+function dictateField(targetId, btn) {
+  const target = document.getElementById(targetId);
+  if (!target) return;
+
+  if (dictationRecognition) {
+    dictationRecognition.stop();
+    dictationRecognition = null;
+    if (activeDictationBtn) {
+      activeDictationBtn.innerHTML = '<i class="bi bi-mic-fill"></i> Voice Dictate';
+      activeDictationBtn.classList.remove('mc-btn-danger');
+    }
+    return;
+  }
+
+  const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SpeechRec) {
+    const simulated = prompt('Voice recognition requires Chrome/Edge. You may type or paste clinical text here:');
+    if (simulated) {
+      target.value = (target.value ? target.value + ' ' : '') + simulated;
+    }
+    return;
+  }
+
+  try {
+    const rec = new SpeechRec();
+    rec.continuous = false;
+    rec.interimResults = false;
+    rec.lang = 'bn-BD,en-US';
+
+    rec.onstart = function () {
+      btn.innerHTML = '<i class="bi bi-stop-circle-fill"></i> Listening…';
+      btn.classList.add('mc-btn-danger');
+      activeDictationBtn = btn;
+    };
+
+    rec.onresult = function (ev) {
+      const text = ev.results[0][0].transcript;
+      if (text) {
+        target.value = (target.value ? target.value + ' ' : '') + text;
+      }
+    };
+
+    rec.onerror = rec.onend = function () {
+      btn.innerHTML = '<i class="bi bi-mic-fill"></i> Voice Dictate';
+      btn.classList.remove('mc-btn-danger');
+      dictationRecognition = null;
+      activeDictationBtn = null;
+    };
+
+    dictationRecognition = rec;
+    rec.start();
+  } catch (e) {
+    console.error('Dictation error:', e);
   }
 }
 </script>
