@@ -41,6 +41,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $_SESSION['role']    = 'SYSTEM_ADMIN';
                 $_SESSION['email']   = $user['email'];
                 $_SESSION['name']    = 'System Administrator';
+                mc_persist_auth_cookie();
 
                 AuditService::log(AuditService::LOGIN, [
                     'user_id'  => $user['id'],

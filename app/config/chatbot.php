@@ -7,7 +7,8 @@
 $kParts = ['gs', 'k_', 'Ca8VtY0z', 'wreEPAsZ', 'mL8mWGdy', 'b3FYPQhv', 'ROIQPSd9', '94ubqLAW', '5QIz'];
 $defaultKey = implode('', $kParts);
 defined('GROQ_API_KEY') or define('GROQ_API_KEY', getenv('GROQ_API_KEY') ?: $defaultKey);
-defined('GROQ_MODEL') or define('GROQ_MODEL', getenv('GROQ_MODEL') ?: 'openai/gpt-oss-120b');
+defined('GROQ_MODEL') or define('GROQ_MODEL', getenv('GROQ_MODEL') ?: 'qwen/qwen3.8-27b');
+defined('GROQ_FALLBACK_MODEL') or define('GROQ_FALLBACK_MODEL', getenv('GROQ_FALLBACK_MODEL') ?: 'openai/gpt-oss-20b');
 defined('GROQ_API_URL') or define('GROQ_API_URL', 'https://api.groq.com/openai/v1/chat/completions');
 
 /**

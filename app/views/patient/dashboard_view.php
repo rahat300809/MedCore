@@ -35,6 +35,24 @@ require dirname(__DIR__) . '/layout/portal_shell_start.php';
   <div class="mc-stat"><div class="l">Consent waiting</div><div class="v"><?= count($pendingRequests) ?></div></div>
 </div>
 
+<!-- User-Friendly Guided Onboarding + RAG Health Record Assistant -->
+<div class="mc-panel" style="background:linear-gradient(135deg,#ffffff 0%,#f0fdfa 100%);border:1.5px solid #99f6e4">
+  <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:1rem">
+    <div style="flex:1;min-width:260px">
+      <div style="font-size:.75rem;font-weight:800;color:var(--accent);text-transform:uppercase;letter-spacing:.05em">সহজ নির্দেশিকা · আপনার স্বাস্থ্য পাসপোর্ট</div>
+      <h2 style="margin:.2rem 0 .35rem;font-size:1.1rem">৩ ধাপে নিরাপদ ডিজিটাল চিকিৎসা</h2>
+      <div style="display:flex;flex-wrap:wrap;gap:.5rem 1.25rem;font-size:.86rem;color:#334155">
+        <span><strong>১.</strong> ডাক্তার খুঁজুন ও সিরিয়াল নিন</span>
+        <span><strong>২.</strong> চেম্বারে <em>Approve</em> করে ৩০ মি. অ্যাক্সেস দিন</span>
+        <span><strong>৩.</strong> Sidekick দিয়ে সহজ বাংলায় ওষুধ ও রিপোর্ট বুঝুন</span>
+      </div>
+    </div>
+    <button type="button" class="mc-btn mc-btn-primary mc-btn-sm" onclick="if(window.MedCoreChatbot){window.MedCoreChatbot.openWithPrompt('আমার বর্তমান স্বাস্থ্য প্রোফাইল, অ্যালার্জি, চলমান ওষুধ ও সবশেষ রিপোর্টের সারসংক্ষেপ সহজ বাংলায় বলুন।');}">
+      <i class="bi bi-robot"></i> ✨ Ask RAG AI About My Health
+    </button>
+  </div>
+</div>
+
 <div class="mc-panel">
   <div class="mc-panel-h"><h2>Quick actions</h2></div>
   <div class="mc-action-grid">

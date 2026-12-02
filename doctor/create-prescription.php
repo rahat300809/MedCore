@@ -752,6 +752,15 @@ async function runPrescriptionSafetyAnalysis() {
         </div>`;
       }
 
+      if (a.dosage_notes && a.dosage_notes.length > 0) {
+        html += `<div style="margin-bottom:0.75rem;padding:0.75rem;background:#eff6ff;border:1px solid #bfdbfe;border-radius:10px;color:#1e3a8a">
+          <strong><i class="bi bi-calculator-fill"></i> Dosage &amp; Organ Safety Notes:</strong>
+          <ul style="margin:0.35rem 0 0 1.2rem;padding:0">
+            ${a.dosage_notes.map(n => `<li>${n}</li>`).join('')}
+          </ul>
+        </div>`;
+      }
+
       if (a.patient_explanation_bn) {
         html += `<div style="padding:0.75rem;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:10px;color:#166534">
           <strong><i class="bi bi-chat-heart-fill"></i> রোগীকে বোঝানোর পরামর্শ (বাংলায়):</strong>
@@ -759,6 +768,13 @@ async function runPrescriptionSafetyAnalysis() {
         </div>`;
         lastAiPrecautions = a.patient_explanation_bn;
         actionWrap.style.display = 'flex';
+      }
+
+      if (a.rag_sources && a.rag_sources.length > 0) {
+        html += `<div style="margin-top:0.75rem;padding-top:0.65rem;border-top:1px dashed var(--line);display:flex;flex-wrap:wrap;gap:0.35rem;align-items:center">
+          <span style="font-size:0.74rem;font-weight:800;color:var(--accent)"><i class="bi bi-database-check"></i> RAG Grounded Sources:</span>
+          ${a.rag_sources.map(s => `<span class="lab-status ${s.type === 'patient_ehr' ? 'info' : 'ok'}" style="font-size:0.72rem">${s.title || s.id}</span>`).join('')}
+        </div>`;
       }
 
       content.innerHTML = html;

@@ -30,8 +30,15 @@ $patientId = (int)($body['patient_id'] ?? 0);
 $reportId = !empty($body['report_id']) ? (int)$body['report_id'] : null;
 $manualText = trim($body['report_text'] ?? '') ?: null;
 
+if ($patientId <= 0 && $reportId) {
+    $db = getDB();
+    $stmtPid = $db->prepare("SELECT patient_id FROM lab_reports WHERE id = ? LIMIT 1");
+    $stmtPid->execute([$reportId]);
+    $patientId = (int)($stmtPid->fetchColumn() ?: 0);
+}
+
 if ($patientId <= 0) {
-    echo json_encode(['success' => false, 'message' => 'Valid patient_id required.']);
+    echo json_encode(['success' => false, 'message' => 'Valid patient_id required.', 'error' => 'Valid patient_id required.']);
     exit;
 }
 

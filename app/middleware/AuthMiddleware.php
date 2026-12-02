@@ -9,6 +9,106 @@ require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../services/AuditService.php';
 
 /**
+ * Stable signing secret for stateless cross-Lambda session continuity on Vercel
+ */
+function mc_auth_secret(): string {
+    $envSecret = getenv('MEDCORE_AUTH_SECRET') ?: getenv('GROQ_API_KEY') ?: '';
+    return hash('sha256', 'medcore_ctx_v1|' . SESSION_NAME . '|' . $envSecret . '|' . __DIR__);
+}
+
+function mc_is_https(): bool {
+    return (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+        || (isset($_SERVER['HTTP_X_FORWARDED_PROTO']) && $_SERVER['HTTP_X_FORWARDED_PROTO'] === 'https')
+        || (isset($_SERVER['SERVER_PORT']) && (int)$_SERVER['SERVER_PORT'] === 443)
+        || !empty(getenv('VERCEL'));
+}
+
+function mc_b64url_encode(string $data): string {
+    return rtrim(strtr(base64_encode($data), '+/', '-_'), '=');
+}
+
+function mc_b64url_decode(string $data): string {
+    $pad = strlen($data) % 4;
+    if ($pad) {
+        $data .= str_repeat('=', 4 - $pad);
+    }
+    return (string)base64_decode(strtr($data, '-_', '+/'), true);
+}
+
+/**
+ * Persist signed auth context cookie so Vercel serverless Lambdas never lose login state
+ */
+function mc_persist_auth_cookie(): void {
+    if (headers_sent() || empty($_SESSION['user_id']) || empty($_SESSION['role'])) {
+        return;
+    }
+    $keys = [
+        'user_id', 'role', 'name', 'email',
+        'patient_id', 'patient_uid',
+        'doctor_id', 'hospital_id', 'hospital_name', 'hospital_uid', 'department_id',
+        'lab_id', 'lab_uid', 'lab_name'
+    ];
+    $payload = ['exp' => time() + SESSION_LIFETIME];
+    foreach ($keys as $k) {
+        if (isset($_SESSION[$k]) && $_SESSION[$k] !== null && $_SESSION[$k] !== '') {
+            $payload[$k] = $_SESSION[$k];
+        }
+    }
+    $encoded = mc_b64url_encode((string)json_encode($payload, JSON_UNESCAPED_UNICODE));
+    $sig = hash_hmac('sha256', $encoded, mc_auth_secret());
+    $token = $encoded . '.' . $sig;
+    setcookie('medcore_ctx', $token, [
+        'expires'  => time() + SESSION_LIFETIME,
+        'path'     => '/',
+        'secure'   => mc_is_https(),
+        'httponly' => true,
+        'samesite' => 'Lax',
+    ]);
+    $_COOKIE['medcore_ctx'] = $token;
+}
+
+function mc_clear_auth_cookie(): void {
+    if (!headers_sent()) {
+        setcookie('medcore_ctx', '', [
+            'expires'  => time() - 3600,
+            'path'     => '/',
+            'secure'   => mc_is_https(),
+            'httponly' => true,
+            'samesite' => 'Lax',
+        ]);
+    }
+    unset($_COOKIE['medcore_ctx']);
+}
+
+function mc_restore_session_from_cookie(): void {
+    if (!empty($_SESSION['user_id']) && !empty($_SESSION['role'])) {
+        return;
+    }
+    $raw = $_COOKIE['medcore_ctx'] ?? '';
+    if (!is_string($raw) || strpos($raw, '.') === false) {
+        return;
+    }
+    [$encoded, $sig] = explode('.', $raw, 2);
+    $expected = hash_hmac('sha256', $encoded, mc_auth_secret());
+    if (!hash_equals($expected, $sig)) {
+        return;
+    }
+    $data = json_decode(mc_b64url_decode($encoded), true);
+    if (!is_array($data) || empty($data['user_id']) || empty($data['role'])) {
+        return;
+    }
+    if ((int)($data['exp'] ?? 0) < time()) {
+        mc_clear_auth_cookie();
+        return;
+    }
+    foreach ($data as $k => $v) {
+        if ($k !== 'exp') {
+            $_SESSION[$k] = $v;
+        }
+    }
+}
+
+/**
  * Initialize session securely
  */
 function initSession(): void {
@@ -18,19 +118,16 @@ function initSession(): void {
             @session_save_path($tempDir);
         }
         session_name(SESSION_NAME);
-        $isHttps = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
-            || (isset($_SERVER['HTTP_X_FORWARDED_PROTO']) && $_SERVER['HTTP_X_FORWARDED_PROTO'] === 'https')
-            || (isset($_SERVER['SERVER_PORT']) && (int)$_SERVER['SERVER_PORT'] === 443)
-            || !empty(getenv('VERCEL'));
         session_set_cookie_params([
             'lifetime' => SESSION_LIFETIME,
             'path'     => '/',
-            'secure'   => $isHttps,
+            'secure'   => mc_is_https(),
             'httponly' => true,
             'samesite' => 'Lax',
         ]);
-        session_start();
+        @session_start();
     }
+    mc_restore_session_from_cookie();
 }
 
 /**
@@ -223,9 +320,10 @@ function logout(): void {
     initSession();
     $userId = $_SESSION['user_id'] ?? null;
     AuditService::log(AuditService::LOGOUT, ['user_id' => $userId]);
+    mc_clear_auth_cookie();
     session_unset();
     session_destroy();
-    header('Location: ' . APP_URL . '/');
+    header('Location: ' . APP_URL . '/?logged_out=1');
     exit;
 }
 

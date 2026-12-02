@@ -5,6 +5,7 @@
  * Powered by Groq AI.
  */
 require_once __DIR__ . '/../config/chatbot.php';
+require_once __DIR__ . '/RagService.php';
 
 class CodeBlueService {
 
@@ -54,7 +55,13 @@ Return a strictly valid JSON object with the following structure:
 Do not include any conversational preamble or markdown backticks outside the JSON. Return only raw JSON.
 PROMPT;
 
-        $userMessage = "Transcript from resuscitation room:\n\"" . $transcript . "\"";
+        $rag = RagService::retrieve('AHA ACLS cardiac arrest code blue ' . $transcript, [
+            'include_clinical_kb' => true,
+            'include_doctors' => false,
+            'limit' => 3,
+        ]);
+        $ragText = !empty($rag['context_text']) ? "\n\nAHA ACLS RAG PROTOCOL CONTEXT:\n" . $rag['context_text'] : '';
+        $userMessage = "Transcript from resuscitation room:\n\"" . $transcript . "\"" . $ragText;
 
         $postData = [
             'model' => GROQ_MODEL,

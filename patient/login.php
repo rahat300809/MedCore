@@ -56,6 +56,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $_SESSION['name']       = $user['full_name'];
                 $_SESSION['patient_uid'] = $user['patient_uid'];
                 $_SESSION['email']      = $user['email'];
+                mc_persist_auth_cookie();
 
                 AuditService::log(AuditService::LOGIN, [
                     'user_id'    => $user['id'],

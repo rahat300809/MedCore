@@ -13,7 +13,11 @@ if (isset($_SESSION['role'])) {
         'LABORATORY' => APP_URL . '/lab/dashboard.php',
     ];
     if (isset($portals[$_SESSION['role']])) {
-        header('Location: ' . $portals[$_SESSION['role']]);
+        $target = $portals[$_SESSION['role']];
+        if (!empty($_GET['chat']) && $_SESSION['role'] === 'PATIENT') {
+            $target .= '?chat=' . urlencode((string)$_GET['chat']);
+        }
+        header('Location: ' . $target);
         exit;
     }
 }

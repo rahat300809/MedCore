@@ -68,6 +68,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['login'])) {
                 $_SESSION['hospital_id']   = $affiliation['hospital_id'];
                 $_SESSION['hospital_name'] = $affiliation['hospital_name'];
                 $_SESSION['name']          = $user['lab_name'];
+                mc_persist_auth_cookie();
 
                 $db->prepare("UPDATE users SET last_login_at = NOW() WHERE id = ?")->execute([$user['id']]);
 
