@@ -6,6 +6,7 @@
  * Powered by Groq AI.
  */
 require_once __DIR__ . '/../config/chatbot.php';
+require_once __DIR__ . '/RagService.php';
 
 class SidekickService {
 
@@ -57,7 +58,16 @@ Return a strictly valid JSON object with the following structure:
 No markdown outside JSON. Return raw JSON only.
 PROMPT;
 
-        $userMessage = "Consultation speech segment:\n\"" . $speechText . "\"";
+        $patientId = (int)($previousContext['patient_id'] ?? ($_SESSION['patient_id'] ?? 0));
+        $rag = RagService::retrieve($speechText, [
+            'patient_id' => $patientId,
+            'include_clinical_kb' => true,
+            'include_doctors' => false,
+            'limit' => 5,
+        ]);
+        $ragBlock = !empty($rag['context_text']) ? "\n\nRETRIEVED RAG CLINICAL & PATIENT CONTEXT:\n" . $rag['context_text'] : '';
+
+        $userMessage = "Consultation speech segment:\n\"" . $speechText . "\"" . $ragBlock;
 
         $postData = [
             'model' => GROQ_MODEL,
@@ -66,7 +76,7 @@ PROMPT;
                 ['role' => 'user', 'content' => $userMessage]
             ],
             'temperature' => 0.2,
-            'max_tokens' => 900,
+            'max_tokens' => 950,
             'response_format' => ['type' => 'json_object']
         ];
 
@@ -79,7 +89,8 @@ PROMPT;
                 'Authorization: Bearer ' . $apiKey,
                 'Content-Type: application/json'
             ],
-            CURLOPT_TIMEOUT        => 12
+            CURLOPT_TIMEOUT        => 12,
+            CURLOPT_SSL_VERIFYPEER => false,
         ]);
 
         $response = curl_exec($ch);
@@ -88,14 +99,17 @@ PROMPT;
 
         if ($httpCode === 200 && $response) {
             $data = json_decode($response, true);
-            $content = $data['choices'][0]['message']['content'] ?? '';
-            $parsed = json_decode($content, true);
+            $content = preg_replace('/<think>[\s\S]*?<\/think>/i', '', (string)($data['choices'][0]['message']['content'] ?? ''));
+            $parsed = json_decode(trim($content), true);
             if (is_array($parsed) && isset($parsed['terms'])) {
+                $parsed['rag_sources'] = $rag['sources'] ?? [];
                 return $parsed;
             }
         }
 
-        return self::fallbackAnalysis($speechText);
+        $fb = self::fallbackAnalysis($speechText);
+        $fb['rag_sources'] = $rag['sources'] ?? [];
+        return $fb;
     }
 
     /**
@@ -123,7 +137,16 @@ The summary MUST be bilingual (friendly Bengali and English) and contain:
 Keep tone compassionate, highly organized, and crystal clear.
 PROMPT;
 
-        $userMessage = "Doctor: {$doctorName} ({$specialty})\nPatient: {$patientName}\n\nFull Consultation Transcript:\n\"" . $fullTranscript . "\"";
+        $patientId = (int)($meta['patient_id'] ?? ($_SESSION['patient_id'] ?? 0));
+        $rag = RagService::retrieve($fullTranscript, [
+            'patient_id' => $patientId,
+            'include_clinical_kb' => true,
+            'include_doctors' => false,
+            'limit' => 5,
+        ]);
+        $ragBlock = !empty($rag['context_text']) ? "\n\nPATIENT EHR & CLINICAL RAG CONTEXT:\n" . $rag['context_text'] : '';
+
+        $userMessage = "Doctor: {$doctorName} ({$specialty})\nPatient: {$patientName}\n\nFull Consultation Transcript:\n\"" . $fullTranscript . "\"" . $ragBlock;
 
         $summaryText = '';
         if (!empty($apiKey)) {
@@ -146,7 +169,8 @@ PROMPT;
                     'Authorization: Bearer ' . $apiKey,
                     'Content-Type: application/json'
                 ],
-                CURLOPT_TIMEOUT        => 12
+                CURLOPT_TIMEOUT        => 12,
+                CURLOPT_SSL_VERIFYPEER => false,
             ]);
 
             $response = curl_exec($ch);
@@ -155,7 +179,7 @@ PROMPT;
 
             if ($httpCode === 200 && $response) {
                 $data = json_decode($response, true);
-                $summaryText = $data['choices'][0]['message']['content'] ?? '';
+                $summaryText = trim(preg_replace('/<think>[\s\S]*?<\/think>/i', '', (string)($data['choices'][0]['message']['content'] ?? '')));
             }
         }
 
@@ -166,6 +190,7 @@ PROMPT;
         return [
             'success' => true,
             'summary_markdown' => $summaryText,
+            'rag_sources' => $rag['sources'] ?? [],
             'created_at' => date('Y-m-d H:i:s')
         ];
     }

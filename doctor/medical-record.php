@@ -587,7 +587,7 @@ async function analyzeSingleReport(reportId, reportTitle) {
     const res = await fetch('<?= APP_URL ?>/api/doctor/analyze-report.php', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ report_id: reportId })
+      body: JSON.stringify({ patient_id: <?= $patientId ?>, report_id: reportId })
     });
     const data = await res.json();
     loading.style.display = 'none';
@@ -719,6 +719,15 @@ function renderLabAiAnalysis(a) {
       <div style="padding:1rem;background:#f0fdf4;border:1.5px solid #86efac;border-radius:12px;color:#166534">
         <h4 style="margin:0 0 .4rem;font-size:.92rem;color:#15803d"><i class="bi bi-chat-quote-fill"></i> রোগীকে সহজে বুঝিয়ে বলার পরামর্শ (বাংলায়):</h4>
         <p style="margin:0;font-size:.9rem;line-height:1.6">${a.doctor_to_patient_talking_points_bn}</p>
+      </div>
+    `;
+  }
+
+  if (a.rag_sources && a.rag_sources.length > 0) {
+    html += `
+      <div style="margin-top:0.85rem;padding-top:0.75rem;border-top:1px dashed var(--line);display:flex;flex-wrap:wrap;gap:0.35rem;align-items:center">
+        <span style="font-size:0.76rem;font-weight:800;color:var(--accent)"><i class="bi bi-database-check"></i> RAG Grounded Sources:</span>
+        ${a.rag_sources.map(s => `<span class="lab-status ${s.type === 'patient_ehr' ? 'info' : 'ok'}" style="font-size:0.72rem">${s.title || s.id}</span>`).join('')}
       </div>
     `;
   }

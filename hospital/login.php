@@ -54,6 +54,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $_SESSION['hospital_name'] = $user['hospital_name'];
                 $_SESSION['hospital_uid']  = $user['hospital_uid'];
                 $_SESSION['name']          = $user['hospital_name'] . ' Admin';
+                mc_persist_auth_cookie();
 
                 AuditService::log(AuditService::LOGIN, [
                     'user_id'     => $user['id'],

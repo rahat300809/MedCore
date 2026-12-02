@@ -37,9 +37,9 @@
   </div>
 </footer>
 <script src="<?= APP_URL ?>/assets/js/competition.js?v=60" defer></script>
-<?php if (!empty($includeChatbot)): ?>
-<link rel="stylesheet" href="<?= APP_URL ?>/assets/css/chatbot.css">
-<script src="<?= APP_URL ?>/assets/js/chatbot.js" defer></script>
+<?php if (!isset($includeChatbot) || $includeChatbot): ?>
+<link rel="stylesheet" href="<?= APP_URL ?>/assets/css/chatbot.css?v=75">
+<script src="<?= APP_URL ?>/assets/js/chatbot.js?v=75" defer></script>
 <?php endif; ?>
 </body>
 </html>

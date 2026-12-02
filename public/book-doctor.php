@@ -54,6 +54,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
         $_SESSION['name']        = $patientUser['full_name'];
         $_SESSION['patient_uid'] = $patientUser['patient_uid'];
         $_SESSION['email']       = $patientUser['email'];
+        mc_persist_auth_cookie();
 
         $patientId = (int)$patientUser['p_id'];
     }
@@ -670,8 +671,36 @@ require_once __DIR__ . '/../app/views/media.php';
 <!-- MAIN CONTENT & FILTERS -->
 <main class="container" style="max-width:1200px; margin:0 auto; padding:0 20px 60px;">
 
+  <!-- Smart RAG Symptom Triage & Specialist Finder -->
+  <div style="background:linear-gradient(135deg,#ffffff 0%,#f0fdfa 100%); border:1.5px solid #99f6e4; border-radius:20px; padding:18px 22px; margin-top:-26px; margin-bottom:24px; position:relative; z-index:11; box-shadow:0 18px 40px -10px rgba(15,118,110,0.14);">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+      <div style="display:flex; align-items:center; gap:8px;">
+        <span style="width:32px; height:32px; border-radius:10px; background:linear-gradient(135deg,#0f766e,#0284c7); color:#fff; display:inline-flex; align-items:center; justify-content:center; font-size:1rem;"><i class="bi bi-stars"></i></span>
+        <div>
+          <strong style="font-size:0.95rem; color:#0f172a; display:block;">কোন ডাক্তার দেখাবেন বুঝতে পারছেন না? লক্ষণ লিখুন বা বলুন (RAG AI Triage)</strong>
+          <span style="font-size:11.5px; color:#64748B;">আপনার সমস্যা অনুযায়ী সঠিক বিভাগ, জরুরি সতর্কতা ও সেরা ডাক্তার খুঁজে দেবে AI</span>
+        </div>
+      </div>
+      <div style="display:flex; gap:6px; flex-wrap:wrap;">
+        <button type="button" class="cat-pill" style="padding:4px 10px; font-size:11px;" onclick="quickTriage('বুকে ব্যথা এবং হালকা শ্বাসকষ্ট হচ্ছে')">❤️ বুকে ব্যথা</button>
+        <button type="button" class="cat-pill" style="padding:4px 10px; font-size:11px;" onclick="quickTriage('বাচ্চার ৩ দিন ধরে জ্বর ও কাশি')">👶 বাচ্চার জ্বর</button>
+        <button type="button" class="cat-pill" style="padding:4px 10px; font-size:11px;" onclick="quickTriage('পেটে জ্বালাপোড়া ও গ্যাস্ট্রিক সমস্যা')">💊 গ্যাস্ট্রিক</button>
+      </div>
+    </div>
+    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+      <input type="text" id="triage-symptom-input" class="filter-input" style="flex:1; min-width:220px; padding-left:14px;" placeholder="যেমন: আমার মায়ের মাথা ঘুরছে ও প্রেসার বেশি, বা ডায়াবেটিস চেকআপ করতে চাই...">
+      <button type="button" id="triage-mic-btn" onclick="voiceTriageInput()" class="cat-pill" style="height:48px; border-radius:12px; padding:0 14px;" title="মুখে বলুন">
+        <i class="bi bi-mic-fill" style="color:#0f766e"></i> বলুন
+      </button>
+      <button type="button" onclick="runSmartTriage()" class="btn-book-doc" style="width:auto; height:48px; padding:0 22px; font-size:13.5px;">
+        <i class="bi bi-magic"></i> AI ডাক্তার খুঁজুন
+      </button>
+    </div>
+    <div id="triage-result-box" style="display:none; margin-top:14px; padding-top:12px; border-top:1px dashed #cbd5e1;"></div>
+  </div>
+
   <!-- Filter Card -->
-  <div class="filter-card-bar">
+  <div class="filter-card-bar" style="margin-top:0;">
     <form method="GET" class="filter-form-grid" id="doctor-search-form">
       <!-- Search Input -->
       <div class="filter-field-col">
@@ -1121,10 +1150,144 @@ async function submitBooking(e) {
     updatePriorityUI();
   }
 }
+
+const DOCTORS_DATA = <?= json_encode(array_map(fn($d) => [
+    'id' => (int)$d['id'],
+    'name' => $d['full_name'],
+    'specialization' => $d['specialization'],
+    'qualification' => $d['qualification'],
+    'hospital_id' => (int)$d['hospital_id'],
+    'hospital_name' => $d['hospital_name'],
+    'department_id' => $d['department_id'],
+    'fee' => $d['consultation_fee'] ?? 800,
+    'time' => $d['available_time'] ?? '05:00 PM - 09:00 PM'
+], $doctors), JSON_UNESCAPED_UNICODE) ?>;
+
+function quickTriage(text) {
+  const inp = document.getElementById('triage-symptom-input');
+  if (inp) {
+    inp.value = text;
+    runSmartTriage();
+  }
+}
+
+function voiceTriageInput() {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const btn = document.getElementById('triage-mic-btn');
+  const inp = document.getElementById('triage-symptom-input');
+  if (!SR) {
+    alert('ভয়েস ইনপুটের জন্য Chrome বা Edge ব্রাউজার ব্যবহার করুন।');
+    return;
+  }
+  const rec = new SR();
+  rec.lang = 'bn-BD,en-US';
+  rec.onstart = () => { btn.style.background = '#fef2f2'; btn.innerHTML = '<i class="bi bi-stop-circle-fill" style="color:#dc2626"></i> শুনছি...'; };
+  rec.onresult = (ev) => { inp.value = ev.results[0][0].transcript; };
+  rec.onend = rec.onerror = () => {
+    btn.style.background = '#ffffff';
+    btn.innerHTML = '<i class="bi bi-mic-fill" style="color:#0f766e"></i> বলুন';
+    if (inp.value.trim()) runSmartTriage();
+  };
+  rec.start();
+}
+
+async function runSmartTriage() {
+  const inp = document.getElementById('triage-symptom-input');
+  const out = document.getElementById('triage-result-box');
+  const symptoms = (inp.value || '').trim();
+  if (!symptoms) {
+    alert('অনুগ্রহ করে রোগের লক্ষণ লিখুন।');
+    return;
+  }
+
+  out.style.display = 'block';
+  out.innerHTML = '<div style="font-size:13px;font-weight:700;color:#0f766e;"><span class="spinner-border spinner-border-sm"></span> RAG ক্লিনিক্যাল ডাটাবেজ ও ডাক্তার তালিকা বিশ্লেষণ করা হচ্ছে...</div>';
+
+  try {
+    const res = await fetch('<?= APP_URL ?>/api/triage-rag.php', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ symptoms })
+    });
+    const d = await res.json();
+    if (!d.success) {
+      out.innerHTML = `<div style="color:#dc2626;font-size:13px;">${d.message || 'Triage failed'}</div>`;
+      return;
+    }
+
+    const urgColor = d.urgency === 'EMERGENCY' ? '#dc2626' : (d.urgency === 'URGENT' ? '#d97706' : '#059669');
+    let html = `
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
+        <div>
+          <span style="background:${urgColor};color:#fff;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:800;">${d.urgency}</span>
+          <strong style="margin-left:6px;color:#0f172a;font-size:14px;">প্রস্তাবিত বিভাগ: ${d.recommended_specialty}</strong>
+        </div>
+        <a href="?category=${encodeURIComponent(d.recommended_specialty)}" class="cat-pill active" style="padding:4px 12px;font-size:11.5px;">এই বিভাগের সব ডাক্তার দেখুন →</a>
+      </div>
+      <p style="margin:0 0 8px;font-size:13px;color:#334155;">${d.reasoning_bn || ''}</p>
+    `;
+
+    if (d.emergency_warning_bn) {
+      html += `<div style="background:#fef2f2;border:1px solid #fecaca;color:#b91c1c;padding:8px 12px;border-radius:10px;font-size:12.5px;font-weight:700;margin-bottom:10px;"><i class="bi bi-exclamation-triangle-fill"></i> ${d.emergency_warning_bn}</div>`;
+    }
+
+    if (Array.isArray(d.matched_doctors) && d.matched_doctors.length > 0) {
+      html += `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;margin-top:8px;">`;
+      d.matched_doctors.forEach(doc => {
+        const payload = encodeURIComponent(JSON.stringify({
+          id: doc.id, name: doc.full_name, specialization: doc.specialization,
+          qualification: doc.qualification || 'MBBS', hospital_id: doc.hospital_id,
+          hospital_name: doc.hospital_name, department_id: doc.department_id,
+          fee: doc.consultation_fee || 800, time: doc.available_time || '05:00 PM - 09:00 PM'
+        }));
+        html += `
+          <div style="background:#fff;border:1.5px solid #cbd5e1;border-radius:12px;padding:10px 12px;display:flex;justify-content:space-between;align-items:center;gap:8px;">
+            <div>
+              <strong style="font-size:13px;color:#0f172a;display:block;">${doc.full_name}</strong>
+              <span style="font-size:11.5px;color:#0f766e;font-weight:700;">${doc.specialization} · ৳${doc.consultation_fee || 800}</span>
+              <div style="font-size:11px;color:#64748B;">${doc.hospital_name}</div>
+            </div>
+            <button type="button" class="cat-pill active" style="border:none;cursor:pointer;padding:6px 12px;font-size:11.5px;" onclick="openModalWithSymptom('${payload}')">Book</button>
+          </div>
+        `;
+      });
+      html += `</div>`;
+    }
+
+    if (Array.isArray(d.rag_sources) && d.rag_sources.length > 0) {
+      html += `<div style="margin-top:8px;font-size:11px;color:#64748B;display:flex;gap:4px;flex-wrap:wrap;align-items:center;"><strong style="color:#0f766e;">📚 RAG Sources:</strong> ${d.rag_sources.slice(0, 4).map(s => `<span style="background:#ecfdf5;border:1px solid #a7f3d0;color:#065f46;padding:1px 7px;border-radius:999px;">${s.title}</span>`).join('')}</div>`;
+    }
+
+    out.innerHTML = html;
+  } catch (err) {
+    out.innerHTML = `<div style="color:#dc2626;font-size:13px;">Triage সংযোগে সমস্যা হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন।</div>`;
+  }
+}
+
+function openModalWithSymptom(encodedDoc) {
+  const doc = JSON.parse(decodeURIComponent(encodedDoc));
+  openBookingModal(doc);
+  const symp = document.getElementById('triage-symptom-input')?.value?.trim();
+  const probBox = document.querySelector('#booking-form textarea[name="problem_description"]');
+  if (symp && probBox && !probBox.value.trim()) {
+    probBox.value = symp;
+  }
+}
+
+// Auto-open booking modal if ?doctor_id= is provided in URL (e.g., from Chatbot or link)
+document.addEventListener('DOMContentLoaded', () => {
+  const params = new URLSearchParams(window.location.search);
+  const targetDocId = parseInt(params.get('doctor_id') || '0', 10);
+  if (targetDocId > 0) {
+    const match = DOCTORS_DATA.find(d => d.id === targetDocId);
+    if (match) openBookingModal(match);
+  }
+});
 </script>
 
 <!-- MedCore AI Chatbot Agent -->
-<script src="<?= APP_URL ?>/assets/js/chatbot.js" defer></script>
+<link rel="stylesheet" href="<?= APP_URL ?>/assets/css/chatbot.css?v=75">
+<script src="<?= APP_URL ?>/assets/js/chatbot.js?v=75" defer></script>
 
 </body>
 </html>

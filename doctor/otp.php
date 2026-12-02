@@ -59,6 +59,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $_SESSION['hospital_name'] = $_SESSION['selected_hospital_name'];
         $_SESSION['department_id'] = $affilRow['department_id'] ?? null;
         $_SESSION['name']          = $doctorName;
+        mc_persist_auth_cookie();
 
         // Clean up
         unset($_SESSION['pending_doctor_id'], $_SESSION['pending_doctor_user_id'],

@@ -40,6 +40,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['verify_otp'])) {
         $_SESSION['name']        = $patient['full_name'];
         $_SESSION['patient_uid'] = $patient['patient_uid'];
         $_SESSION['email']       = $_SESSION['reg_email'];
+        mc_persist_auth_cookie();
 
         // Clear registration session vars
         unset($_SESSION['reg_step'], $_SESSION['reg_user_id'], $_SESSION['reg_otp_id'], $_SESSION['reg_email']);

@@ -2,6 +2,7 @@
 require_once __DIR__ . '/../config/app.php';
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../config/chatbot.php';
+require_once __DIR__ . '/RagService.php';
 
 class ChatbotService {
 
@@ -123,15 +124,25 @@ class ChatbotService {
     }
 
     /**
-     * Builds the complete prompt with live database knowledge
+     * Builds the complete prompt with live database + RAG knowledge
      */
-    public static function buildFullSystemPrompt(?array $userContext = null): string {
+    public static function buildFullSystemPrompt(?array $userContext = null, string $latestQuery = '', array &$ragOut = []): string {
         $basePrompt = getChatbotActiveSystemPrompt();
         $context = self::getLiveContext($userContext);
 
         $isLoggedIn  = !empty($context['patient']['is_logged_in']);
+        $patientId   = (int)($context['patient']['patient_id'] ?? 0);
         $patientName = $context['patient']['name'] ?: 'নাগরিক';
         $patientUid  = $context['patient']['patient_uid'] ?: '';
+
+        // Run Hybrid RAG retrieval across Patient EHR (if logged in), Doctor Directory, & Clinical KB
+        $ragQuery = $latestQuery !== '' ? $latestQuery : 'medcore doctor booking health triage';
+        $ragOut = RagService::retrieve($ragQuery, [
+            'patient_id' => $isLoggedIn ? $patientId : 0,
+            'include_clinical_kb' => true,
+            'include_doctors' => true,
+            'limit' => 8,
+        ]);
 
         if ($isLoggedIn) {
             $patientInfo = <<<AUTH
@@ -140,19 +151,17 @@ class ChatbotService {
 - Citizen Health UID: "{$patientUid}"
 - Current Status: FULLY AUTHENTICATED CITIZEN SESSION ACTIVE.
 - ABSOLUTE PROHIBITION: DO NOT TELL THIS USER TO LOG IN! NEVER SAY "লগইন করুন" OR "পেশেন্ট পোর্টালে লগইন করতে হবে", because this user IS ALREADY LOGGED IN.
-- When they choose or confirm a doctor serial, address them warmly as "জনাব {$patientName}", confirm their appointment request, and directly output the actionable tag:
+- When they ask about their own health records, allergies, medicines, lab reports, or upcoming serials, answer accurately using the RAG Patient EHR chunks below!
+- When they choose or confirm a doctor serial, address them warmly as "জনাব {$patientName}", confirm that they can pick a date and slot directly on the booking card below, and output:
   [BOOK_DOCTOR: doctor_id, hospital_id, doctor_name]
-  This allows them to pick their date/slot immediately.
 AUTH;
         } else {
             $patientInfo = <<<GUEST
 *** USER AUTHENTICATION STATUS: GUEST VISITOR (NOT LOGGED IN) ***
 - Current Status: Guest / Unauthenticated visitor.
 - CONVERSATION FLOW RULES:
-  1. DO NOT ask the user to log in during normal chats! Talk freely, kindly, and naturally. Listen to their symptoms, suggest medical departments, recommend doctors with their fees, ratings, hospitals, and consultation schedules without asking for login.
-  2. ONLY when the user explicitly confirms that they want to book a serial with a doctor (e.g. "বুকিং দিন", "সিরিয়াল বুক করে দিন", "কনফার্ম করতে চাই"), ONLY AT THAT SPECIFIC MOMENT explain politely:
-     "আপনার সিরিয়ালটি চূড়ান্তভাবে নিশ্চিত করতে এবং সেন্ট্রাল ডিজিটাল হেলথ রেকর্ডে সংরক্ষণ করতে অনুগ্রহ করে একবার নাগরিক পোর্টালে লগইন করুন।"
-     And output the tag: [BOOK_DOCTOR: doctor_id, hospital_id, doctor_name]
+  1. DO NOT ask the user to log in during normal chats! Talk freely, kindly, and naturally. Listen to their symptoms, suggest medical departments, recommend doctors with their fees, ratings, hospitals, and consultation schedules without demanding login.
+  2. When recommending a specific doctor or when the user asks to book a serial, output `[BOOK_DOCTOR: doctor_id, hospital_id, doctor_name]` so they get an interactive booking / quick-login card right inside chat!
 GUEST;
         }
 
@@ -164,8 +173,12 @@ GUEST;
         }
 
         $specialtiesList = implode(', ', $context['specialties']);
+        $ragText = !empty($ragOut['context_text']) ? $ragOut['context_text'] : 'No additional RAG chunks retrieved.';
 
         $injectedKnowledge = <<<CONTEXT
+
+=== RAG RETRIEVED KNOWLEDGE (GROUNDED EHR + CLINICAL KB + DIRECTORY) ===
+{$ragText}
 
 === LIVE MEDCORE CONTEXT (REAL-TIME DATABASE) ===
 [Current User Status]
@@ -177,16 +190,9 @@ GUEST;
 [Verified Doctors List (With IDs for booking actions)]
 {$doctorsList}
 
-[Direct Action Link Helpers]
-- Patient Login URL: "/patient/login.php"
-- Patient Register URL: "/patient/register.php"
-- Book Doctor Portal: "/book-doctor.php"
-- Emergency ICE Profile: "/emergency.php"
-- Security & Consent: "/security.php"
-
-When suggesting a doctor, provide their name, hospital, fee, and rating. If the user wants to book, follow the user status instructions above, and you may output an actionable tag in your message like:
+When suggesting a doctor or confirming booking, output:
 [BOOK_DOCTOR: doctor_id, hospital_id, doctor_name]
-This tag will be automatically converted into a clickable interactive booking card for the user!
+This tag will automatically render an interactive in-chat booking widget for the user!
 ==================================================
 CONTEXT;
 
@@ -194,7 +200,38 @@ CONTEXT;
     }
 
     /**
-     * Call Groq API with user messages
+     * Lookup verified doctor + hospital details for rich action cards
+     */
+    public static function getDoctorCardDetails(int $doctorId, int $hospitalId = 0): ?array {
+        $ctx = self::getLiveContext();
+        foreach ($ctx['doctors'] as $d) {
+            if ((int)$d['id'] === $doctorId) {
+                $hosp = $d['hospitals'][0] ?? ['id' => 1, 'name' => 'Verified Hospital', 'city' => 'Dhaka'];
+                if ($hospitalId > 0) {
+                    foreach ($d['hospitals'] as $h) {
+                        if ((int)$h['id'] === $hospitalId) {
+                            $hosp = $h;
+                            break;
+                        }
+                    }
+                }
+                return [
+                    'doctor_id'      => (int)$d['id'],
+                    'doctor_name'    => $d['name'],
+                    'specialization' => $d['specialization'],
+                    'qualification'  => $d['qualification'],
+                    'fee'            => $d['fee'],
+                    'rating'         => $d['rating'],
+                    'hospital_id'    => (int)$hosp['id'],
+                    'hospital_name'  => $hosp['name'],
+                ];
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Call Groq API with RAG-grounded context & user messages
      */
     public static function chat(array $messages, ?array $userContext = null): array {
         $apiKey = GROQ_API_KEY;
@@ -205,7 +242,18 @@ CONTEXT;
             ];
         }
 
-        $systemPrompt = self::buildFullSystemPrompt($userContext);
+        // Extract latest user query for RAG retrieval
+        $latestQuery = '';
+        for ($i = count($messages) - 1; $i >= 0; $i--) {
+            if (($messages[$i]['role'] ?? '') === 'user' && !empty(trim($messages[$i]['content'] ?? ''))) {
+                $latestQuery = trim($messages[$i]['content']);
+                break;
+            }
+        }
+
+        $ragOut = [];
+        $systemPrompt = self::buildFullSystemPrompt($userContext, $latestQuery, $ragOut);
+        $isLoggedIn = !empty($userContext['is_logged_in']);
 
         // Build messages array
         $apiMessages = [
@@ -218,6 +266,10 @@ CONTEXT;
             $role = in_array($m['role'] ?? '', ['user', 'assistant']) ? $m['role'] : 'user';
             $content = trim($m['content'] ?? '');
             if (!empty($content)) {
+                // Prevent stale guest "please login" messages in chat history from confusing the model once logged in
+                if ($isLoggedIn && $role === 'assistant') {
+                    $content = preg_replace('/অনুগ্রহ করে.*?লগইন করুন[।.]?/u', 'আপনার নাগরিক অ্যাকাউন্ট এখন লগইন করা আছে।', $content);
+                }
                 $truncated = function_exists('mb_substr') ? mb_substr($content, 0, 1000) : substr($content, 0, 1000);
                 $apiMessages[] = [
                     'role'    => $role,
@@ -229,7 +281,7 @@ CONTEXT;
         $payload = [
             'model'       => GROQ_MODEL,
             'messages'    => $apiMessages,
-            'temperature' => 0.35,
+            'temperature' => 0.3,
             'max_tokens'  => 1024
         ];
 
@@ -246,7 +298,7 @@ CONTEXT;
             curl_setopt($ch, CURLOPT_HTTPHEADER, [
                 'Authorization: Bearer ' . $apiKey,
                 'Content-Type: application/json',
-                'User-Agent: MedCore-AI-Agent/1.0'
+                'User-Agent: MedCore-AI-Agent/2.0'
             ]);
             curl_setopt($ch, CURLOPT_TIMEOUT, 20);
             curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
@@ -259,7 +311,7 @@ CONTEXT;
                     'method'  => 'POST',
                     'header'  => "Authorization: Bearer {$apiKey}\r\n" .
                                  "Content-Type: application/json\r\n" .
-                                 "User-Agent: MedCore-AI-Agent/1.0\r\n",
+                                 "User-Agent: MedCore-AI-Agent/2.0\r\n",
                     'content' => $jsonPayload,
                     'timeout' => 20,
                     'ignore_errors' => true
@@ -276,42 +328,41 @@ CONTEXT;
         }
 
         if (!$responseBody || $httpCode < 200 || $httpCode >= 300) {
-            // Attempt fallback to smaller model if 120b was rate-limited or failed
-            if ($httpCode === 404 || $httpCode === 429) {
-                return self::chatFallback($apiMessages, $apiKey, $userContext);
+            if ($httpCode === 404 || $httpCode === 429 || $httpCode === 400) {
+                return self::chatFallback($apiMessages, $apiKey, $userContext, $ragOut);
             }
             return [
                 'success' => false,
-                'message' => 'Groq API communication failed (HTTP ' . $httpCode . '). Response: ' . substr($responseBody ?: '', 0, 150)
+                'message' => 'Groq API communication failed (HTTP ' . $httpCode . ').'
             ];
         }
 
         $decoded = json_decode($responseBody, true);
-        $replyText = $decoded['choices'][0]['message']['content'] ?? '';
+        $replyText = trim((string)($decoded['choices'][0]['message']['content'] ?? ''));
+        $replyText = preg_replace('/<think>[\s\S]*?<\/think>/i', '', $replyText);
+        $replyText = trim($replyText);
 
         if (empty($replyText)) {
-            return [
-                'success' => false,
-                'message' => 'Empty response received from AI model.'
-            ];
+            return self::chatFallback($apiMessages, $apiKey, $userContext, $ragOut);
         }
 
         return [
-            'success'   => true,
-            'reply'     => $replyText,
-            'patient'   => self::getLiveContext($userContext)['patient']
+            'success'     => true,
+            'reply'       => $replyText,
+            'patient'     => self::getLiveContext($userContext)['patient'],
+            'rag_sources' => $ragOut['sources'] ?? []
         ];
     }
 
     /**
-     * Fallback to gpt-oss-20b if gpt-oss-120b has issues
+     * Fallback to secondary Groq model if primary model fails
      */
-    private static function chatFallback(array $apiMessages, string $apiKey, ?array $userContext = null): array {
+    private static function chatFallback(array $apiMessages, string $apiKey, ?array $userContext = null, array $ragOut = []): array {
         $payload = [
-            'model'       => 'openai/gpt-oss-20b',
+            'model'       => defined('GROQ_FALLBACK_MODEL') ? GROQ_FALLBACK_MODEL : 'openai/gpt-oss-20b',
             'messages'    => $apiMessages,
-            'temperature' => 0.35,
-            'max_tokens'  => 800
+            'temperature' => 0.3,
+            'max_tokens'  => 900
         ];
         $jsonPayload = json_encode($payload);
 
@@ -322,21 +373,24 @@ CONTEXT;
         curl_setopt($ch, CURLOPT_HTTPHEADER, [
             'Authorization: Bearer ' . $apiKey,
             'Content-Type: application/json',
-            'User-Agent: MedCore-AI-Agent/1.0'
+            'User-Agent: MedCore-AI-Agent/2.0'
         ]);
         curl_setopt($ch, CURLOPT_TIMEOUT, 20);
         curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
         $responseBody = curl_exec($ch);
         curl_close($ch);
 
-        $decoded = json_decode($responseBody, true);
-        $replyText = $decoded['choices'][0]['message']['content'] ?? '';
+        $decoded = json_decode((string)$responseBody, true);
+        $replyText = trim((string)($decoded['choices'][0]['message']['content'] ?? ''));
+        $replyText = preg_replace('/<think>[\s\S]*?<\/think>/i', '', $replyText);
+        $replyText = trim($replyText);
 
         if (!empty($replyText)) {
             return [
-                'success' => true,
-                'reply'   => $replyText,
-                'patient' => self::getLiveContext($userContext)['patient']
+                'success'     => true,
+                'reply'       => $replyText,
+                'patient'     => self::getLiveContext($userContext)['patient'],
+                'rag_sources' => $ragOut['sources'] ?? []
             ];
         }
 
