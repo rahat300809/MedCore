@@ -79,6 +79,8 @@ require __DIR__ . '/../app/views/layout/portal_shell_start.php';
       <span id="speechLiveText" style="color:#0f172a;font-weight:600"></span>
     </div>
     <p id="skAsrEngine" style="margin:.45rem 0 0;font-size:.75rem;color:var(--muted)"></p>
+    <div id="skRagSources" class="sk-rag-sources" style="display:none;margin-top:.65rem;flex-wrap:wrap;gap:.4rem;align-items:center"></div>
+    <p id="skAiError" style="display:none;margin:.45rem 0 0;font-size:.85rem;color:#b42318;font-weight:650"></p>
 
     <!-- Quick Simulation Chips -->
     <div class="sk-sim-chips">
@@ -308,37 +310,68 @@ async function handleAudioFileUpload(e) {
   }
 }
 
+function showSkError(msg) {
+  const el = document.getElementById('skAiError');
+  if (!el) return;
+  el.style.display = 'block';
+  el.textContent = msg + ' — try a simulation chip below.';
+}
+
+function renderRagSources(sources) {
+  const box = document.getElementById('skRagSources');
+  if (!box) return;
+  if (!sources || !sources.length) {
+    box.style.display = 'none';
+    box.innerHTML = '';
+    return;
+  }
+  box.style.display = 'flex';
+  box.innerHTML = '<span style="font-size:.75rem;font-weight:800;color:var(--muted);margin-right:.25rem">Grounded RAG:</span>' +
+    sources.slice(0, 6).map(s =>
+      '<span class="mc-pill" style="background:#ecfdf5;color:#0f766e;border:1px solid #a7f3d0;padding:.25rem .55rem;font-size:.72rem;font-weight:700" title="' +
+      (s.title || s.id || '') + '">' + (s.ref || s.id || 'RAG') + '</span>'
+    ).join('');
+}
+
 async function analyzeSnippetWithGroq(text) {
+  const errEl = document.getElementById('skAiError');
+  if (errEl) errEl.style.display = 'none';
   try {
     const res = await fetch('<?= APP_URL ?>/api/sidekick.php', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         action: 'analyze_speech',
-        speech_text: text
+        speech_text: text,
+        demo: '1',
+        context: { patient_id: <?= (int)($_SESSION['patient_id'] ?? 1) ?> }
       })
     });
     const data = await res.json();
-    if (data.success) {
-      if (data.terms && data.terms.length > 0) {
-        data.terms.forEach(t => {
-          if (!detectedTerms.some(existing => existing.term.toLowerCase() === t.term.toLowerCase())) {
-            detectedTerms.unshift(t);
-          }
-        });
-        renderTerms();
-      }
-      if (data.suggested_questions && data.suggested_questions.length > 0) {
-        data.suggested_questions.forEach(q => {
-          if (!suggestedQuestions.some(existing => existing.question_bn === q.question_bn)) {
-            suggestedQuestions.unshift(q);
-          }
-        });
-        renderQuestions();
-      }
+    if (!res.ok || data.success === false) {
+      showSkError(data.message || ('Sidekick API HTTP ' + res.status));
+      return;
     }
+    if (data.terms && data.terms.length > 0) {
+      data.terms.forEach(t => {
+        if (!detectedTerms.some(existing => existing.term.toLowerCase() === t.term.toLowerCase())) {
+          detectedTerms.unshift(t);
+        }
+      });
+      renderTerms();
+    }
+    if (data.suggested_questions && data.suggested_questions.length > 0) {
+      data.suggested_questions.forEach(q => {
+        if (!suggestedQuestions.some(existing => existing.question_bn === q.question_bn)) {
+          suggestedQuestions.unshift(q);
+        }
+      });
+      renderQuestions();
+    }
+    renderRagSources(data.rag_sources || []);
   } catch(e) {
     console.error("Sidekick AI parse failed:", e);
+    showSkError('Network error talking to Sidekick AI');
   }
 }
 
@@ -415,10 +448,12 @@ async function generateConsultationSummary() {
       body: JSON.stringify({
         action: 'generate_summary',
         transcript: fullText,
+        demo: '1',
         meta: {
           doctor_name: 'Dr. Farhana Rahman (Senior Consultant)',
           patient_name: '<?= htmlspecialchars($patientName) ?> (<?= htmlspecialchars($patientUid) ?>)',
-          specialty: 'Internal Medicine'
+          specialty: 'Internal Medicine',
+          patient_id: <?= (int)($_SESSION['patient_id'] ?? 1) ?>
         }
       })
     });

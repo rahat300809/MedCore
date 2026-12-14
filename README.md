@@ -2,11 +2,11 @@
 
 <div align="center">
 
-[![Live Demo](https://img.shields.io/badge/Live_Demo-medcore1--tan.vercel.app-0070F3?style=for-the-badge&logo=vercel&logoColor=white)](https://medcore1-tan.vercel.app/)
+[![Live Demo](https://img.shields.io/badge/Live_Demo-medcore-main-2026.vercel.app-0070F3?style=for-the-badge&logo=vercel&logoColor=white)](https://medcore-main-2026.vercel.app/)
 [![PHP Version](https://img.shields.io/badge/PHP-8.2%2B-777BB4?style=for-the-badge&logo=php&logoColor=white)](https://php.net)
 [![Database](https://img.shields.io/badge/Database-MySQL_8.0_%7C_SQLite_3-4479A1?style=for-the-badge&logo=sqlite&logoColor=white)](https://github.com/rahat300809/MedCore)
 [![Architecture](https://img.shields.io/badge/Architecture-Pure_PHP_%7C_Serverless-0F766E?style=for-the-badge)](https://github.com/rahat300809/MedCore)
-[![Security](https://img.shields.io/badge/Security-AES--256_%7C_CSRF_%7C_Audit_Logs-16A34A?style=for-the-badge)](https://github.com/rahat300809/MedCore)
+[![Security](https://img.shields.io/badge/Security-OTP_Consent_%7C_CSRF_%7C_Audit-16A34A?style=for-the-badge)](https://github.com/rahat300809/MedCore)
 [![License](https://img.shields.io/badge/License-MIT-blue?style=for-the-badge)](LICENSE)
 
 ### *"One Record. Every Care. For Bangladesh."*
@@ -25,9 +25,9 @@
 
 MedCore is deployed live on Vercel Serverless with zero-configuration embedded database support:
 
-- **Public Live URL:** [https://medcore1-tan.vercel.app/](https://medcore1-tan.vercel.app/)
-- **Git Branch Preview URL:** [https://medcore1-git-main-md-rahat-mahamuds-projects.vercel.app/](https://medcore1-git-main-md-rahat-mahamuds-projects.vercel.app/)
-- **Public Emergency ICE Profile (Direct):** [https://medcore1-tan.vercel.app/emergency.php?uid=PT-000001](https://medcore1-tan.vercel.app/emergency.php?uid=PT-000001)
+- **Public Live URL:** [https://medcore-main-2026.vercel.app/](https://medcore-main-2026.vercel.app/)
+- **Public Emergency ICE Profile (Direct):** [https://medcore-main-2026.vercel.app/emergency.php?uid=PT-000001](https://medcore-main-2026.vercel.app/emergency.php?uid=PT-000001)
+- **Judge 3-min script:** [DEMO.md](DEMO.md)
 
 > **Universal Demo OTP:** For all two-factor authentication and patient consent verifications, use the universal test code: **`1234`** (no SMS balance or SIM required).
 
@@ -48,15 +48,15 @@ All OTP verification prompts accept the universal demo code: **`1234`**.
 
 | Role | Portal URL | Email Address | Password | Demo OTP | Description |
 |---|---|---|---|---|---|
-| **Online Doctor Booking** | [`/book-doctor.php`](https://medcore1-tan.vercel.app/book-doctor.php) | *Public / Patient* | `Demo123!` | — | Specialty & hospital directory, doctor ratings, fees & instant serial token |
-| **Patient** | [`/patient/login.php`](https://medcore1-tan.vercel.app/patient/login.php) | `rahat@example.com` | `Demo123!` | `1234` | Rahat Mahamud (`PT-000001`), O+ Blood, Allergies & Active Prescriptions |
-| **Doctor** | [`/doctor/select-hospital.php`](https://medcore1-tan.vercel.app/doctor/select-hospital.php) | `dr.rahman@medcore.local` | `Demo123!` | `1234` | Dr. Farhana Rahman (`DR-000001`), BMDC `BMDC-A-12345`, ABC General Hospital |
-| **Doctor Live Queue** | [`/doctor/queue.php`](https://medcore1-tan.vercel.app/doctor/queue.php) | `dr.rahman@medcore.local` | `Demo123!` | `1234` | Live chamber queue, priority triage & emergency walk-in omnibar |
-| **Hospital Admin** | [`/hospital/login.php`](https://medcore1-tan.vercel.app/hospital/login.php) | `admin@abc-hospital.com` | `Demo123!` | `1234` | ABC General Hospital Admin (`HOSP-000001`), Dhanmondi, Dhaka |
-| **Hospital Reception Desk**| [`/hospital/appointments.php`](https://medcore1-tan.vercel.app/hospital/appointments.php)| `admin@abc-hospital.com` | `Demo123!` | `1234` | OPD appointment booking desk, lobby check-in & queue monitor |
-| **Diagnostic Lab** | [`/lab/login.php`](https://medcore1-tan.vercel.app/lab/login.php) | `lab@apexdiagnostics.com` | `Demo123!` | `1234` | Apex Diagnostics Ltd. (`LAB-000001`), Token search & upload manager |
-| **System Admin** | [`/admin/login.php`](https://medcore1-tan.vercel.app/admin/login.php) | `admin@medcore.local` | `Demo123!` | `1234` | Platform Root Administrator, audit compliance & hospital licensing |
-| **Emergency ICE** | [`/emergency.php?uid=PT-000001`](https://medcore1-tan.vercel.app/emergency.php?uid=PT-000001) | *No Login Required* | — | — | Public Emergency First-Responder Profile with 1-Click Call & Blood Group |
+| **Online Doctor Booking** | [`/book-doctor.php`](https://medcore-main-2026.vercel.app/book-doctor.php) | *Public / Patient* | `Demo123!` | — | Specialty & hospital directory, doctor ratings, fees & instant serial token |
+| **Patient** | [`/patient/login.php`](https://medcore-main-2026.vercel.app/patient/login.php) | `rahat@example.com` | `Demo123!` | `1234` | Rahat Mahamud (`PT-000001`), O+ Blood, Allergies & Active Prescriptions |
+| **Doctor** | [`/doctor/select-hospital.php`](https://medcore-main-2026.vercel.app/doctor/select-hospital.php) | `dr.rahman@medcore.local` | `Demo123!` | `1234` | Dr. Farhana Rahman (`DR-000001`), BMDC `BMDC-A-12345`, ABC General Hospital |
+| **Doctor Live Queue** | [`/doctor/queue.php`](https://medcore-main-2026.vercel.app/doctor/queue.php) | `dr.rahman@medcore.local` | `Demo123!` | `1234` | Live chamber queue, priority triage & emergency walk-in omnibar |
+| **Hospital Admin** | [`/hospital/login.php`](https://medcore-main-2026.vercel.app/hospital/login.php) | `admin@abc-hospital.com` | `Demo123!` | `1234` | ABC General Hospital Admin (`HOSP-000001`), Dhanmondi, Dhaka |
+| **Hospital Reception Desk**| [`/hospital/appointments.php`](https://medcore-main-2026.vercel.app/hospital/appointments.php)| `admin@abc-hospital.com` | `Demo123!` | `1234` | OPD appointment booking desk, lobby check-in & queue monitor |
+| **Diagnostic Lab** | [`/lab/login.php`](https://medcore-main-2026.vercel.app/lab/login.php) | `lab@apexdiagnostics.com` | `Demo123!` | `1234` | Apex Diagnostics Ltd. (`LAB-000001`), Token search & upload manager |
+| **System Admin** | [`/admin/login.php`](https://medcore-main-2026.vercel.app/admin/login.php) | `admin@medcore.local` | `Demo123!` | `1234` | Platform Root Administrator, audit compliance & hospital licensing |
+| **Emergency ICE** | [`/emergency.php?uid=PT-000001`](https://medcore-main-2026.vercel.app/emergency.php?uid=PT-000001) | *No Login Required* | — | — | Public Emergency First-Responder Profile with 1-Click Call & Blood Group |
 
 ---
 
@@ -68,7 +68,7 @@ All OTP verification prompts accept the universal demo code: **`1234`**.
                                │  - Doctor BMDC Credential Verification   │
                                │  - Hospital Accreditation & Licensing    │
                                │  - Diagnostic Lab Licensing Queue        │
-                               │  - Immutable Audit Trails (SHA-256)      │
+                               │  - Append-only Audit Trails              │
                                └────────────────────┬─────────────────────┘
                                                     │
                  ┌──────────────────────────────────┴──────────────────────────────────┐
@@ -161,7 +161,7 @@ All OTP verification prompts accept the universal demo code: **`1234`**.
 - **BMDC Doctor Registry**: Verify doctor registrations against BMDC credentials before clinical authorization.
 - **Hospital Accreditation**: Health authority licensing and facility compliance verification.
 - **Diagnostic Licensing Queue**: National queue to license, review, or suspend diagnostic facilities.
-- **System-Wide Audit Logs**: Immutable audit trails recording every login, diagnosis change, and access session.
+- **System-Wide Audit Logs**: Append-only audit trails recording logins, access sessions, and key clinical actions.
 
 ---
 

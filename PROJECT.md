@@ -3,7 +3,8 @@
 **Competition title:** MedCore: One Record. Every Care. For Bangladesh.  
 **One-line pitch:** MedCore gives Bangladesh one consent-protected health record — so hospitals can safely track emergency care, and patients and doctors never lose the history behind every treatment.  
 **Live demo:** https://medcore-main-2026.vercel.app  
-**Repository:** https://github.com/rahat300809/MedCore
+**Repository:** https://github.com/rahat300809/MedCore  
+**Judge script:** [DEMO.md](DEMO.md) (3-minute path — demo logins unchanged)
 
 ---
 

@@ -259,7 +259,7 @@ $repo = 'https://github.com/rahat300809/MedCore';
   <div class="mc-wrap">
     <div class="mc-section-head mc-reveal">
       <h2>Judge demo access</h2>
-      <p>Universal demo OTP / consent code: <code>1234</code> · password <code>Demo123!</code></p>
+      <p>Universal demo OTP / consent code: <code>1234</code> · password <code>Demo123!</code> · full script in <code>DEMO.md</code></p>
     </div>
     <div class="mc-docs-table-wrap mc-reveal">
       <table class="mc-docs-table">
@@ -267,14 +267,34 @@ $repo = 'https://github.com/rahat300809/MedCore';
           <tr><th>Role</th><th>Entry</th><th>Demo</th></tr>
         </thead>
         <tbody>
-          <tr><td>Patient</td><td><code>/patient/login.php</code></td><td><code>rahat@example.com</code></td></tr>
-          <tr><td>Doctor</td><td><code>/doctor/select-hospital.php</code></td><td>ABC Hospital → OTP <code>1234</code></td></tr>
-          <tr><td>Hospital</td><td><code>/hospital/login.php</code></td><td><code>admin@abc-hospital.com</code></td></tr>
-          <tr><td>Lab</td><td><code>/lab/login.php</code></td><td><code>lab@apexdiagnostics.com</code></td></tr>
+          <tr><td>Patient</td><td><code>/patient</code></td><td><code>rahat@example.com</code> / <code>Demo123!</code></td></tr>
+          <tr><td>Doctor</td><td><code>/doctor</code></td><td><code>dr.rahman@medcore.local</code> · ABC · OTP <code>1234</code></td></tr>
+          <tr><td>Hospital</td><td><code>/hospital</code></td><td><code>admin@abc-hospital.com</code> / <code>Demo123!</code></td></tr>
+          <tr><td>Lab</td><td><code>/lab</code></td><td><code>lab@apexdiagnostics.com</code> · token <code>LT-DEMO1</code></td></tr>
+          <tr><td>Admin</td><td><code>/admin</code></td><td><code>admin@medcore.local</code> / <code>Demo123!</code></td></tr>
           <tr><td>ICE</td><td><code>/emergency.php?uid=PT-000001</code></td><td>No login</td></tr>
         </tbody>
       </table>
     </div>
+
+    <div class="mc-reveal" style="margin-top:1.5rem">
+      <h3 style="margin:0 0 .75rem;font-size:1.1rem">3-minute path</h3>
+      <ol class="mc-docs-list">
+        <li><a href="<?= APP_URL ?>/emergency.php?uid=PT-000001">ICE card</a> (no login)</li>
+        <li><a href="<?= APP_URL ?>/patient/sidekick.php">Sidekick</a> → sim chip → terms + RAG source chips</li>
+        <li><a href="<?= APP_URL ?>/doctor">Doctor</a> → search <code>PT-000001</code> → OTP <code>1234</code> → AI brief</li>
+        <li><a href="<?= APP_URL ?>/hospital/login.php?redirect=<?= urlencode('/hospital/code-blue.php') ?>">Hospital Code Blue</a> → sim chips → run sheet</li>
+        <li><a href="<?= APP_URL ?>/admin">Admin audit</a> → access provenance</li>
+      </ol>
+    </div>
+
+    <div class="mc-docs-dash mc-reveal" style="margin-top:1.25rem">
+      <div class="mc-docs-stat"><strong>5</strong><span>Isolated portals</span></div>
+      <div class="mc-docs-stat"><strong>30m</strong><span>Consent window</span></div>
+      <div class="mc-docs-stat"><strong>OTP</strong><span>Demo code 1234</span></div>
+      <div class="mc-docs-stat"><strong>RAG</strong><span>Chunked + sectioned</span></div>
+    </div>
+
     <div class="mc-stage-cta mc-reveal" style="margin-top:1.5rem">
       <a class="mc-btn mc-btn-primary" href="<?= APP_URL ?>/role-selection.php">Start demo</a>
       <a class="mc-btn mc-btn-secondary" href="<?= htmlspecialchars($repo) ?>" target="_blank" rel="noopener">View source</a>

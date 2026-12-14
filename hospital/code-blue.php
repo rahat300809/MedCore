@@ -102,6 +102,11 @@ require __DIR__ . '/../app/views/layout/portal_shell_start.php';
     </div>
   </div>
 
+  <div class="mc-alert mc-alert-info" style="margin-bottom:1rem">
+    <strong>Demo note:</strong> ACLS event ledger is session-local in this prototype (export CSV / generate report).
+    Persistence to the EHR chart is the production roadmap — judges can still verify Whisper → structured interventions → run sheet live.
+  </div>
+
   <!-- 2. AI VOICE-TO-TEXT CO-PILOT BAR -->
   <div class="cb-voice-panel">
     <div class="cb-voice-header">

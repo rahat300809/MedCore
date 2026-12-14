@@ -208,3 +208,20 @@ INSERT INTO `hospital_laboratories` (`laboratory_id`, `hospital_id`, `status`, `
 (1, 1, 'APPROVED', 1, NOW())
 ON DUPLICATE KEY UPDATE `status` = 'APPROVED';
 
+-- ============================================================
+-- DEMO DAY OPD QUEUE (relative to import day — also ensured at runtime)
+-- ============================================================
+INSERT INTO `appointments`
+  (`appointment_uid`, `serial_number`, `patient_id`, `doctor_id`, `hospital_id`, `department_id`,
+   `appointment_date`, `time_slot`, `priority`, `problem_description`, `consultation_fee`, `payment_status`, `status`)
+VALUES
+('APT-SEED-001', 1, 1, 1, 1, 1, CURDATE(), '05:00 PM - 09:00 PM', 'ROUTINE', 'Fever follow-up and sugar check', 800.00, 'PAID', 'WAITING'),
+('APT-SEED-002', 2, 1, 1, 1, 1, CURDATE(), '05:00 PM - 09:00 PM', 'URGENT', 'Chest discomfort walk-in', 800.00, 'PAID', 'IN_CONSULTATION'),
+('APT-SEED-003', 3, 2, 1, 1, 1, CURDATE(), '05:00 PM - 09:00 PM', 'ROUTINE', 'Thyroid review', 800.00, 'UNPAID', 'CONFIRMED'),
+('APT-SEED-004', 4, 3, 2, 1, 2, CURDATE(), '05:00 PM - 09:00 PM', 'ROUTINE', 'BP / cardiology review', 1000.00, 'PAID', 'WAITING');
+
+INSERT INTO `prescription_lab_orders`
+  (`lab_token`, `prescription_id`, `patient_id`, `doctor_id`, `hospital_id`, `laboratory_id`, `test_notes`, `status`, `expires_at`)
+VALUES
+('LT-DEMO1', 3, 1, 1, 1, 1, 'FBS + Lipid Profile — judge demo token', 'PENDING', DATE_ADD(NOW(), INTERVAL 30 DAY));
+

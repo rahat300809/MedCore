@@ -55,6 +55,8 @@ function getDB(): PDO {
 
         try {
             $pdo = new PDO($dsn, DB_USER, DB_PASS, $options);
+            require_once __DIR__ . '/../helpers/ensure_demo_day.php';
+            medcore_ensure_demo_day($pdo);
             return $pdo;
         } catch (\Throwable $e) {
             $lastError = 'MySQL (' . $host . '): ' . $e->getMessage();
@@ -187,7 +189,16 @@ function getDB(): PDO {
                 if ($u === 'DAY')    return (int)floor($sec / 86400);
                 return $sec;
             }, 3);
+            $reg('DATE_ADD', function ($dt, $expr) {
+                // Minimal support for INTERVAL N DAY used in demo seed helpers
+                if (preg_match('/INTERVAL\s+(\d+)\s+DAY/i', (string)$expr, $m)) {
+                    return date('Y-m-d H:i:s', strtotime((string)$dt . ' +' . (int)$m[1] . ' day'));
+                }
+                return (string)$dt;
+            }, 2);
 
+            require_once __DIR__ . '/../helpers/ensure_demo_day.php';
+            medcore_ensure_demo_day($pdo);
             return $pdo;
         } catch (\Throwable $sqle) {
             $lastError .= ' | SQLite: ' . $sqle->getMessage();
