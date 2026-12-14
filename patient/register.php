@@ -354,7 +354,7 @@ $csrf = generateCsrfToken();
       <div style="margin-bottom:var(--space-6);">
         <label style="display:flex;align-items:flex-start;gap:10px;font-size:13px;cursor:pointer;">
           <input type="checkbox" required style="margin-top:2px;"> 
-          <span>I agree to the <a href="#">Terms of Service</a> and <a href="#">Privacy Policy</a>. I understand my medical data is protected under HIPAA and local laws.</span>
+          <span>I agree to the <a href="<?= APP_URL ?>/security.php">Security &amp; Privacy</a> practices. I understand MedCore uses consent OTP and role-based access for clinical data.</span>
         </label>
       </div>
 

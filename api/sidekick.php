@@ -14,8 +14,6 @@ if (file_exists(__DIR__ . '/../app/middleware/AuthMiddleware.php')) {
 header('Content-Type: application/json; charset=utf-8');
 
 initSession();
-// Allow patients, doctors, hospital admins, and demo sessions
-$isAllowed = isLoggedIn('PATIENT') || isLoggedIn('DOCTOR') || isLoggedIn('HOSPITAL_ADMIN') || true;
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     echo json_encode(['success' => false, 'message' => 'Only POST requests supported.']);
@@ -25,6 +23,15 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 $raw = file_get_contents('php://input');
 $body = json_decode($raw, true) ?: $_POST;
 $action = $body['action'] ?? 'analyze_speech';
+
+// Logged-in clinical roles, or explicit hackathon guest demo flag (Sidekick evaluation mode)
+$isDemoGuest = !empty($body['demo']) && (string)$body['demo'] === '1';
+$isAllowed = isLoggedIn('PATIENT') || isLoggedIn('DOCTOR') || isLoggedIn('HOSPITAL_ADMIN') || $isDemoGuest;
+if (!$isAllowed) {
+    http_response_code(401);
+    echo json_encode(['success' => false, 'message' => 'Login or demo=1 required for Sidekick.']);
+    exit;
+}
 
 switch ($action) {
     case 'analyze_speech':

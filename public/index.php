@@ -22,8 +22,8 @@ if (isset($_SESSION['role'])) {
     }
 }
 
-$pageTitle = 'MedCore — International Clinical Health Platform';
-$pageDescription = 'Consent-driven EHR with Code Blue ACLS audio scribe and Sidekick patient advocate.';
+$pageTitle = 'MedCore — One Record. Every Care. For Bangladesh.';
+$pageDescription = 'Consent-protected national EHR for Bangladesh — Code Blue ACLS scribe, Sidekick patient advocate, OTP unlock.';
 $includeChatbot = true;
 $bodyClass = 'mc-public mc-intl';
 require __DIR__ . '/../app/views/layout/head.php';
@@ -37,10 +37,10 @@ require __DIR__ . '/../app/views/layout/public_header.php';
   <div class="mc-stage-veil" aria-hidden="true"></div>
   <div class="mc-wrap mc-stage-copy">
     <p class="mc-brand-hero">Med<span>Core</span></p>
-    <h1>Clinical clarity.<br>National reach.</h1>
-    <p class="mc-stage-lede">একটি UID · OTP সম্মতি · হাসপাতাল, চেম্বার ও ল্যাব এক নিরাপদ গ্রিডে।</p>
+    <h1>One record. Every care.<br>For Bangladesh.</h1>
+    <p class="mc-stage-lede">History is scattered across hospitals and paper — so care gets unsafe. MedCore keeps one consent-protected record: OTP unlock, Code Blue documentation, medicine “why”.</p>
     <div class="mc-stage-cta">
-      <a class="mc-btn mc-btn-primary mc-btn-lg" href="<?= APP_URL ?>/book-doctor.php">Book serial</a>
+      <a class="mc-btn mc-btn-primary mc-btn-lg" href="<?= APP_URL ?>/docs.php#demo">Judge demo (3 min)</a>
       <a class="mc-btn mc-btn-ghost-light mc-btn-lg" href="<?= APP_URL ?>/role-selection.php">Open portals</a>
     </div>
     <p class="mc-stage-lede" style="margin-top:1rem;font-size:.9rem;opacity:.85">
