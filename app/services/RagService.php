@@ -375,6 +375,117 @@ class RagService {
     }
 
     /**
+     * Split long text into overlapping character chunks for grounded retrieval.
+     * Keeps clinical sentences intact when possible.
+     *
+     * @return list<string>
+     */
+    public static function chunkText(string $text, int $size = 420, int $overlap = 80): array {
+        $text = trim(preg_replace('/\s+/u', ' ', $text) ?? $text);
+        if ($text === '') {
+            return [];
+        }
+        $len = mb_strlen($text, 'UTF-8');
+        if ($len <= $size) {
+            return [$text];
+        }
+        $overlap = max(0, min($overlap, (int)floor($size / 3)));
+        $parts = [];
+        $start = 0;
+        while ($start < $len) {
+            $end = min($len, $start + $size);
+            if ($end < $len) {
+                $window = mb_substr($text, $start, $end - $start, 'UTF-8');
+                $breakAt = max(
+                    mb_strrpos($window, '. ', 0, 'UTF-8') ?: 0,
+                    mb_strrpos($window, '; ', 0, 'UTF-8') ?: 0,
+                    mb_strrpos($window, '| ', 0, 'UTF-8') ?: 0
+                );
+                if ($breakAt > (int)($size * 0.45)) {
+                    $end = $start + $breakAt + 1;
+                }
+            }
+            $slice = trim(mb_substr($text, $start, $end - $start, 'UTF-8'));
+            if ($slice !== '') {
+                $parts[] = $slice;
+            }
+            if ($end >= $len) {
+                break;
+            }
+            $start = max($end - $overlap, $start + 1);
+        }
+        return $parts;
+    }
+
+    /**
+     * Expand corpus entries into smaller overlapping RAG chunks.
+     */
+    private static function explodeIntoSizedChunks(array $entries, int $size = 420, int $overlap = 80): array {
+        $out = [];
+        foreach ($entries as $entry) {
+            $content = (string)($entry['content'] ?? '');
+            $pieces = self::chunkText($content, $size, $overlap);
+            if (count($pieces) <= 1) {
+                $out[] = $entry;
+                continue;
+            }
+            foreach ($pieces as $i => $piece) {
+                $clone = $entry;
+                $clone['id'] = ($entry['id'] ?? 'CHUNK') . '#p' . ($i + 1);
+                $clone['title'] = ($entry['title'] ?? 'Chunk') . ' · part ' . ($i + 1);
+                $clone['content'] = $piece;
+                $out[] = $clone;
+            }
+        }
+        return $out;
+    }
+
+    /**
+     * Build sectioned context for LLMs (organized, citation-friendly).
+     */
+    public static function formatOrganizedContext(array $retrieveResult): string {
+        $chunks = $retrieveResult['chunks'] ?? [];
+        if (!$chunks) {
+            return '';
+        }
+        $groups = [
+            'patient_ehr' => [],
+            'clinical_kb' => [],
+            'platform_kb' => [],
+            'doctor_directory' => [],
+            'other' => [],
+        ];
+        foreach ($chunks as $c) {
+            $type = $c['source_type'] ?? 'other';
+            if (!isset($groups[$type])) {
+                $type = 'other';
+            }
+            $groups[$type][] = $c;
+        }
+        $labels = [
+            'patient_ehr' => 'SECTION A — PATIENT EHR (consent-gated facts)',
+            'clinical_kb' => 'SECTION B — CLINICAL GUIDELINES (ACLS / DDI / labs)',
+            'platform_kb' => 'SECTION C — MEDCORE PLATFORM RULES',
+            'doctor_directory' => 'SECTION D — VERIFIED DOCTOR DIRECTORY',
+            'other' => 'SECTION E — OTHER CONTEXT',
+        ];
+        $blocks = [];
+        foreach ($labels as $key => $label) {
+            if (empty($groups[$key])) {
+                continue;
+            }
+            $lines = [$label];
+            foreach ($groups[$key] as $idx => $c) {
+                $ref = $c['ref'] ?? ('RAG-' . ($idx + 1));
+                $lines[] = "- {$ref} | {$c['id']} | {$c['title']}: {$c['content']}";
+            }
+            $blocks[] = implode("\n", $lines);
+        }
+        $blocks[] = "OUTPUT RULES: Prefer SECTION A for patient-specific facts. Cite refs like [RAG-1]. Never invent labs/meds/allergies not present. Structure answers in clear bilingual sections when asked.";
+        return implode("\n\n", $blocks);
+    }
+
+    /**
      * Retrieve Top-K relevant RAG chunks scored by lexical + clinical synonym relevance + safety boosts
      *
      * @param string $query
@@ -382,15 +493,21 @@ class RagService {
      *   patient_id?: int,
      *   include_clinical_kb?: bool,
      *   include_doctors?: bool,
-     *   limit?: int
+     *   limit?: int,
+     *   chunk_size?: int,
+     *   chunk_overlap?: int,
+     *   organized?: bool
      * }
-     * @return array { chunks: array, context_text: string, sources: array }
+     * @return array { chunks: array, context_text: string, sources: array, organized_context: string }
      */
     public static function retrieve(string $query, array $options = []): array {
         $patientId = (int)($options['patient_id'] ?? 0);
         $includeKb = $options['include_clinical_kb'] ?? true;
         $includeDoctors = $options['include_doctors'] ?? false;
-        $limit = max(3, min(14, (int)($options['limit'] ?? 8)));
+        $limit = max(3, min(16, (int)($options['limit'] ?? 8)));
+        $chunkSize = max(220, min(800, (int)($options['chunk_size'] ?? 420)));
+        $chunkOverlap = max(40, min(200, (int)($options['chunk_overlap'] ?? 80)));
+        $organized = (bool)($options['organized'] ?? true);
 
         $pool = [];
         if ($patientId > 0) {
@@ -402,6 +519,9 @@ class RagService {
         if ($includeDoctors) {
             $pool = array_merge($pool, self::getDoctorChunks());
         }
+
+        // Proper chunking: long EHR/KB texts become overlapping retrieval units
+        $pool = self::explodeIntoSizedChunks($pool, $chunkSize, $chunkOverlap);
 
         $expanded = self::expandQuery($query);
         $tokens = array_values(array_unique(array_filter(
@@ -417,9 +537,7 @@ class RagService {
             foreach ($tokens as $tok) {
                 $count = substr_count($haystack, $tok);
                 if ($count > 0) {
-                    // BM25-like saturated term score
                     $tf = ($count * 2.2) / ($count + 1.2);
-                    // Boost title/tags hits
                     $inTitle = str_contains(mb_strtolower($chunk['title'] ?? '', 'UTF-8'), $tok) ? 1.6 : 0.0;
                     $inTags = str_contains(mb_strtolower($chunk['tags'] ?? '', 'UTF-8'), $tok) ? 1.2 : 0.0;
                     $score += $tf + $inTitle + $inTags;
@@ -432,13 +550,36 @@ class RagService {
 
         usort($scored, fn($a, $b) => $b['score'] <=> $a['score']);
 
-        // Ensure critical EHR safety chunks (allergies/meds) and top doctors aren't starved
-        $selected = array_slice($scored, 0, $limit);
+        // Always pin critical safety EHR chunks when patient context exists
+        $selected = [];
+        $seen = [];
+        if ($patientId > 0) {
+            foreach ($scored as $c) {
+                $id = (string)($c['id'] ?? '');
+                if (str_starts_with($id, 'EHR-ALLERGIES') || str_starts_with($id, 'EHR-MEDICATIONS')) {
+                    $selected[] = $c;
+                    $seen[$id] = true;
+                }
+            }
+        }
+        foreach ($scored as $c) {
+            $id = (string)($c['id'] ?? '');
+            if (isset($seen[$id])) {
+                continue;
+            }
+            $selected[] = $c;
+            $seen[$id] = true;
+            if (count($selected) >= $limit) {
+                break;
+            }
+        }
+        $selected = array_slice($selected, 0, $limit);
 
         $contextLines = [];
         $sources = [];
         foreach ($selected as $idx => $c) {
             $refId = 'RAG-' . ($idx + 1);
+            $selected[$idx]['ref'] = $refId;
             $contextLines[] = "[{$refId} | {$c['id']} | {$c['title']}] {$c['content']}";
             $sources[] = [
                 'ref' => $refId,
@@ -449,10 +590,15 @@ class RagService {
             ];
         }
 
-        return [
+        $result = [
             'chunks' => $selected,
             'context_text' => implode("\n", $contextLines),
             'sources' => $sources,
         ];
+        $result['organized_context'] = $organized
+            ? self::formatOrganizedContext($result)
+            : $result['context_text'];
+
+        return $result;
     }
 }

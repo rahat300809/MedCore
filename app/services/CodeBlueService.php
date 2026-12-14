@@ -58,9 +58,11 @@ PROMPT;
         $rag = RagService::retrieve('AHA ACLS cardiac arrest code blue ' . $transcript, [
             'include_clinical_kb' => true,
             'include_doctors' => false,
-            'limit' => 3,
+            'limit' => 5,
+            'organized' => true,
         ]);
-        $ragText = !empty($rag['context_text']) ? "\n\nAHA ACLS RAG PROTOCOL CONTEXT:\n" . $rag['context_text'] : '';
+        $ragCtx = $rag['organized_context'] ?? ($rag['context_text'] ?? '');
+        $ragText = $ragCtx !== '' ? "\n\nAHA ACLS RAG (chunked guidelines):\n" . $ragCtx : '';
         $userMessage = "Transcript from resuscitation room:\n\"" . $transcript . "\"" . $ragText;
 
         $postData = [

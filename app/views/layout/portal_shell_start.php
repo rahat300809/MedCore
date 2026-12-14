@@ -9,8 +9,14 @@ require __DIR__ . '/head.php';
 ?>
 <div class="mc-app"<?= $accentStyle ? ' style="' . $accentStyle . '"' : '' ?>>
   <aside class="mc-rail" id="mcRail">
+    <?php
+      $portalHome = APP_URL . '/';
+      if (!empty($_SESSION['role']) && function_exists('mc_role_home')) {
+          $portalHome = mc_role_home((string)$_SESSION['role']);
+      }
+    ?>
     <div class="mc-rail-brand">
-      <a class="mc-brand" href="<?= APP_URL ?>/">
+      <a class="mc-brand" href="<?= htmlspecialchars($portalHome) ?>">
         <span class="mc-brand-mark"><i class="bi bi-heart-pulse-fill"></i></span>
         <span>
           <span class="mc-brand-name" style="font-size:1.1rem;color:#0f172a;font-weight:800">Med<span style="color:#0f766e">Core</span></span>

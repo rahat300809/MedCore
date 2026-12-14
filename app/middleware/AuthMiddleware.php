@@ -134,6 +134,53 @@ function initSession(): void {
  * Require authentication as a specific role
  * Redirects to appropriate login if not authenticated
  */
+/**
+ * Map session role → URL section prefix (/patient, /doctor, …)
+ */
+function mc_role_section(string $role): string {
+    return match ($role) {
+        'PATIENT' => 'patient',
+        'DOCTOR' => 'doctor',
+        'HOSPITAL_ADMIN' => 'hospital',
+        'LABORATORY' => 'lab',
+        'SYSTEM_ADMIN' => 'admin',
+        default => '',
+    };
+}
+
+/**
+ * Home dashboard URL for a role (single-link portal entry).
+ */
+function mc_role_home(string $role): string {
+    $section = mc_role_section($role);
+    return $section !== '' ? (APP_URL . '/' . $section . '/dashboard.php') : (APP_URL . '/');
+}
+
+/**
+ * Enforce that a logged-in role only uses its own /section/* URLs.
+ */
+function mc_enforce_portal_section(string $role): void {
+    $expected = mc_role_section($role);
+    if ($expected === '') {
+        return;
+    }
+    $path = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
+    $path = preg_replace('#^/medcore#', '', $path) ?: '/';
+    $segments = array_values(array_filter(explode('/', trim($path, '/'))));
+    $first = strtolower($segments[0] ?? '');
+
+    // Shared public/API paths stay allowed (ICE, booking, assets, APIs)
+    $shared = ['api', 'assets', 'emergency.php', 'book-doctor.php', 'audio-transcribe.php', 'app', 'public', 'docs.php', 'security.php', 'role-selection.php', 'index.php', ''];
+    if ($first === '' || in_array($first, $shared, true) || str_ends_with($first, '.php') && !in_array($first, ['patient', 'doctor', 'hospital', 'lab', 'admin'], true)) {
+        // If first segment is another portal folder, block
+    }
+    $portalRoots = ['patient', 'doctor', 'hospital', 'lab', 'admin'];
+    if (in_array($first, $portalRoots, true) && $first !== $expected) {
+        header('Location: ' . mc_role_home($role));
+        exit;
+    }
+}
+
 function requireAuth(string $role): void {
     initSession();
 
@@ -149,10 +196,12 @@ function requireAuth(string $role): void {
             'user_id' => $_SESSION['user_id'],
             'metadata' => ['required_role' => $role, 'actual_role' => $_SESSION['role']]
         ]);
-        http_response_code(403);
-        include __DIR__ . '/../../errors/403.php';
+        // Wrong portal link → send them to THEIR section, not a generic 403 wall
+        header('Location: ' . mc_role_home((string)$_SESSION['role']));
         exit;
     }
+
+    mc_enforce_portal_section($role);
 }
 
 /**
