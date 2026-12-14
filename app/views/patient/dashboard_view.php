@@ -6,7 +6,7 @@ $portalAccent = '#0f766e';
 $portalUser = $patient['full_name'] ?? ($_SESSION['name'] ?? 'Patient');
 $portalMeta = ($patient['patient_uid'] ?? '') . ' · Blood ' . ($patient['blood_group'] ?? '—');
 $portalTitle = 'Health overview';
-$portalSubtitle = 'আজকের প্রয়োজনীয় কাজ এক নজরে';
+$portalSubtitle = 'আপনার পোর্টাল — শুধু রোগীর কাজ, এক নজরে';
 $portalNav = mc_patient_nav('dashboard');
 $portalTopAction = '<a class="mc-btn mc-btn-secondary mc-btn-sm" href="' . APP_URL . '/patient/sidekick.php"><i class="bi bi-shield-heart-fill"></i> Sidekick</a> <a class="mc-btn mc-btn-secondary mc-btn-sm" href="' . APP_URL . '/patient/medications.php"><i class="bi bi-capsule"></i> Medicines</a> <a class="mc-btn mc-btn-primary mc-btn-sm" href="' . APP_URL . '/book-doctor.php"><i class="bi bi-plus-lg"></i> Book serial</a>';
 require dirname(__DIR__) . '/layout/portal_shell_start.php';
@@ -35,46 +35,32 @@ require dirname(__DIR__) . '/layout/portal_shell_start.php';
   <div class="mc-stat"><div class="l">Consent waiting</div><div class="v"><?= count($pendingRequests) ?></div></div>
 </div>
 
-<!-- User-Friendly Guided Onboarding + RAG Health Record Assistant -->
+<?php
+$overviewTitle = 'Your patient workspace';
+$overviewLede = 'শুধু আপনার লিংক /patient — অন্য পোর্টাল দেখাবে না। নিচ থেকে যেকোনো কাজ খুলুন।';
+$overviewCards = [
+  ['href' => APP_URL.'/patient/sidekick.php', 'icon' => 'bi-shield-heart-fill', 'title' => 'Sidekick AI', 'desc' => 'চেম্বার রেকর্ড → সহজ বাংলা ব্যাখ্যা', 'tone' => 'teal'],
+  ['href' => APP_URL.'/patient/prescriptions.php', 'icon' => 'bi-file-earmark-medical-fill', 'title' => 'Prescriptions', 'desc' => 'ডাক্তারের দেওয়া Rx তালিকা', 'tone' => 'blue'],
+  ['href' => APP_URL.'/patient/medications.php', 'icon' => 'bi-capsule', 'title' => 'Medicines', 'desc' => 'কোন ওষুধ কেন — RAG “why”', 'tone' => 'teal'],
+  ['href' => APP_URL.'/patient/lab-reports.php', 'icon' => 'bi-eyedropper', 'title' => 'Lab reports', 'desc' => 'LT টোকেন ও রেজাল্ট', 'tone' => 'blue'],
+  ['href' => APP_URL.'/patient/appointments.php', 'icon' => 'bi-calendar2-check-fill', 'title' => 'Appointments', 'desc' => 'সিরিয়াল ও সময়', 'tone' => 'amber'],
+  ['href' => APP_URL.'/patient/consent-requests.php', 'icon' => 'bi-shield-check', 'title' => 'Consent', 'desc' => '৩০ মি. OTP অ্যাক্সেস', 'tone' => 'danger'],
+  ['href' => APP_URL.'/patient/timeline.php', 'icon' => 'bi-clock-history', 'title' => 'Timeline', 'desc' => 'স্বাস্থ্য ইতিহাস এক লাইনে', 'tone' => 'teal'],
+  ['href' => APP_URL.'/emergency.php?uid='.urlencode($patient['patient_uid'] ?? ''), 'icon' => 'bi-heart-pulse-fill', 'title' => 'ICE card', 'desc' => 'জরুরি পাবলিক কার্ড', 'tone' => 'danger'],
+];
+require dirname(__DIR__) . '/partials/portal_overview.php';
+?>
+
 <div class="mc-panel" style="background:linear-gradient(135deg,#ffffff 0%,#f0fdfa 100%);border:1.5px solid #99f6e4">
   <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:1rem">
     <div style="flex:1;min-width:260px">
-      <div style="font-size:.75rem;font-weight:800;color:var(--accent);text-transform:uppercase;letter-spacing:.05em">সহজ নির্দেশিকা · আপনার স্বাস্থ্য পাসপোর্ট</div>
-      <h2 style="margin:.2rem 0 .35rem;font-size:1.1rem">৩ ধাপে নিরাপদ ডিজিটাল চিকিৎসা</h2>
-      <div style="display:flex;flex-wrap:wrap;gap:.5rem 1.25rem;font-size:.86rem;color:#334155">
-        <span><strong>১.</strong> ডাক্তার খুঁজুন ও সিরিয়াল নিন</span>
-        <span><strong>২.</strong> চেম্বারে <em>Approve</em> করে ৩০ মি. অ্যাক্সেস দিন</span>
-        <span><strong>৩.</strong> Sidekick দিয়ে সহজ বাংলায় ওষুধ ও রিপোর্ট বুঝুন</span>
-      </div>
+      <div style="font-size:.75rem;font-weight:800;color:var(--accent);text-transform:uppercase;letter-spacing:.05em">RAG-assisted · chunked clinical context</div>
+      <h2 style="margin:.2rem 0 .35rem;font-size:1.1rem">Ask about your record in plain Bangla</h2>
+      <p style="margin:0;font-size:.9rem;color:#475569;line-height:1.5">AI pulls sectioned EHR chunks (allergies, meds, labs) — organized answers, not a wall of text.</p>
     </div>
-    <button type="button" class="mc-btn mc-btn-primary mc-btn-sm" onclick="if(window.MedCoreChatbot){window.MedCoreChatbot.openWithPrompt('আমার বর্তমান স্বাস্থ্য প্রোফাইল, অ্যালার্জি, চলমান ওষুধ ও সবশেষ রিপোর্টের সারসংক্ষেপ সহজ বাংলায় বলুন।');}">
-      <i class="bi bi-robot"></i> ✨ Ask RAG AI About My Health
+    <button type="button" class="mc-btn mc-btn-primary mc-btn-sm" onclick="if(window.MedCoreChatbot){window.MedCoreChatbot.openWithPrompt('আমার বর্তমান স্বাস্থ্য প্রোফাইল, অ্যালার্জি, চলমান ওষুধ ও সবশেষ রিপোর্টের সারসংক্ষেপ সহজ বাংলায় আলাদা সেকশনে বলুন।');}">
+      <i class="bi bi-robot"></i> Ask RAG AI
     </button>
-  </div>
-</div>
-
-<div class="mc-panel">
-  <div class="mc-panel-h"><h2>Quick actions</h2></div>
-  <div class="mc-action-grid">
-    <?php
-    $actions = [
-      [APP_URL.'/patient/sidekick.php', 'bi-shield-heart-fill', 'Sidekick AI Advocate', 'রিয়েল-টাইম ডাক্তার ভিজিট অ্যাসিস্ট্যান্ট'],
-      [APP_URL.'/patient/prescriptions.php', 'bi-file-earmark-medical', 'Prescriptions', 'ডাক্তারের দেওয়া ওষুধের তালিকা'],
-      [APP_URL.'/patient/medications.php', 'bi-capsule', 'Medicines', 'কখন কী খাবেন'],
-      [APP_URL.'/patient/lab-reports.php', 'bi-eyedropper', 'Lab tokens', 'টোকেন দেখান ও রিপোর্ট নিন'],
-      [APP_URL.'/patient/appointments.php', 'bi-calendar2-check', 'Appointments', 'আসন্ন সিরিয়াল'],
-      [APP_URL.'/patient/consent-requests.php', 'bi-shield-check', 'Consent', 'ডাক্তার অ্যাক্সেস অনুমোদন'],
-      [APP_URL.'/emergency.php?uid='.urlencode($patient['patient_uid'] ?? ''), 'bi-heart-pulse', 'ICE card', 'জরুরি প্রোফাইল শেয়ার'],
-    ];
-    foreach ($actions as $a): ?>
-      <a class="mc-action" href="<?= $a[0] ?>">
-        <span class="mc-action-ico"><i class="bi <?= $a[1] ?>"></i></span>
-        <span>
-          <h3><?= $a[2] ?></h3>
-          <p><?= $a[3] ?></p>
-        </span>
-      </a>
-    <?php endforeach; ?>
   </div>
 </div>
 

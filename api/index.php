@@ -154,23 +154,27 @@ if ($uri === '/index.php') {
     $targetScript = $rootDir . '/public/index.php';
 }
 
-// Case B: Direct match on filesystem
+// Case B: Direct match on filesystem (supports /patient → patient/index.php)
 if (!$targetScript) {
-    $candidate = $rootDir . $uri;
+    $candidate = $rootDir . rtrim($uri, '/');
     if (is_file($candidate) && pathinfo($candidate, PATHINFO_EXTENSION) === 'php') {
         $targetScript = $candidate;
     } elseif (is_file($candidate . '.php')) {
         $targetScript = $candidate . '.php';
+    } elseif (is_dir($candidate) && is_file($candidate . '/index.php')) {
+        $targetScript = $candidate . '/index.php';
     }
 }
 
 // Case C: Look inside public/
 if (!$targetScript) {
-    $candidate = $rootDir . '/public' . $uri;
+    $candidate = $rootDir . '/public' . rtrim($uri, '/');
     if (is_file($candidate) && pathinfo($candidate, PATHINFO_EXTENSION) === 'php') {
         $targetScript = $candidate;
     } elseif (is_file($candidate . '.php')) {
         $targetScript = $candidate . '.php';
+    } elseif (is_dir($candidate) && is_file($candidate . '/index.php')) {
+        $targetScript = $candidate . '/index.php';
     }
 }
 

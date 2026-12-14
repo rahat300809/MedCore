@@ -3228,3 +3228,135 @@ img { max-width: 100%; display: block; }
 .mc-med-why-line {
   font-size: .9rem; color: var(--ink-2); line-height: 1.45;
 }
+
+/* ===== Portal overview mosaic (competition dashboards) ===== */
+.mc-overview {
+  margin: 0 0 1.35rem;
+  padding: 1.25rem 1.3rem 1.4rem;
+  border-radius: var(--radius-lg, 18px);
+  background:
+    radial-gradient(ellipse 70% 80% at 0% 0%, rgba(13,148,136,.08), transparent 55%),
+    linear-gradient(180deg, #fff 0%, #f7fbfd 100%);
+  border: 1px solid var(--line, #d8e0ea);
+  box-shadow: var(--shadow);
+}
+.mc-overview-kicker {
+  margin: 0 0 .35rem;
+  font-size: .72rem;
+  font-weight: 800;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+.mc-overview-head h2 {
+  margin: 0;
+  font-size: clamp(1.2rem, 2.4vw, 1.55rem);
+}
+.mc-overview-head p {
+  margin: .4rem 0 0;
+  color: var(--muted);
+  max-width: 40rem;
+  line-height: 1.5;
+}
+.mc-overview-grid {
+  display: grid;
+  gap: .75rem;
+  margin-top: 1.1rem;
+  grid-template-columns: 1fr;
+}
+@media (min-width: 640px) {
+  .mc-overview-grid { grid-template-columns: repeat(2, 1fr); }
+}
+@media (min-width: 1020px) {
+  .mc-overview-grid { grid-template-columns: repeat(3, 1fr); }
+}
+.mc-overview-card {
+  display: flex;
+  align-items: center;
+  gap: .85rem;
+  padding: .95rem 1rem;
+  border-radius: 14px;
+  background: #fff;
+  border: 1px solid var(--line);
+  transition: transform .18s var(--ease), box-shadow .18s var(--ease), border-color .18s ease;
+  min-height: 84px;
+}
+.mc-overview-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 28px rgba(10,22,40,.08);
+  border-color: #b6d4d8;
+}
+.mc-overview-ico {
+  width: 42px; height: 42px; border-radius: 12px;
+  display: grid; place-items: center;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 1.1rem;
+  flex-shrink: 0;
+}
+.mc-overview-card.tone-danger .mc-overview-ico { background: var(--danger-soft); color: var(--danger); }
+.mc-overview-card.tone-blue .mc-overview-ico { background: #e8f1fb; color: #1d4ed8; }
+.mc-overview-card.tone-amber .mc-overview-ico { background: var(--warn-soft); color: var(--warn); }
+.mc-overview-copy { flex: 1; min-width: 0; display: grid; gap: .2rem; }
+.mc-overview-copy strong {
+  font-family: var(--font-d);
+  font-size: .98rem;
+  letter-spacing: -.02em;
+}
+.mc-overview-copy span {
+  font-size: .84rem;
+  color: var(--muted);
+  line-height: 1.4;
+}
+.mc-overview-go {
+  color: var(--muted);
+  opacity: .55;
+  transition: transform .18s var(--ease), opacity .18s ease;
+}
+.mc-overview-card:hover .mc-overview-go {
+  opacity: 1;
+  color: var(--accent);
+  transform: translateX(3px);
+}
+
+/* Portal rail: section isolation badge */
+.mc-rail-brand .mc-brand-sub {
+  display: inline-flex;
+  align-items: center;
+  gap: .35rem;
+}
+.mc-app .mc-rail {
+  background: linear-gradient(180deg, #ffffff 0%, #f5fafb 100%);
+}
+.mc-app-top h1 {
+  letter-spacing: -.035em;
+}
+.mc-stats .mc-stat {
+  transition: transform .15s var(--ease);
+}
+.mc-stats .mc-stat:hover { transform: translateY(-1px); }
+
+/* Role selection: cleaner competition grid */
+.mc-role-grid-5 {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: 1fr;
+}
+@media (min-width: 720px) {
+  .mc-role-grid-5 { grid-template-columns: repeat(2, 1fr); }
+}
+@media (min-width: 1100px) {
+  .mc-role-grid-5 { grid-template-columns: repeat(5, 1fr); }
+}
+.mc-role-box {
+  border-radius: 16px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  background: #fff;
+  box-shadow: var(--shadow);
+  transition: transform .18s var(--ease), box-shadow .18s var(--ease);
+}
+.mc-role-box:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--shadow-lg);
+}

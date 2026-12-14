@@ -120,29 +120,19 @@ require __DIR__ . '/../app/views/layout/portal_shell_start.php';
   <div class="mc-stat"><div class="l">Today appointments</div><div class="v"><?= (int)($stats['today_appointments'] ?? 0) ?></div></div>
 </div>
 
-<div class="mc-action-grid" style="margin-bottom:1.25rem">
-  <a class="mc-action" href="<?= APP_URL ?>/hospital/appointments.php">
-    <span class="mc-action-ico"><i class="bi bi-calendar2-check"></i></span>
-    <span>
-      <h3>Reception desk</h3>
-      <p>OPD চেক-ইন ও সিরিয়াল কিউ</p>
-    </span>
-  </a>
-  <a class="mc-action" href="<?= APP_URL ?>/hospital/code-blue.php" style="border-color:#fecaca">
-    <span class="mc-action-ico" style="background:#fef2f2;color:#dc2626"><i class="bi bi-lightning-charge-fill"></i></span>
-    <span>
-      <h3>Code Blue ER</h3>
-      <p>ACLS টাইমার, ভয়েস লগ, রান শিট</p>
-    </span>
-  </a>
-  <a class="mc-action" href="<?= APP_URL ?>/hospital/doctors.php">
-    <span class="mc-action-ico"><i class="bi bi-person-badge"></i></span>
-    <span>
-      <h3>Doctor roster</h3>
-      <p>অ্যাফিলিয়েশন ও ডিপার্টমেন্ট</p>
-    </span>
-  </a>
-</div>
+<?php
+$overviewTitle = 'Hospital command center';
+$overviewLede = 'শুধু /hospital — OPD, ER Code Blue, roster ও ল্যাব নেটওয়ার্ক এক ম্যাপে।';
+$overviewCards = [
+  ['href' => APP_URL.'/hospital/appointments.php', 'icon' => 'bi-calendar2-check', 'title' => 'Reception', 'desc' => 'OPD check-in & serial queue', 'tone' => 'amber'],
+  ['href' => APP_URL.'/hospital/code-blue.php', 'icon' => 'bi-lightning-charge-fill', 'title' => 'Code Blue ER', 'desc' => 'ACLS timers · voice log · run sheet', 'tone' => 'danger'],
+  ['href' => APP_URL.'/hospital/doctors.php', 'icon' => 'bi-person-badge-fill', 'title' => 'Doctor roster', 'desc' => 'Affiliations & departments', 'tone' => 'blue'],
+  ['href' => APP_URL.'/hospital/affiliations.php', 'icon' => 'bi-clock-history', 'title' => 'Affiliations', 'desc' => 'Approve doctor requests', 'tone' => 'teal'],
+  ['href' => APP_URL.'/hospital/diagnostics.php', 'icon' => 'bi-file-earmark-medical', 'title' => 'Diagnostics', 'desc' => 'Imaging & reports', 'tone' => 'blue'],
+  ['href' => APP_URL.'/hospital/laboratories.php', 'icon' => 'bi-eyedropper', 'title' => 'Lab network', 'desc' => 'Approved laboratories', 'tone' => 'teal'],
+];
+require __DIR__ . '/../app/views/partials/portal_overview.php';
+?>
 
 <?php if (!empty($pendingAffiliations)): ?>
 <div class="mc-panel" id="affiliations">

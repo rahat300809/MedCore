@@ -41,8 +41,15 @@ require __DIR__ . '/../app/views/layout/public_header.php';
     <p class="mc-stage-lede">একটি UID · OTP সম্মতি · হাসপাতাল, চেম্বার ও ল্যাব এক নিরাপদ গ্রিডে।</p>
     <div class="mc-stage-cta">
       <a class="mc-btn mc-btn-primary mc-btn-lg" href="<?= APP_URL ?>/book-doctor.php">Book serial</a>
-      <a class="mc-btn mc-btn-ghost-light mc-btn-lg" href="<?= APP_URL ?>/role-selection.php">Clinical portals</a>
+      <a class="mc-btn mc-btn-ghost-light mc-btn-lg" href="<?= APP_URL ?>/role-selection.php">Open portals</a>
     </div>
+    <p class="mc-stage-lede" style="margin-top:1rem;font-size:.9rem;opacity:.85">
+      Section links: <a href="<?= APP_URL ?>/patient" style="color:#99f6e4">/patient</a>
+      · <a href="<?= APP_URL ?>/doctor" style="color:#99f6e4">/doctor</a>
+      · <a href="<?= APP_URL ?>/hospital" style="color:#99f6e4">/hospital</a>
+      · <a href="<?= APP_URL ?>/lab" style="color:#99f6e4">/lab</a>
+      · <a href="<?= APP_URL ?>/admin" style="color:#99f6e4">/admin</a>
+    </p>
   </div>
 </section>
 

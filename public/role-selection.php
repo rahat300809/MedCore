@@ -28,7 +28,7 @@ $portals = [
         'id' => 'patient',
         'name' => 'Patient',
         'bn' => 'নাগরিক ও রোগী',
-        'url' => APP_URL . '/patient/login.php',
+        'url' => APP_URL . '/patient',
         'email' => 'rahat@example.com',
         'note' => null,
         'color' => '#1a4d6d',
@@ -37,7 +37,7 @@ $portals = [
         'id' => 'doctor',
         'name' => 'Doctor',
         'bn' => 'চিকিৎসক ডেস্ক',
-        'url' => APP_URL . '/doctor/select-hospital.php',
+        'url' => APP_URL . '/doctor',
         'email' => null,
         'note' => 'Hospital → verify → OTP 1234',
         'color' => '#0b6e5f',
@@ -46,7 +46,7 @@ $portals = [
         'id' => 'hospital',
         'name' => 'Hospital',
         'bn' => 'হাসপাতাল অ্যাডমিন',
-        'url' => APP_URL . '/hospital/login.php',
+        'url' => APP_URL . '/hospital',
         'email' => 'admin@abc-hospital.com',
         'note' => null,
         'color' => '#1d4ed8',
@@ -55,7 +55,7 @@ $portals = [
         'id' => 'lab',
         'name' => 'Laboratory',
         'bn' => 'ডায়াগনস্টিক ল্যাব',
-        'url' => APP_URL . '/lab/login.php',
+        'url' => APP_URL . '/lab',
         'email' => 'lab@apexdiagnostics.com',
         'note' => null,
         'color' => '#0f766e',
@@ -64,7 +64,7 @@ $portals = [
         'id' => 'admin',
         'name' => 'Admin',
         'bn' => 'সিস্টেম অ্যাডমিন',
-        'url' => APP_URL . '/admin/login.php',
+        'url' => APP_URL . '/admin',
         'email' => 'admin@medcore.local',
         'note' => null,
         'color' => '#0c1f1a',
@@ -77,7 +77,7 @@ $portals = [
     <div class="mc-section-head mc-reveal" style="max-width:40rem">
       <p class="mc-brand-hero mc-brand-hero-sm" style="color:var(--ink)">Med<span style="color:var(--accent)">Core</span></p>
       <h2>Choose your portal</h2>
-      <p>ভূমিকা অনুযায়ী প্রবেশ করুন। ডেমো পাসওয়ার্ড <code class="mc-mono">Demo123!</code> · Consent OTP <code class="mc-mono">1234</code></p>
+      <p>প্রতিটি লিংক আলাদা সেকশন — <code class="mc-mono">/patient</code> · <code class="mc-mono">/doctor</code> · <code class="mc-mono">/hospital</code> · <code class="mc-mono">/lab</code> · <code class="mc-mono">/admin</code>। লগইনের পর শুধু আপনার পোর্টাল দেখাবে। ডেমো পাস <code class="mc-mono">Demo123!</code> · OTP <code class="mc-mono">1234</code></p>
     </div>
 
     <div class="mc-role-grid-5 mc-reveal">

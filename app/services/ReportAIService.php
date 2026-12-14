@@ -93,8 +93,9 @@ class ReportAIService {
             'include_clinical_kb' => true,
             'include_doctors' => false,
             'limit' => 7,
+            'organized' => true,
         ]);
-        $ragContext = $rag['context_text'] ?: 'No external RAG chunks retrieved.';
+        $ragContext = ($rag['organized_context'] ?? '') ?: ($rag['context_text'] ?? '') ?: 'No external RAG chunks retrieved.';
 
         $prompt = <<<PROMPT
 You are "MedCore Senior Clinical Pathologist & Diagnostic AI" in Bangladesh.

@@ -63,9 +63,11 @@ PROMPT;
             'patient_id' => $patientId,
             'include_clinical_kb' => true,
             'include_doctors' => false,
-            'limit' => 5,
+            'limit' => 6,
+            'organized' => true,
         ]);
-        $ragBlock = !empty($rag['context_text']) ? "\n\nRETRIEVED RAG CLINICAL & PATIENT CONTEXT:\n" . $rag['context_text'] : '';
+        $ragCtx = $rag['organized_context'] ?? ($rag['context_text'] ?? '');
+        $ragBlock = $ragCtx !== '' ? "\n\nRETRIEVED RAG (chunked + sectioned):\n" . $ragCtx : '';
 
         $userMessage = "Consultation speech segment:\n\"" . $speechText . "\"" . $ragBlock;
 
@@ -142,9 +144,11 @@ PROMPT;
             'patient_id' => $patientId,
             'include_clinical_kb' => true,
             'include_doctors' => false,
-            'limit' => 5,
+            'limit' => 7,
+            'organized' => true,
         ]);
-        $ragBlock = !empty($rag['context_text']) ? "\n\nPATIENT EHR & CLINICAL RAG CONTEXT:\n" . $rag['context_text'] : '';
+        $ragCtx = $rag['organized_context'] ?? ($rag['context_text'] ?? '');
+        $ragBlock = $ragCtx !== '' ? "\n\nPATIENT EHR & CLINICAL RAG (chunked + sectioned):\n" . $ragCtx : '';
 
         $userMessage = "Doctor: {$doctorName} ({$specialty})\nPatient: {$patientName}\n\nFull Consultation Transcript:\n\"" . $fullTranscript . "\"" . $ragBlock;
 
@@ -250,23 +254,26 @@ PROMPT;
         if (!empty($apiKey)) {
             $systemPrompt = <<<PROMPT
 You are MedCore clinical co-pilot for Bangladesh doctors.
-Given structured patient history, write a SHORT bedside briefing in clear bilingual bullets.
+Given structured patient history (+ optional RAG sections), write an ORGANIZED bedside briefing.
 Return ONLY valid JSON:
 {
   "headline_bn": "১ লাইনের সারাংশ",
   "headline_en": "One-line English headline",
+  "sections": {
+    "history": ["• past illness bullets"],
+    "medicines": ["• current med + why"],
+    "alerts": ["• allergy / red-flag"],
+    "follow_up": ["• next step hint"]
+  },
   "bullets": [
-    "• Past illness / diagnosis with rough timing (BN or EN mix OK)",
-    "• Current medicine — what it is for",
-    "• Allergy / red-flag if any",
-    "• Key follow-up hint"
+    "• Flat list for legacy UI (merge of sections, 5–8 max)"
   ]
 }
 Rules:
-- 5 to 8 bullets max.
+- Keep sections user-friendly and scannable.
 - Each bullet starts with "• ".
-- Focus on: আগে কী অসুখ ছিল, কী ওষুধ খাচ্ছে ও কেন, অ্যালার্জি।
-- Be clinically careful; do not invent diagnoses not in the data.
+- Do not invent diagnoses/labs/meds not in the data.
+- Prefer RAG SECTION A (EHR) for patient facts.
 - If data is sparse, say so briefly.
 PROMPT;
             $postData = [
@@ -297,14 +304,28 @@ PROMPT;
                 $data = json_decode($response, true);
                 $content = $data['choices'][0]['message']['content'] ?? '';
                 $parsed = json_decode($content, true);
-                if (is_array($parsed) && !empty($parsed['bullets']) && is_array($parsed['bullets'])) {
-                    return [
-                        'success' => true,
-                        'headline_bn' => $parsed['headline_bn'] ?? '',
-                        'headline_en' => $parsed['headline_en'] ?? '',
-                        'bullets' => array_values(array_filter(array_map('strval', $parsed['bullets']))),
-                        'source' => 'groq',
-                    ];
+                if (is_array($parsed)) {
+                    $sections = is_array($parsed['sections'] ?? null) ? $parsed['sections'] : [];
+                    $bullets = [];
+                    if (!empty($parsed['bullets']) && is_array($parsed['bullets'])) {
+                        $bullets = array_values(array_filter(array_map('strval', $parsed['bullets'])));
+                    } elseif ($sections) {
+                        foreach (['alerts', 'history', 'medicines', 'follow_up'] as $sk) {
+                            foreach (($sections[$sk] ?? []) as $line) {
+                                $bullets[] = (string)$line;
+                            }
+                        }
+                    }
+                    if ($bullets) {
+                        return [
+                            'success' => true,
+                            'headline_bn' => $parsed['headline_bn'] ?? '',
+                            'headline_en' => $parsed['headline_en'] ?? '',
+                            'sections' => $sections,
+                            'bullets' => array_slice($bullets, 0, 10),
+                            'source' => 'groq',
+                        ];
+                    }
                 }
             }
         }

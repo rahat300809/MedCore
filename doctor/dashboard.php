@@ -249,6 +249,20 @@ require __DIR__ . '/../app/views/layout/portal_shell_start.php';
   <div class="mc-stat"><div class="l">Hospitals</div><div class="v"><?= count($affiliatedHospitals) ?></div></div>
 </div>
 
+<?php
+$overviewTitle = 'Doctor workspace';
+$overviewLede = 'শুধু /doctor সেকশন — অন্য পোর্টাল নেই। bedside AI brief + Code Blue এখান থেকে।';
+$overviewCards = [
+  ['href' => APP_URL.'/doctor/code-blue.php', 'icon' => 'bi-lightning-charge-fill', 'title' => 'Code Blue ACLS', 'desc' => 'Record → Whisper → intervention ledger', 'tone' => 'danger'],
+  ['href' => APP_URL.'/doctor/queue.php', 'icon' => 'bi-people-fill', 'title' => 'Live queue', 'desc' => 'Chamber waiting list', 'tone' => 'amber'],
+  ['href' => APP_URL.'/doctor/patient-search.php', 'icon' => 'bi-search', 'title' => 'Find patient', 'desc' => 'UID / phone / NID + OTP consent', 'tone' => 'blue'],
+  ['href' => APP_URL.'/doctor/consultations.php', 'icon' => 'bi-stethoscope', 'title' => 'Consultations', 'desc' => 'Visit history', 'tone' => 'teal'],
+  ['href' => APP_URL.'/doctor/prescriptions.php', 'icon' => 'bi-file-earmark-plus-fill', 'title' => 'Prescriptions', 'desc' => 'Write & review Rx', 'tone' => 'teal'],
+  ['href' => APP_URL.'/doctor/reports.php', 'icon' => 'bi-graph-up-arrow', 'title' => 'Practice reports', 'desc' => 'Analytics overview', 'tone' => 'blue'],
+];
+require __DIR__ . '/../app/views/partials/portal_overview.php';
+?>
+
 <?php if (!empty($activeSessions)): ?>
   <div class="mc-panel">
     <div class="mc-panel-h"><h2>Active record sessions</h2></div>

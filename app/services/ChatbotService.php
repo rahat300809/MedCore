@@ -142,6 +142,7 @@ class ChatbotService {
             'include_clinical_kb' => true,
             'include_doctors' => true,
             'limit' => 8,
+            'organized' => true,
         ]);
 
         if ($isLoggedIn) {
@@ -173,7 +174,9 @@ GUEST;
         }
 
         $specialtiesList = implode(', ', $context['specialties']);
-        $ragText = !empty($ragOut['context_text']) ? $ragOut['context_text'] : 'No additional RAG chunks retrieved.';
+        $ragText = !empty($ragOut['organized_context'])
+            ? $ragOut['organized_context']
+            : (!empty($ragOut['context_text']) ? $ragOut['context_text'] : 'No additional RAG chunks retrieved.');
 
         $injectedKnowledge = <<<CONTEXT
 
