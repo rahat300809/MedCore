@@ -36,21 +36,54 @@ require __DIR__ . '/../app/views/layout/public_header.php';
   </div>
   <div class="mc-stage-veil" aria-hidden="true"></div>
   <div class="mc-wrap mc-stage-copy">
-    <p class="mc-brand-hero">Med<span>Core</span></p>
-    <h1>One record. Every care.<br>For Bangladesh.</h1>
-    <p class="mc-stage-lede">History is scattered across hospitals and paper — so care gets unsafe. MedCore keeps one consent-protected record: OTP unlock, Code Blue documentation, medicine “why”.</p>
-    <div class="mc-stage-cta">
-      <a class="mc-btn mc-btn-primary mc-btn-lg" href="<?= APP_URL ?>/scan-prescription.php"><i class="bi bi-camera"></i> Scan prescription</a>
-      <a class="mc-btn mc-btn-ghost-light mc-btn-lg" href="<?= APP_URL ?>/docs.php#demo">Judge demo (3 min)</a>
-      <a class="mc-btn mc-btn-ghost-light mc-btn-lg" href="<?= APP_URL ?>/role-selection.php">Open portals</a>
+    <div class="mc-stage-split">
+      <div>
+        <p class="mc-brand-hero">Med<span>Core</span></p>
+        <h1>One record. Every care.<br>For Bangladesh.</h1>
+        <p class="mc-stage-lede">সব হাসপাতাল, চেম্বার ও ল্যাবের স্বাস্থ্য রেকর্ড এক নিরাপদ প্রোফাইলে — OTP সম্মতি, প্রেসক্রিপশন স্ক্যানার ও Code Blue ডকুমেন্টেশন।</p>
+        <div class="mc-stage-cta">
+          <a class="mc-btn mc-btn-primary mc-btn-lg" href="<?= APP_URL ?>/scan-prescription.php"><i class="bi bi-camera"></i> Scan prescription</a>
+          <a class="mc-btn mc-btn-ghost-light mc-btn-lg" href="<?= APP_URL ?>/book-doctor.php"><i class="bi bi-calendar2-check"></i> Book doctor</a>
+          <a class="mc-btn mc-btn-ghost-light mc-btn-lg" href="<?= APP_URL ?>/role-selection.php">Open portals</a>
+        </div>
+        <p class="mc-stage-lede" style="margin-top:1.1rem;font-size:.88rem;opacity:.88">
+          Direct portals: <a href="<?= APP_URL ?>/patient" style="color:#99f6e4;font-weight:700">/patient</a>
+          · <a href="<?= APP_URL ?>/doctor" style="color:#99f6e4;font-weight:700">/doctor</a>
+          · <a href="<?= APP_URL ?>/hospital" style="color:#99f6e4;font-weight:700">/hospital</a>
+          · <a href="<?= APP_URL ?>/lab" style="color:#99f6e4;font-weight:700">/lab</a>
+          · <a href="<?= APP_URL ?>/admin" style="color:#99f6e4;font-weight:700">/admin</a>
+        </p>
+      </div>
+
+      <!-- 3D Floating Clinical Passport Snapshot -->
+      <div class="mc-hero-3d-wrap" aria-hidden="true">
+        <div class="mc-hero-3d-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #e2e8f0;padding-bottom:.75rem">
+            <div>
+              <div style="font-size:.72rem;font-weight:700;color:#0f766e">Unified Citizen Health Record</div>
+              <strong style="font-size:1.08rem;color:#0f172a">Rahat Mahamud</strong>
+            </div>
+            <span class="mc-mono" style="background:#f0fdfa;border:1px solid #99f6e4;color:#0f766e;padding:3px 9px;border-radius:8px;font-size:.78rem;font-weight:700">PT-000001</span>
+          </div>
+          <div class="mc-hero-card-row">
+            <span><i class="bi bi-shield-check" style="color:#0f766e"></i> Consent Session</span>
+            <strong style="color:#059669">30-min OTP Active</strong>
+          </div>
+          <div class="mc-hero-card-row" style="background:#fef2f2;border-color:#fecaca">
+            <span style="color:#991b1b"><i class="bi bi-exclamation-triangle-fill"></i> Allergy Alert</span>
+            <strong style="color:#b42318">Penicillin (Severe)</strong>
+          </div>
+          <div class="mc-hero-card-row">
+            <span><i class="bi bi-eyedropper" style="color:#0284c7"></i> Lab Token</span>
+            <strong class="mc-mono" style="color:#0284c7">LT-94A2K · Synced</strong>
+          </div>
+          <div class="mc-hero-card-row">
+            <span><i class="bi bi-file-earmark-medical" style="color:#0f766e"></i> Rx Organizer</span>
+            <strong>Soft PDF Ready</strong>
+          </div>
+        </div>
+      </div>
     </div>
-    <p class="mc-stage-lede" style="margin-top:1rem;font-size:.9rem;opacity:.85">
-      Section links: <a href="<?= APP_URL ?>/patient" style="color:#99f6e4">/patient</a>
-      · <a href="<?= APP_URL ?>/doctor" style="color:#99f6e4">/doctor</a>
-      · <a href="<?= APP_URL ?>/hospital" style="color:#99f6e4">/hospital</a>
-      · <a href="<?= APP_URL ?>/lab" style="color:#99f6e4">/lab</a>
-      · <a href="<?= APP_URL ?>/admin" style="color:#99f6e4">/admin</a>
-    </p>
   </div>
 </section>
 

@@ -345,7 +345,7 @@ require __DIR__ . '/../app/views/layout/portal_shell_start.php';
               <input type="hidden" name="action" value="start_consultation">
               <input type="hidden" name="appointment_id" value="<?= (int)$item['id'] ?>">
               <button type="submit" class="mc-btn mc-btn-primary mc-btn-sm">
-                <i class="bi bi-stethoscope"></i> Call patient
+                <i class="bi bi-clipboard2-pulse-fill"></i> Call patient
               </button>
             </form>
             <form method="POST" style="margin:0">

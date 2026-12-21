@@ -66,10 +66,26 @@ if (!function_exists('formatClinicalTimeAgo')) {
 if (!function_exists('renderActivePatientSessionBar')) {
     function renderActivePatientSessionBar(?array $activeSession, string $currentPage = ''): void {
         if (!$activeSession) return;
-        $patientId = (int)$activeSession['patient_id'];
-        $full_name = htmlspecialchars($activeSession['full_name']);
-        $uid = htmlspecialchars($activeSession['patient_uid']);
-        $blood = htmlspecialchars($activeSession['blood_group'] ?? 'Blood ?');
+        $patientId = (int)($activeSession['patient_id'] ?? 0);
+        // Hydrate patient details if caller passed a raw access_sessions row (e.g. medical-record.php)
+        if ($patientId > 0 && empty($activeSession['full_name']) && function_exists('getDB')) {
+            try {
+                $db = getDB();
+                $st = $db->prepare("
+                    SELECT p.patient_uid, p.full_name, p.date_of_birth, p.gender, p.blood_group,
+                           (SELECT COUNT(*) FROM patient_allergies pa WHERE pa.patient_id = p.id AND pa.severity IN ('SEVERE','LIFE_THREATENING')) AS critical_allergy_count
+                    FROM patients p WHERE p.id = ? LIMIT 1
+                ");
+                $st->execute([$patientId]);
+                if ($row = $st->fetch(PDO::FETCH_ASSOC)) {
+                    $activeSession = array_merge($activeSession, $row);
+                    $activeSession['age'] = !empty($row['date_of_birth']) ? date_diff(new DateTime($row['date_of_birth']), new DateTime())->y : 0;
+                }
+            } catch (\Throwable $e) {}
+        }
+        $full_name = htmlspecialchars($activeSession['full_name'] ?? 'Patient');
+        $uid = htmlspecialchars($activeSession['patient_uid'] ?? '');
+        $blood = htmlspecialchars($activeSession['blood_group'] ?? 'Unknown');
         $age = (int)($activeSession['age'] ?? 0);
         $gender = ucfirst(strtolower($activeSession['gender'] ?? ''));
         $rem = (int)($activeSession['seconds_remaining'] ?? 0);
@@ -348,17 +364,13 @@ if (!function_exists('renderExecutiveClinicalSummary')) {
         <div class="clinical-summary-box <?= $compact ? 'summary-compact' : '' ?>">
           <div class="clinical-summary-header">
             <div>
-              <div class="d-flex align-items-center gap-2">
-                <span class="badge" style="background:#1E40AF;color:#fff;font-weight:700;">
-                  <i class="bi bi-stars"></i> EXECUTIVE CLINICAL SUMMARY
-                </span>
-                <span style="font-size:12px;color:var(--mc-text-muted);font-weight:600;">
-                  AI brief · অতীত অসুখ · চলতি ওষুধ
-                </span>
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+                <span class="lab-status info" style="font-weight:700">Executive Clinical Summary</span>
+                <span style="font-size:12px;color:var(--muted);font-weight:600">অতীত অসুখ ও চলতি ওষুধ</span>
               </div>
-              <h2 style="font-size:<?= $compact ? '18px' : '22px' ?>;font-weight:800;color:var(--mc-text-dark);margin:4px 0 0;">
+              <h2 style="font-size:<?= $compact ? '18px' : '22px' ?>;font-weight:800;color:#0f172a;margin:6px 0 0">
                 <?= htmlspecialchars($p['full_name'] ?? 'Patient') ?>
-                <span style="font-size:13px;font-weight:600;color:var(--mc-blue);background:#EFF6FF;padding:2px 8px;border-radius:12px;margin-left:6px;">
+                <span class="mc-mono" style="font-size:12.5px;font-weight:700;color:#0f766e;background:#f0fdfa;border:1px solid #ccfbf1;padding:2px 8px;border-radius:8px;margin-left:6px">
                   <?= htmlspecialchars($p['patient_uid'] ?? '') ?>
                 </span>
               </h2>
@@ -399,25 +411,23 @@ if (!function_exists('renderExecutiveClinicalSummary')) {
           <?php endif; ?>
 
           <?php if (!empty($aiBullets)): ?>
-            <div class="mc-ai-brief" style="margin:0 0 1.15rem;padding:1rem 1.15rem;background:#f0f9ff;border:1px solid #bae6fd;border-radius:12px;">
+            <div class="mc-ai-brief" style="margin:0 0 1.15rem;padding:1rem 1.15rem;background:#f8fafc;border:1px solid #cbd5e1;border-left:3.5px solid #0f766e;border-radius:12px;">
               <div style="display:flex;justify-content:space-between;gap:.75rem;flex-wrap:wrap;align-items:baseline;margin-bottom:.55rem">
-                <strong style="font-size:.92rem;color:#0c4a6e">
-                  <i class="bi bi-robot"></i> AI short summary
+                <strong style="font-size:.94rem;color:#0f172a">
+                  <i class="bi bi-clipboard2-pulse" style="color:#0f766e"></i> Clinical Brief
                   <?php if (!empty($aiBrief['headline_bn'])): ?>
                     — <?= htmlspecialchars($aiBrief['headline_bn']) ?>
                   <?php endif; ?>
                 </strong>
-                <span style="font-size:.72rem;font-weight:700;color:#0369a1;letter-spacing:.04em;text-transform:uppercase">
-                  <?= ($aiBrief['source'] ?? '') === 'groq' ? 'Groq' : 'Local' ?>
-                </span>
+                <span class="lab-status info" style="font-size:.72rem">Patient Summary</span>
               </div>
               <?php if (!empty($aiBrief['headline_en'])): ?>
                 <p style="margin:0 0 .55rem;font-size:.86rem;color:#475569"><?= htmlspecialchars($aiBrief['headline_en']) ?></p>
               <?php endif; ?>
-              <ul style="margin:0;padding-left:1.1rem;display:grid;gap:.35rem;color:#0f172a;font-size:.92rem;line-height:1.45">
+              <ul style="margin:0;padding-left:1.15rem;display:grid;gap:.35rem;color:#0f172a;font-size:.92rem;line-height:1.5">
                 <?php foreach ($aiBullets as $b):
-                  $line = ltrim((string)$b);
-                  if (str_starts_with($line, '•')) $line = ltrim(substr($line, 1));
+                  $line = preg_replace('/^[\s\x{2022}\-\*\x{FFFD}]+/u', '', (string)$b);
+                  $line = str_replace("\xEF\xBF\xBD", '', $line);
                 ?>
                   <li><?= htmlspecialchars(trim($line)) ?></li>
                 <?php endforeach; ?>

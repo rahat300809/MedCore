@@ -29,7 +29,7 @@ function mc_doctor_nav(string $active = '', int $waitingCount = 0): array {
         ['key' => 'code_blue', 'href' => APP_URL . '/doctor/code-blue.php', 'label' => 'Code Blue ACLS', 'hint' => 'কার্ডিয়াক অ্যারেস্ট AI', 'icon' => 'bi-lightning-charge-fill'],
         ['key' => 'queue', 'href' => APP_URL . '/doctor/queue.php', 'label' => 'লাইভ কিউ', 'hint' => 'রোগী ডাকুন', 'icon' => 'bi-people-fill', 'badge' => $waitingCount > 0 ? $waitingCount : null],
         ['key' => 'search', 'href' => APP_URL . '/doctor/patient-search.php', 'label' => 'রোগী খুঁজুন', 'hint' => 'UID / Phone / NID', 'icon' => 'bi-search'],
-        ['key' => 'consultations', 'href' => APP_URL . '/doctor/consultations.php', 'label' => 'কনসালটেশন', 'hint' => 'রোগী ইতিহাস', 'icon' => 'bi-stethoscope'],
+        ['key' => 'consultations', 'href' => APP_URL . '/doctor/consultations.php', 'label' => 'কনসালটেশন', 'hint' => 'রোগী ইতিহাস', 'icon' => 'bi-clipboard2-pulse-fill'],
         ['key' => 'prescriptions', 'href' => APP_URL . '/doctor/prescriptions.php', 'label' => 'প্রেসক্রিপশন', 'hint' => 'লিখুন / দেখুন', 'icon' => 'bi-file-earmark-plus-fill'],
         ['key' => 'reports', 'href' => APP_URL . '/doctor/reports.php', 'label' => 'রিপোর্ট', 'hint' => 'প্র্যাকটিস অ্যানালিটিক্স', 'icon' => 'bi-graph-up-arrow'],
         ['key' => 'affiliation', 'href' => APP_URL . '/doctor/request-affiliation.php', 'label' => 'অ্যাফিলিয়েশন', 'hint' => 'হাসপাতাল সংযোগ', 'icon' => 'bi-building-add'],
@@ -50,7 +50,7 @@ function mc_hospital_nav(string $active = '', int $pendingAffils = 0): array {
         ['key' => 'diagnostics', 'href' => APP_URL . '/hospital/diagnostics.php', 'label' => 'ডায়াগনস্টিকস', 'hint' => 'ইমেজিং ও রিপোর্ট', 'icon' => 'bi-file-earmark-medical'],
         ['key' => 'labs', 'href' => APP_URL . '/hospital/laboratories.php', 'label' => 'ল্যাব নেটওয়ার্ক', 'hint' => 'অনুমোদিত ল্যাব', 'icon' => 'bi-eyedropper'],
         ['key' => 'departments', 'href' => APP_URL . '/hospital/departments.php', 'label' => 'ডিপার্টমেন্ট', 'hint' => 'বিভাগ', 'icon' => 'bi-diagram-3'],
-        ['key' => 'consultations', 'href' => APP_URL . '/hospital/consultations.php', 'label' => 'কনসালটেশন', 'hint' => 'পরামর্শ রেকর্ড', 'icon' => 'bi-stethoscope'],
+        ['key' => 'consultations', 'href' => APP_URL . '/hospital/consultations.php', 'label' => 'কনসালটেশন', 'hint' => 'পরামর্শ রেকর্ড', 'icon' => 'bi-clipboard2-pulse-fill'],
         ['key' => 'settings', 'href' => APP_URL . '/hospital/settings.php', 'label' => 'সেটিংস', 'hint' => 'হাসপাতাল তথ্য', 'icon' => 'bi-gear'],
     ];
     foreach ($items as &$item) {

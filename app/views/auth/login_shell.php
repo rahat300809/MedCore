@@ -19,7 +19,7 @@ require dirname(__DIR__) . '/layout/head.php';
     <?= $loginFormHtml ?>
 
     <div class="mc-demo">
-      <strong>Demo</strong><br>
+      <strong>Demo credentials</strong><br>
       <?= htmlspecialchars($demoEmail) ?><br>
       <?= htmlspecialchars($demoPass) ?>
       <?php if (!empty($demoNote)): ?><br><?= htmlspecialchars($demoNote) ?><?php endif; ?>

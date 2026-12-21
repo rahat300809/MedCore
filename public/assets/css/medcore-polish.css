@@ -1,12 +1,11 @@
-/* Hallmark + Unslop Craft Layer — MedCore Clinical Workstation & Public Grid
-   Critique: Calm neutral chrome (#f8fafc canvas, #ffffff cards), single clinical accent,
-   crisp hairline borders, tabular numerals, zero AI slop, full :focus-visible & reduced-motion support. */
+/* MedCore International Clinical Workstation & 3D Motion System
+   Crafted with calm neutral surfaces (#f5f7fa canvas, #ffffff cards),
+   tactile 3D depth, smooth cubic-bezier motion, and full accessibility. */
 
 html, body {
   overflow-x: clip;
 }
 
-/* Instant accessible focus ring */
 a:focus-visible,
 button:focus-visible,
 input:focus-visible,
@@ -15,6 +14,116 @@ textarea:focus-visible,
 summary:focus-visible {
   outline: 2px solid #0f766e;
   outline-offset: 2px;
+}
+
+/* ============================================================
+   1. 3D Tactile Buttons & Specular Highlights
+   ============================================================ */
+.mc-btn {
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1),
+              box-shadow 0.2s cubic-bezier(0.16, 1, 0.3, 1),
+              background-color 0.2s ease,
+              border-color 0.2s ease;
+}
+
+.mc-btn-primary {
+  box-shadow: 0 3px 0 #094d47,
+              0 8px 20px -4px rgba(15, 118, 110, 0.35),
+              inset 0 1px 0 rgba(255, 255, 255, 0.28);
+}
+.mc-btn-primary:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 5px 0 #094d47,
+              0 14px 26px -4px rgba(15, 118, 110, 0.42),
+              inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+.mc-btn-primary:active {
+  transform: translateY(1px);
+  box-shadow: 0 1px 0 #094d47, 0 4px 10px rgba(15, 118, 110, 0.25);
+}
+
+.mc-btn-danger {
+  box-shadow: 0 3px 0 #991b1b,
+              0 8px 18px -4px rgba(220, 38, 38, 0.32),
+              inset 0 1px 0 rgba(255, 255, 255, 0.26);
+}
+.mc-btn-danger:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 5px 0 #991b1b,
+              0 12px 24px -4px rgba(220, 38, 38, 0.38),
+              inset 0 1px 0 rgba(255, 255, 255, 0.32);
+}
+
+.mc-btn-secondary {
+  box-shadow: 0 2px 0 #e2e8f0,
+              0 4px 12px -2px rgba(15, 23, 42, 0.06),
+              inset 0 1px 0 #ffffff;
+}
+.mc-btn-secondary:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 0 #cbd5e1, 0 10px 20px -4px rgba(15, 23, 42, 0.1);
+}
+
+/* ============================================================
+   2. Homepage 3D Hero Stage & Floating Clinical Card
+   ============================================================ */
+.mc-stage-split {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 2.25rem;
+  align-items: center;
+}
+@media (min-width: 960px) {
+  .mc-stage-split {
+    grid-template-columns: 1.12fr 0.88fr;
+    gap: 3rem;
+  }
+}
+
+.mc-hero-3d-wrap {
+  perspective: 1200px;
+}
+
+.mc-hero-3d-card {
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(14px);
+  border: 1px solid rgba(255, 255, 255, 0.75);
+  border-radius: 22px;
+  padding: 1.35rem 1.45rem;
+  color: #0f172a;
+  box-shadow:
+    0 30px 60px -15px rgba(2, 16, 36, 0.45),
+    0 8px 24px -6px rgba(15, 118, 110, 0.25),
+    inset 0 1px 0 #ffffff;
+  transform: rotateY(-5deg) rotateX(3deg);
+  transition: transform 0.45s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.45s ease;
+  animation: mcFloat3d 6s ease-in-out infinite;
+}
+
+.mc-hero-3d-card:hover {
+  transform: rotateY(0deg) rotateX(0deg) translateY(-4px);
+  box-shadow:
+    0 36px 70px -16px rgba(2, 16, 36, 0.52),
+    0 12px 30px -6px rgba(15, 118, 110, 0.3),
+    inset 0 1px 0 #ffffff;
+}
+
+@keyframes mcFloat3d {
+  0%, 100% { transform: rotateY(-5deg) rotateX(3deg) translateY(0px); }
+  50% { transform: rotateY(-3deg) rotateX(2deg) translateY(-8px); }
+}
+
+.mc-hero-card-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.65rem 0.85rem;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  margin-top: 0.65rem;
+  font-size: 0.85rem;
 }
 
 /* Portal scope badge in isolated header */
@@ -32,7 +141,38 @@ summary:focus-visible {
 }
 
 /* ============================================================
-   Internal Portal Workstation Polish
+   3. 3D Care Pathways, Portal Cards & Auth Shell
+   ============================================================ */
+.mc-path,
+.pl-feature-card,
+.mc-role-box {
+  border-radius: 18px !important;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04), 0 14px 30px -12px rgba(10, 37, 64, 0.09), inset 0 1px 0 #ffffff;
+  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1),
+              box-shadow 0.25s cubic-bezier(0.16, 1, 0.3, 1),
+              border-color 0.25s ease !important;
+}
+
+.mc-path:hover,
+.pl-feature-card:hover,
+.mc-role-box:hover {
+  transform: perspective(900px) translateY(-5px) rotateX(1.2deg);
+  box-shadow: 0 22px 42px -12px rgba(15, 118, 110, 0.18), 0 4px 12px rgba(15, 23, 42, 0.06);
+}
+
+.mc-auth-card {
+  border-radius: 22px !important;
+  box-shadow: 0 28px 60px -16px rgba(10, 37, 64, 0.28), inset 0 1px 0 #ffffff !important;
+  animation: mcFadeSlideUp 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes mcFadeSlideUp {
+  from { opacity: 0; transform: translateY(14px) scale(0.99); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* ============================================================
+   4. Internal Portal Workstation 3D Polish
    ============================================================ */
 .mc-app-body {
   background: #f5f7fa;
@@ -40,14 +180,12 @@ summary:focus-visible {
 }
 
 .mc-app-main {
-  padding: 1.5rem 1.75rem 2.5rem;
+  padding: 1.4rem 1.75rem 2.5rem;
   max-width: 1440px;
 }
 
 @media (max-width: 720px) {
-  .mc-app-main {
-    padding: 1rem 1rem 2rem;
-  }
+  .mc-app-main { padding: 1rem 1rem 2rem; }
 }
 
 .mc-app-top {
@@ -56,13 +194,13 @@ summary:focus-visible {
   border-radius: 16px;
   padding: 1.1rem 1.35rem;
   margin-bottom: 1.25rem;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.03), 0 10px 24px -12px rgba(15, 23, 42, 0.06), inset 0 1px 0 #ffffff;
 }
 
 .mc-app-top h1 {
   font-family: "Plus Jakarta Sans", "Hind Siliguri", sans-serif;
   font-size: clamp(1.25rem, 2vw, 1.55rem);
-  font-weight: 700;
+  font-weight: 800;
   letter-spacing: -0.02em;
   color: #0f172a;
   margin: 0;
@@ -74,23 +212,23 @@ summary:focus-visible {
   color: #64748b;
 }
 
-/* Elevated Stat Cards with Tabular Numerals */
+/* 3D Stat Cards */
 .mc-stats {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
   gap: 0.95rem;
   margin-bottom: 1.25rem;
 }
 
 .mc-stat {
-  background: #ffffff;
+  background: linear-gradient(180deg, #ffffff 0%, #fafcff 100%);
   border: 1px solid #e2e8f0;
-  border-radius: 14px;
+  border-radius: 16px;
   padding: 1rem 1.2rem;
   position: relative;
   overflow: hidden;
-  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
-  transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+  box-shadow: 0 2px 5px rgba(15, 23, 42, 0.04), 0 10px 22px -10px rgba(15, 23, 42, 0.07), inset 0 1px 0 #ffffff;
+  transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.2s ease, box-shadow 0.22s ease;
 }
 
 .mc-stat::before {
@@ -99,20 +237,19 @@ summary:focus-visible {
   left: 0;
   top: 0;
   bottom: 0;
-  width: 3.5px;
+  width: 4px;
   background: var(--accent, #0f766e);
-  opacity: 0.85;
 }
 
 .mc-stat:hover {
-  transform: translateY(-2px);
+  transform: translateY(-3px);
   border-color: #cbd5e1;
-  box-shadow: 0 8px 20px -6px rgba(15, 23, 42, 0.08);
+  box-shadow: 0 14px 28px -10px rgba(15, 118, 110, 0.14), inset 0 1px 0 #ffffff;
 }
 
 .mc-stat .l {
-  font-size: 0.8rem;
-  font-weight: 600;
+  font-size: 0.78rem;
+  font-weight: 700;
   color: #64748b;
   margin-bottom: 0.35rem;
 }
@@ -126,14 +263,14 @@ summary:focus-visible {
   font-variant-numeric: tabular-nums;
 }
 
-/* Clean Clinical Panels */
+/* 3D Clinical Panels */
 .mc-panel {
   background: #ffffff;
   border: 1px solid #e2e8f0;
-  border-radius: 16px;
-  padding: 1.25rem 1.35rem;
+  border-radius: 18px;
+  padding: 1.25rem 1.4rem;
   margin-bottom: 1.25rem;
-  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.03), 0 8px 20px -8px rgba(15, 23, 42, 0.04);
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.03), 0 14px 30px -14px rgba(15, 23, 42, 0.07), inset 0 1px 0 #ffffff;
 }
 
 .mc-panel-h {
@@ -155,12 +292,12 @@ summary:focus-visible {
   margin: 0;
 }
 
-/* Overview / Quick Action Workspace Grid */
+/* 3D Workspace Quick Action Tiles */
 .mc-overview-grid,
 .mc-action-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
-  gap: 0.85rem;
+  gap: 0.9rem;
 }
 
 .mc-action,
@@ -168,34 +305,36 @@ summary:focus-visible {
   display: flex;
   align-items: flex-start;
   gap: 0.85rem;
-  padding: 0.95rem 1rem;
-  background: #ffffff;
+  padding: 1rem 1.05rem;
+  background: linear-gradient(180deg, #ffffff 0%, #fafbfc 100%);
   border: 1px solid #e2e8f0;
-  border-radius: 14px;
+  border-radius: 15px;
   text-decoration: none;
   color: #0f172a;
-  transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+  box-shadow: 0 2px 4px rgba(15, 23, 42, 0.03), inset 0 1px 0 #ffffff;
+  transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.2s ease, box-shadow 0.22s ease;
 }
 
 .mc-action:hover,
 .mc-ov-card:hover {
-  transform: translateY(-2px);
+  transform: perspective(800px) translateY(-3px) rotateX(1deg);
   border-color: var(--accent, #0f766e);
-  box-shadow: 0 10px 22px -8px rgba(15, 118, 110, 0.16);
+  box-shadow: 0 14px 26px -10px rgba(15, 118, 110, 0.18), inset 0 1px 0 #ffffff;
 }
 
 .mc-action-ico,
 .mc-ov-ico {
-  width: 40px;
-  height: 40px;
-  border-radius: 11px;
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
   display: grid;
   place-items: center;
   flex-shrink: 0;
   font-size: 1.15rem;
-  background: #f0fdfa;
+  background: linear-gradient(135deg, #f0fdfa 0%, #ccfbf1 100%);
   color: #0f766e;
-  border: 1px solid #ccfbf1;
+  border: 1px solid #99f6e4;
+  box-shadow: 0 4px 10px -2px rgba(15, 118, 110, 0.18), inset 0 1px 0 #ffffff;
 }
 
 .mc-action h3,
@@ -212,6 +351,11 @@ summary:focus-visible {
   font-size: 0.82rem;
   color: #64748b;
   line-height: 1.4;
+}
+
+/* Smooth Tab Panel Switch */
+.tab-pane.active {
+  animation: mcFadeSlideUp 0.24s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 /* List Items & Tables */
@@ -232,12 +376,14 @@ summary:focus-visible {
   background: #fafbfc;
   text-decoration: none;
   color: inherit;
-  transition: border-color 0.15s ease, background-color 0.15s ease;
+  transition: transform 0.18s ease, border-color 0.18s ease, background-color 0.18s ease, box-shadow 0.18s ease;
 }
 
 .mc-list-item:hover {
+  transform: translateX(2px);
   border-color: #cbd5e1;
   background: #ffffff;
+  box-shadow: 0 4px 12px -4px rgba(15, 23, 42, 0.08);
 }
 
 .lab-table {
@@ -268,7 +414,6 @@ summary:focus-visible {
   background: #fafbfd;
 }
 
-/* Respect Reduced Motion */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;

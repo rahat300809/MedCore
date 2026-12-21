@@ -256,7 +256,7 @@ $overviewCards = [
   ['href' => APP_URL.'/doctor/code-blue.php', 'icon' => 'bi-lightning-charge-fill', 'title' => 'Code Blue ACLS', 'desc' => 'Record → Whisper → intervention ledger', 'tone' => 'danger'],
   ['href' => APP_URL.'/doctor/queue.php', 'icon' => 'bi-people-fill', 'title' => 'Live queue', 'desc' => 'Chamber waiting list', 'tone' => 'amber'],
   ['href' => APP_URL.'/doctor/patient-search.php', 'icon' => 'bi-search', 'title' => 'Find patient', 'desc' => 'UID / phone / NID + OTP consent', 'tone' => 'blue'],
-  ['href' => APP_URL.'/doctor/consultations.php', 'icon' => 'bi-stethoscope', 'title' => 'Consultations', 'desc' => 'Visit history', 'tone' => 'teal'],
+  ['href' => APP_URL.'/doctor/consultations.php', 'icon' => 'bi-clipboard2-pulse-fill', 'title' => 'Consultations', 'desc' => 'Visit history', 'tone' => 'teal'],
   ['href' => APP_URL.'/doctor/prescriptions.php', 'icon' => 'bi-file-earmark-plus-fill', 'title' => 'Prescriptions', 'desc' => 'Write & review Rx', 'tone' => 'teal'],
   ['href' => APP_URL.'/doctor/reports.php', 'icon' => 'bi-graph-up-arrow', 'title' => 'Practice reports', 'desc' => 'Analytics overview', 'tone' => 'blue'],
 ];
