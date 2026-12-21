@@ -30,7 +30,10 @@ require dirname(__DIR__) . '/layout/portal_shell_start.php';
     $backUrl = APP_URL . '/patient/prescriptions.php';
     require dirname(__DIR__) . '/partials/rx_pad.php';
   ?>
-  <div class="no-print" style="max-width:860px;margin:12px auto 1.5rem;text-align:center">
+  <div class="no-print" style="max-width:860px;margin:12px auto 1.5rem;text-align:center;display:flex;gap:.5rem;justify-content:center;flex-wrap:wrap">
+    <a class="mc-btn mc-btn-primary mc-btn-sm" href="<?= APP_URL ?>/patient/prescription-audit.php?rx_id=<?= (int)$viewRx['id'] ?>">
+      <i class="bi bi-shield-check"></i> Compare vs My Lab Reports
+    </a>
     <a class="mc-btn mc-btn-ghost mc-btn-sm" href="<?= APP_URL ?>/patient/prescription-report.php?id=<?= (int)$viewRx['id'] ?>" target="_blank">
       Open full report page
     </a>
@@ -53,7 +56,10 @@ require dirname(__DIR__) . '/layout/portal_shell_start.php';
           <strong>Dr. <?= htmlspecialchars($rxItem['doctor_name']) ?></strong>
           <div style="font-size:.86rem;color:var(--muted)"><?= htmlspecialchars($rxItem['hospital_name']) ?> · <?= htmlspecialchars(substr((string)$rxItem['created_at'], 0, 10)) ?></div>
         </div>
-        <span class="mc-btn mc-btn-soft mc-btn-sm"><?= (int)$rxItem['medicine_count'] ?> medicines</span>
+        <div style="display:flex;gap:.4rem;align-items:center;flex-wrap:wrap">
+          <span class="mc-btn mc-btn-soft mc-btn-sm"><?= (int)$rxItem['medicine_count'] ?> medicines</span>
+          <a class="mc-btn mc-btn-primary mc-btn-sm" href="<?= APP_URL ?>/patient/prescription-audit.php?rx_id=<?= (int)$rxItem['id'] ?>">Audit vs Reports</a>
+        </div>
       </a>
     <?php endforeach; ?>
   </div>

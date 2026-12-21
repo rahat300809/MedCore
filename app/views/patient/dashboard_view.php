@@ -41,6 +41,7 @@ $overviewLede = 'শুধু আপনার লিংক /patient — অন�
 $overviewCards = [
   ['href' => APP_URL.'/patient/sidekick.php', 'icon' => 'bi-shield-heart-fill', 'title' => 'Sidekick AI', 'desc' => 'চেম্বার রেকর্ড → সহজ বাংলা ব্যাখ্যা', 'tone' => 'teal'],
   ['href' => APP_URL.'/patient/prescriptions.php', 'icon' => 'bi-file-earmark-medical-fill', 'title' => 'Prescriptions', 'desc' => 'ডাক্তারের দেওয়া Rx তালিকা', 'tone' => 'blue'],
+  ['href' => APP_URL.'/patient/prescription-audit.php', 'icon' => 'bi-clipboard2-pulse-fill', 'title' => 'Rx vs Report Audit', 'desc' => 'ওষুধ ও রিপোর্ট মিলিয়ে যাচাই', 'tone' => 'amber'],
   ['href' => APP_URL.'/patient/medications.php', 'icon' => 'bi-capsule', 'title' => 'Medicines', 'desc' => 'কোন ওষুধ কেন — সহজ ব্যাখ্যা', 'tone' => 'teal'],
   ['href' => APP_URL.'/patient/lab-reports.php', 'icon' => 'bi-eyedropper', 'title' => 'Lab reports', 'desc' => 'LT টোকেন ও রেজাল্ট', 'tone' => 'blue'],
   ['href' => APP_URL.'/patient/appointments.php', 'icon' => 'bi-calendar2-check-fill', 'title' => 'Appointments', 'desc' => 'সিরিয়াল ও সময়', 'tone' => 'amber'],

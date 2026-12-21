@@ -7,6 +7,7 @@ function mc_patient_nav(string $active = ''): array {
         ['key' => 'dashboard', 'href' => APP_URL . '/patient/dashboard.php', 'label' => 'ড্যাশবোর্ড', 'hint' => 'সব এক নজরে', 'icon' => 'bi-grid-1x2-fill'],
         ['key' => 'sidekick', 'href' => APP_URL . '/patient/sidekick.php', 'label' => 'Sidekick AI', 'hint' => 'পেশেন্ট অ্যাডভোকেট', 'icon' => 'bi-shield-heart-fill'],
         ['key' => 'prescriptions', 'href' => APP_URL . '/patient/prescriptions.php', 'label' => 'প্রেসক্রিপশন', 'hint' => 'ওষুধের তালিকা', 'icon' => 'bi-file-earmark-medical-fill'],
+        ['key' => 'rx_audit', 'href' => APP_URL . '/patient/prescription-audit.php', 'label' => 'Rx Audit', 'hint' => 'রিপোর্ট ও ওষুধ যাচাই', 'icon' => 'bi-shield-check'],
         ['key' => 'medications', 'href' => APP_URL . '/patient/medications.php', 'label' => 'ওষুধ', 'hint' => 'কখন কী খাবেন', 'icon' => 'bi-capsule'],
         ['key' => 'labs', 'href' => APP_URL . '/patient/lab-reports.php', 'label' => 'ল্যাব রিপোর্ট', 'hint' => 'টোকেন ও রেজাল্ট', 'icon' => 'bi-eyedropper'],
         ['key' => 'appointments', 'href' => APP_URL . '/patient/appointments.php', 'label' => 'অ্যাপয়েন্টমেন্ট', 'hint' => 'সিরিয়াল দেখুন', 'icon' => 'bi-calendar2-check-fill'],

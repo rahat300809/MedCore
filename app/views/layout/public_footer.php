@@ -20,6 +20,7 @@ $portalScope = $isolatedPortal ?? null;
           <li><a href="<?= APP_URL ?>/patient/login.php">Patient sign in</a></li>
           <li><a href="<?= APP_URL ?>/patient/register.php">Create account</a></li>
           <li><a href="<?= APP_URL ?>/book-doctor.php?portal=patient">Book doctor serial</a></li>
+          <li><a href="<?= APP_URL ?>/scan-prescription.php?portal=patient">Scan prescription</a></li>
         </ul>
       </div>
       <div>
@@ -101,6 +102,7 @@ $portalScope = $isolatedPortal ?? null;
         <h4>Care</h4>
         <ul>
           <li><a href="<?= APP_URL ?>/book-doctor.php">Book serial</a></li>
+          <li><a href="<?= APP_URL ?>/scan-prescription.php">Scan prescription</a></li>
           <li><a href="<?= APP_URL ?>/docs.php">Docs</a></li>
           <li><a href="<?= APP_URL ?>/emergency.php">ICE emergency</a></li>
           <li><a href="<?= APP_URL ?>/security.php">Security</a></li>

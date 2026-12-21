@@ -40,7 +40,8 @@ require __DIR__ . '/../app/views/layout/public_header.php';
     <h1>One record. Every care.<br>For Bangladesh.</h1>
     <p class="mc-stage-lede">History is scattered across hospitals and paper — so care gets unsafe. MedCore keeps one consent-protected record: OTP unlock, Code Blue documentation, medicine “why”.</p>
     <div class="mc-stage-cta">
-      <a class="mc-btn mc-btn-primary mc-btn-lg" href="<?= APP_URL ?>/docs.php#demo">Judge demo (3 min)</a>
+      <a class="mc-btn mc-btn-primary mc-btn-lg" href="<?= APP_URL ?>/scan-prescription.php"><i class="bi bi-camera"></i> Scan prescription</a>
+      <a class="mc-btn mc-btn-ghost-light mc-btn-lg" href="<?= APP_URL ?>/docs.php#demo">Judge demo (3 min)</a>
       <a class="mc-btn mc-btn-ghost-light mc-btn-lg" href="<?= APP_URL ?>/role-selection.php">Open portals</a>
     </div>
     <p class="mc-stage-lede" style="margin-top:1rem;font-size:.9rem;opacity:.85">
@@ -80,6 +81,33 @@ require __DIR__ . '/../app/views/layout/public_header.php';
         <strong>Diagnostics</strong>
         <span>LT tokens · EMR sync</span>
       </a>
+    </div>
+  </div>
+</section>
+
+<section class="mc-section mc-feature-pro" id="scan-rx" style="background:#f8fafc;border-top:1px solid #e2e8f0;border-bottom:1px solid #e2e8f0">
+  <div class="mc-wrap">
+    <div class="mc-pro-grid mc-reveal">
+      <div class="mc-pro-copy">
+        <p class="mc-pro-tag">Prescription Organizer · Soft PDF</p>
+        <h2>Scan any handwritten prescription into a clean Soft PDF</h2>
+        <p class="mc-pro-problem">
+          <strong>সমস্যা:</strong> ডাক্তারের হাতে লেখা প্রেসক্রিপশন পড়া ও সংরক্ষণ করা কঠিন, ওষুধের নিয়ম বুঝতে ভুল হয়।
+        </p>
+        <ul class="mc-pro-list">
+          <li>ক্যামেরা বা ছবির মাধ্যমে প্রেসক্রিপশন স্ক্যান</li>
+          <li>ওষুধের নাম, মাত্রা ও সময়সূচি (`1+0+1`) পরিষ্কারভাবে সাজানো</li>
+          <li>এক ক্লিকে প্রিন্ট ও ডাউনলোডযোগ্য Soft PDF</li>
+          <li>পেশেন্ট পোর্টালে ল্যাব রিপোর্ট ও ইতিহাসের সাথে তুলনা</li>
+        </ul>
+        <div class="mc-stage-cta">
+          <a class="mc-btn mc-btn-primary" href="<?= APP_URL ?>/scan-prescription.php"><i class="bi bi-camera"></i> Scan Prescription Now</a>
+          <a class="mc-btn mc-btn-secondary" href="<?= APP_URL ?>/patient">Audit in Patient Portal</a>
+        </div>
+      </div>
+      <div class="mc-pro-visual" aria-hidden="true">
+        <img src="<?= MC_IMG_PATIENT ?>" alt="">
+      </div>
     </div>
   </div>
 </section>
