@@ -5,6 +5,10 @@
  *       $plAccent, $plLogin, $plLoginLabel, $plSecondary?, $plSecondaryLabel?,
  *       $plHighlights[], $plFeatures[], $plDemo?, $plPath
  */
+$isolatedPortal = strtolower((string)($plRole ?? 'patient'));
+if ($isolatedPortal === 'laboratory') {
+    $isolatedPortal = 'lab';
+}
 $pageTitle = ($plTitle ?? 'Portal') . ' — MedCore';
 $pageDescription = $plLede ?? 'MedCore clinical portal';
 $bodyClass = 'mc-public mc-portal-landing';
@@ -73,7 +77,11 @@ require __DIR__ . '/../layout/public_header.php';
       <a class="mc-btn mc-btn-primary mc-btn-lg" href="<?= htmlspecialchars($plLogin) ?>">
         <?= htmlspecialchars($plLoginLabel ?? 'Enter portal') ?>
       </a>
-      <a class="mc-btn mc-btn-secondary mc-btn-lg" href="<?= APP_URL ?>/role-selection.php">All portals</a>
+      <?php if (!empty($plSecondary)): ?>
+        <a class="mc-btn mc-btn-secondary mc-btn-lg" href="<?= htmlspecialchars($plSecondary) ?>">
+          <?= htmlspecialchars($plSecondaryLabel ?? 'Learn more') ?>
+        </a>
+      <?php endif; ?>
     </div>
   </div>
 </section>

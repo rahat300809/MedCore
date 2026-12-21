@@ -80,7 +80,8 @@ $demoEmail = 'admin@abc-hospital.com';
 $demoPass = 'Demo123!';
 $demoNote = 'ABC General Hospital · HOSP-000001';
 $registerUrl = APP_URL . '/hospital/register.php';
-$backUrl = APP_URL . '/role-selection.php';
+$backUrl = APP_URL . '/hospital';
+$backLabel = '← Hospital portal';
 
 ob_start();
 ?>

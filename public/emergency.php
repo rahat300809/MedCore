@@ -63,6 +63,8 @@ if (str_starts_with($path, 'http')) {
 }
 $qrUrl = 'https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=' . urlencode($cardUrl);
 
+$portalParam = strtolower(trim((string)($_GET['portal'] ?? '')));
+$isolatedPortal = in_array($portalParam, ['patient', 'doctor', 'hospital', 'lab', 'admin'], true) ? $portalParam : null;
 $pageTitle = 'Emergency ICE Card — MedCore';
 $bodyClass = 'ice-page';
 require __DIR__ . '/../app/views/layout/head.php';

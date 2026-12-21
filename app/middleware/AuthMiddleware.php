@@ -368,11 +368,21 @@ function redirectToLogin(string $role): void {
 function logout(): void {
     initSession();
     $userId = $_SESSION['user_id'] ?? null;
+    $role   = $_SESSION['role'] ?? '';
     AuditService::log(AuditService::LOGOUT, ['user_id' => $userId]);
     mc_clear_auth_cookie();
     session_unset();
     session_destroy();
-    header('Location: ' . APP_URL . '/?logged_out=1');
+
+    $roleHomes = [
+        'PATIENT'        => '/patient?logged_out=1',
+        'DOCTOR'         => '/doctor?logged_out=1',
+        'HOSPITAL_ADMIN' => '/hospital?logged_out=1',
+        'LABORATORY'     => '/lab?logged_out=1',
+        'SYSTEM_ADMIN'   => '/admin?logged_out=1',
+    ];
+    $dest = $roleHomes[$role] ?? '/?logged_out=1';
+    header('Location: ' . APP_URL . $dest);
     exit;
 }
 

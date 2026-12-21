@@ -452,7 +452,7 @@ require __DIR__ . '/../app/views/layout/portal_shell_start.php';
       <h2>Diagnostic lab reports (<?= count($labReports) ?>)</h2>
       <?php if (!empty($labReports)): ?>
         <button type="button" class="mc-btn mc-btn-primary mc-btn-sm" onclick="runComprehensiveLabAI(<?= $patientId ?>)">
-          <i class="bi bi-robot"></i> ⚡ Synthesize All Labs (AI)
+          <i class="bi bi-clipboard2-pulse"></i> Synthesize All Labs
         </button>
       <?php endif; ?>
     </div>
@@ -472,7 +472,7 @@ require __DIR__ . '/../app/views/layout/portal_shell_start.php';
                 <td><span class="lab-status <?= $lab['verified'] ? 'ok' : 'warn' ?>"><?= $lab['verified'] ? 'Verified' : 'Pending' ?></span></td>
                 <td>
                   <button type="button" class="mc-btn mc-btn-soft mc-btn-sm" onclick="analyzeSingleReport(<?= (int)$lab['id'] ?>, '<?= htmlspecialchars(addslashes($lab['report_name'])) ?>')">
-                    <i class="bi bi-lightning-charge-fill"></i> AI Review
+                    <i class="bi bi-file-medical"></i> Clinical Review
                   </button>
                 </td>
               </tr>
@@ -491,8 +491,8 @@ require __DIR__ . '/../app/views/layout/portal_shell_start.php';
       <div style="display:flex;align-items:center;gap:.65rem">
         <span class="ai-icon-chip"><i class="bi bi-cpu-fill"></i></span>
         <div>
-          <h3 id="aiLabModalTitle" style="margin:0;font-size:1.12rem;color:#0f172a">Diagnostic AI Report Interpretation</h3>
-          <p style="margin:.15rem 0 0;font-size:.78rem;color:var(--muted)">Powered by Groq Clinical Reasoning Engine</p>
+          <h3 id="aiLabModalTitle" style="margin:0;font-size:1.12rem;color:#0f172a">Diagnostic Report Interpretation</h3>
+          <p style="margin:.15rem 0 0;font-size:.78rem;color:var(--muted)">Reference intervals &amp; patient history summary</p>
         </div>
       </div>
       <button type="button" class="mc-btn mc-btn-ghost mc-btn-sm" onclick="closeAiLabModal()"><i class="bi bi-x-lg"></i></button>
@@ -726,7 +726,7 @@ function renderLabAiAnalysis(a) {
   if (a.rag_sources && a.rag_sources.length > 0) {
     html += `
       <div style="margin-top:0.85rem;padding-top:0.75rem;border-top:1px dashed var(--line);display:flex;flex-wrap:wrap;gap:0.35rem;align-items:center">
-        <span style="font-size:0.76rem;font-weight:800;color:var(--accent)"><i class="bi bi-database-check"></i> RAG Grounded Sources:</span>
+        <span style="font-size:0.76rem;font-weight:700;color:var(--accent)"><i class="bi bi-journal-medical"></i> Clinical references:</span>
         ${a.rag_sources.map(s => `<span class="lab-status ${s.type === 'patient_ehr' ? 'info' : 'ok'}" style="font-size:0.72rem">${s.title || s.id}</span>`).join('')}
       </div>
     `;

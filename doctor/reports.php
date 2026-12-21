@@ -244,11 +244,11 @@ require __DIR__ . '/../app/views/layout/portal_shell_start.php';
         <i class="bi bi-shield-check"></i>
       </span>
       <div>
-        <h2 style="font-size:1.1rem;color:#0f172a;margin:0">AI Clinical Intelligence &amp; Quality Audit</h2>
-        <div style="font-size:.78rem;color:var(--muted)">Automated screening for drug safety, high-risk polypharmacy &amp; diagnostic accuracy</div>
+        <h2 style="font-size:1.1rem;color:#0f172a;margin:0">Clinical Intelligence &amp; Quality Audit</h2>
+        <div style="font-size:.78rem;color:var(--muted)">Automated screening for drug safety, polypharmacy &amp; diagnostic accuracy</div>
       </div>
     </div>
-    <span class="lab-status ok"><i class="bi bi-cpu-fill"></i> Groq Powered</span>
+    <span class="lab-status ok"><i class="bi bi-shield-check"></i> Active</span>
   </div>
   <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:1rem;margin-top:1rem">
     <div style="background:#fff;border:1px solid var(--line);border-radius:12px;padding:1rem">
@@ -330,11 +330,11 @@ require __DIR__ . '/../app/views/layout/portal_shell_start.php';
         <i class="bi bi-shield-check"></i>
       </span>
       <div>
-        <h2 style="font-size:1.1rem;color:#0f172a;margin:0">AI Clinical Intelligence &amp; Quality Audit</h2>
-        <div style="font-size:.78rem;color:var(--muted)">Automated screening for drug safety, high-risk polypharmacy &amp; diagnostic accuracy</div>
+        <h2 style="font-size:1.1rem;color:#0f172a;margin:0">Clinical Intelligence &amp; Quality Audit</h2>
+        <div style="font-size:.78rem;color:var(--muted)">Automated screening for drug safety, polypharmacy &amp; diagnostic accuracy</div>
       </div>
     </div>
-    <span class="lab-status ok"><i class="bi bi-cpu-fill"></i> Groq Powered</span>
+    <span class="lab-status ok"><i class="bi bi-shield-check"></i> Active</span>
   </div>
   <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:1rem;margin-top:1rem">
     <div style="background:#fff;border:1px solid var(--line);border-radius:12px;padding:1rem">

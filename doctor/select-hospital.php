@@ -60,7 +60,8 @@ $loginImage = MC_IMG_DOCTOR;
 $demoEmail = 'Select ABC General Hospital';
 $demoPass = 'then continue';
 $demoNote = 'Demo doctor: Dr. Farhana Rahman';
-$backUrl = APP_URL . '/role-selection.php';
+$backUrl = APP_URL . '/doctor';
+$backLabel = '← Doctor portal';
 $registerUrl = '';
 
 ob_start();

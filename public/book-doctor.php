@@ -243,6 +243,8 @@ $stmtDocs->execute($params);
 $doctors = $stmtDocs->fetchAll();
 
 $isPatientLoggedIn = isset($_SESSION['role']) && $_SESSION['role'] === 'PATIENT';
+$portalParam = strtolower(trim((string)($_GET['portal'] ?? '')));
+$isolatedPortal = ($portalParam === 'patient' || $isPatientLoggedIn) ? 'patient' : null;
 ?>
 <?php
 $pageTitle = 'Online Doctor Booking — MedCore';
@@ -671,29 +673,29 @@ require_once __DIR__ . '/../app/views/media.php';
 <!-- MAIN CONTENT & FILTERS -->
 <main class="container" style="max-width:1200px; margin:0 auto; padding:0 20px 60px;">
 
-  <!-- Smart RAG Symptom Triage & Specialist Finder -->
-  <div style="background:linear-gradient(135deg,#ffffff 0%,#f0fdfa 100%); border:1.5px solid #99f6e4; border-radius:20px; padding:18px 22px; margin-top:-26px; margin-bottom:24px; position:relative; z-index:11; box-shadow:0 18px 40px -10px rgba(15,118,110,0.14);">
+  <!-- Symptom & Specialist Finder -->
+  <div style="background:#ffffff; border:1.5px solid #cbd5e1; border-radius:16px; padding:18px 22px; margin-top:-26px; margin-bottom:24px; position:relative; z-index:11; box-shadow:0 14px 30px -10px rgba(15,23,42,0.1);">
     <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
-      <div style="display:flex; align-items:center; gap:8px;">
-        <span style="width:32px; height:32px; border-radius:10px; background:linear-gradient(135deg,#0f766e,#0284c7); color:#fff; display:inline-flex; align-items:center; justify-content:center; font-size:1rem;"><i class="bi bi-stars"></i></span>
+      <div style="display:flex; align-items:center; gap:10px;">
+        <span style="width:34px; height:34px; border-radius:10px; background:#0f766e; color:#fff; display:inline-flex; align-items:center; justify-content:center; font-size:1rem;"><i class="bi bi-heart-pulse"></i></span>
         <div>
-          <strong style="font-size:0.95rem; color:#0f172a; display:block;">কোন ডাক্তার দেখাবেন বুঝতে পারছেন না? লক্ষণ লিখুন বা বলুন (RAG AI Triage)</strong>
-          <span style="font-size:11.5px; color:#64748B;">আপনার সমস্যা অনুযায়ী সঠিক বিভাগ, জরুরি সতর্কতা ও সেরা ডাক্তার খুঁজে দেবে AI</span>
+          <strong style="font-size:0.95rem; color:#0f172a; display:block;">কোন ডাক্তার দেখাবেন বুঝতে পারছেন না? লক্ষণ লিখুন</strong>
+          <span style="font-size:12px; color:#64748B;">আপনার সমস্যা অনুযায়ী সঠিক বিভাগ ও বিশেষজ্ঞ ডাক্তার খুঁজে নিন</span>
         </div>
       </div>
       <div style="display:flex; gap:6px; flex-wrap:wrap;">
-        <button type="button" class="cat-pill" style="padding:4px 10px; font-size:11px;" onclick="quickTriage('বুকে ব্যথা এবং হালকা শ্বাসকষ্ট হচ্ছে')">❤️ বুকে ব্যথা</button>
-        <button type="button" class="cat-pill" style="padding:4px 10px; font-size:11px;" onclick="quickTriage('বাচ্চার ৩ দিন ধরে জ্বর ও কাশি')">👶 বাচ্চার জ্বর</button>
-        <button type="button" class="cat-pill" style="padding:4px 10px; font-size:11px;" onclick="quickTriage('পেটে জ্বালাপোড়া ও গ্যাস্ট্রিক সমস্যা')">💊 গ্যাস্ট্রিক</button>
+        <button type="button" class="cat-pill" style="padding:4px 10px; font-size:11px;" onclick="quickTriage('বুকে ব্যথা এবং হালকা শ্বাসকষ্ট হচ্ছে')">বুকে ব্যথা</button>
+        <button type="button" class="cat-pill" style="padding:4px 10px; font-size:11px;" onclick="quickTriage('বাচ্চার ৩ দিন ধরে জ্বর ও কাশি')">বাচ্চার জ্বর</button>
+        <button type="button" class="cat-pill" style="padding:4px 10px; font-size:11px;" onclick="quickTriage('পেটে জ্বালাপোড়া ও গ্যাস্ট্রিক সমস্যা')">গ্যাস্ট্রিক</button>
       </div>
     </div>
     <div style="display:flex; gap:8px; flex-wrap:wrap;">
-      <input type="text" id="triage-symptom-input" class="filter-input" style="flex:1; min-width:220px; padding-left:14px;" placeholder="যেমন: আমার মায়ের মাথা ঘুরছে ও প্রেসার বেশি, বা ডায়াবেটিস চেকআপ করতে চাই...">
+      <input type="text" id="triage-symptom-input" class="filter-input" style="flex:1; min-width:220px; padding-left:14px;" placeholder="যেমন: মাথা ঘুরছে ও প্রেসার বেশি, বা ডায়াবেটিস চেকআপ...">
       <button type="button" id="triage-mic-btn" onclick="voiceTriageInput()" class="cat-pill" style="height:48px; border-radius:12px; padding:0 14px;" title="মুখে বলুন">
         <i class="bi bi-mic-fill" style="color:#0f766e"></i> বলুন
       </button>
       <button type="button" onclick="runSmartTriage()" class="btn-book-doc" style="width:auto; height:48px; padding:0 22px; font-size:13.5px;">
-        <i class="bi bi-magic"></i> AI ডাক্তার খুঁজুন
+        <i class="bi bi-search"></i> ডাক্তার খুঁজুন
       </button>
     </div>
     <div id="triage-result-box" style="display:none; margin-top:14px; padding-top:12px; border-top:1px dashed #cbd5e1;"></div>
@@ -1201,7 +1203,7 @@ async function runSmartTriage() {
   }
 
   out.style.display = 'block';
-  out.innerHTML = '<div style="font-size:13px;font-weight:700;color:#0f766e;"><span class="spinner-border spinner-border-sm"></span> RAG ক্লিনিক্যাল ডাটাবেজ ও ডাক্তার তালিকা বিশ্লেষণ করা হচ্ছে...</div>';
+  out.innerHTML = '<div style="font-size:13px;font-weight:700;color:#0f766e;"><span class="spinner-border spinner-border-sm"></span> লক্ষণ অনুযায়ী উপযুক্ত ডাক্তার খোঁজা হচ্ছে...</div>';
 
   try {
     const res = await fetch('<?= APP_URL ?>/api/triage-rag.php', {
@@ -1255,7 +1257,7 @@ async function runSmartTriage() {
     }
 
     if (Array.isArray(d.rag_sources) && d.rag_sources.length > 0) {
-      html += `<div style="margin-top:8px;font-size:11px;color:#64748B;display:flex;gap:4px;flex-wrap:wrap;align-items:center;"><strong style="color:#0f766e;">📚 RAG Sources:</strong> ${d.rag_sources.slice(0, 4).map(s => `<span style="background:#ecfdf5;border:1px solid #a7f3d0;color:#065f46;padding:1px 7px;border-radius:999px;">${s.title}</span>`).join('')}</div>`;
+      html += `<div style="margin-top:8px;font-size:11px;color:#64748B;display:flex;gap:4px;flex-wrap:wrap;align-items:center;"><strong style="color:#0f766e;">Clinical references:</strong> ${d.rag_sources.slice(0, 3).map(s => `<span style="background:#ecfdf5;border:1px solid #a7f3d0;color:#065f46;padding:1px 7px;border-radius:999px;">${s.title}</span>`).join('')}</div>`;
     }
 
     out.innerHTML = html;

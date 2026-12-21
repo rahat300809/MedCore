@@ -93,7 +93,8 @@ $demoEmail = 'lab@apexdiagnostics.com';
 $demoPass = 'Demo123!';
 $demoNote = 'Apex Diagnostics · LAB-000001';
 $registerUrl = APP_URL . '/lab/register.php';
-$backUrl = APP_URL . '/role-selection.php';
+$backUrl = APP_URL . '/lab';
+$backLabel = '← Lab portal';
 
 ob_start();
 ?>

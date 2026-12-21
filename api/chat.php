@@ -289,8 +289,11 @@ if (preg_match_all('/\[BOOK_DOCTOR:\s*(\d+),\s*(\d+),\s*([^\]]+)\]/i', $replyTex
             'register_url'   => APP_URL . "/patient/register.php"
         ];
     }
-    $replyText = trim(preg_replace('/\[BOOK_DOCTOR:\s*\d+,\s*\d+,\s*[^\]]+\]/i', '', $replyText));
+    $replyText = preg_replace('/\[BOOK_DOCTOR:\s*\d+,\s*\d+,\s*[^\]]+\]/i', '', $replyText);
 }
+// Strip any leaked internal RAG/KB/DOC citation markers from user-facing prose
+$replyText = preg_replace('/\[(?:RAG|KB|DOC|EHR)-[A-Z0-9\-]+\]/i', '', $replyText);
+$replyText = trim(preg_replace('/\s{2,}/', ' ', str_replace(" \n", "\n", $replyText)));
 
 echo json_encode([
     'success'      => true,

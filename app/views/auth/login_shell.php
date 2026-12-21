@@ -8,7 +8,7 @@ require dirname(__DIR__) . '/layout/head.php';
   <div class="mc-auth-bg" aria-hidden="true"><img src="<?= htmlspecialchars($loginImage) ?>" alt=""></div>
   <div class="mc-auth-veil" aria-hidden="true"></div>
   <div class="mc-auth-card mc-reveal is-in">
-    <a class="mc-auth-back" href="<?= htmlspecialchars($backUrl ?? (APP_URL . '/role-selection.php')) ?>">← All portals</a>
+    <a class="mc-auth-back" href="<?= htmlspecialchars($backUrl ?? (APP_URL . '/')) ?>"><?= htmlspecialchars($backLabel ?? '← Back to portal') ?></a>
     <p class="mc-brand-hero mc-brand-hero-sm" style="color:var(--ink);margin:.85rem 0 .35rem">Med<span style="color:var(--accent)">Core</span></p>
     <h1><?= htmlspecialchars($loginTitleBn ?? ($loginTitle ?? 'Login')) ?></h1>
     <p class="sub"><?= htmlspecialchars($loginTitle ?? 'Portal login') ?></p>

@@ -50,25 +50,25 @@
   });
 
   const widgetHtml = `
-    <button class="medcore-chat-btn" id="mc-chat-launch-btn" aria-label="Open MedCore AI Assistant">
+    <button class="medcore-chat-btn" id="mc-chat-launch-btn" aria-label="Open MedCore Care Assistant">
       <span class="chat-btn-pulse"></span>
-      <i class="bi bi-robot"></i>
-      <span>MedCore RAG AI</span>
+      <i class="bi bi-chat-dots-fill"></i>
+      <span>Care Assistant</span>
     </button>
 
-    <div class="medcore-chat-window" id="mc-chat-window" role="dialog" aria-modal="true" aria-label="MedCore AI Chat">
+    <div class="medcore-chat-window" id="mc-chat-window" role="dialog" aria-modal="true" aria-label="MedCore Care Assistant">
       <div class="medcore-chat-header">
         <div class="medcore-chat-header-left">
           <div class="chat-bot-avatar">
             <i class="bi bi-heart-pulse-fill"></i>
           </div>
           <div class="chat-bot-titles">
-            <h4>MedCore RAG সহকারী <span id="mc-chat-pulse-indicator" style="background:#10B981; width:7px; height:7px; border-radius:50%; display:inline-block;"></span></h4>
-            <p id="mc-chat-status-text">RAG ক্লিনিক্যাল তথ্য · ডাক্তার ও সিরিয়াল</p>
+            <h4>MedCore স্বাস্থ্য সহকারী <span id="mc-chat-pulse-indicator" style="background:#10B981; width:7px; height:7px; border-radius:50%; display:inline-block;"></span></h4>
+            <p id="mc-chat-status-text">ডাক্তার পরামর্শ ও সিরিয়াল বুকিং</p>
           </div>
         </div>
         <div class="chat-header-actions">
-          <button class="chat-action-btn" id="mc-chat-refresh" title="নতুন চ্যাট শুরু করুন">
+          <button class="chat-action-btn" id="mc-chat-refresh" title="নতুন কথোপকথন শুরু করুন">
             <i class="bi bi-arrow-counterclockwise"></i>
           </button>
           <button class="chat-action-btn" id="mc-chat-close" title="বন্ধ করুন">
@@ -79,24 +79,24 @@
 
       <div class="medcore-chat-messages" id="mc-chat-messages">
         <div class="chat-bubble bot" id="mc-welcome-bubble">
-          আসসালামু আলাইকুম! আমি <strong>মেডকোর RAG স্বাস্থ্য ও বুকিং সহকারী</strong>।<br><br>
-          আপনার লক্ষণ, টেস্ট রিপোর্ট, অথবা কোন ডাক্তার দেখাবেন তা বাংলা বা ইংরেজিতে লিখুন/বলুন। আমি সরাসরি চ্যাটের ভেতর থেকেই <strong>ডাক্তারের সিরিয়াল বুক</strong> করে দিতে পারব।
+          আসসালামু আলাইকুম। আমি আপনার <strong>MedCore স্বাস্থ্য সহকারী</strong>।<br><br>
+          আপনার শারীরিক সমস্যা বা লক্ষণ লিখুন। আমি উপযুক্ত বিশেষজ্ঞ ডাক্তার খুঁজে দেব এবং এখান থেকেই সিরিয়াল বুক করতে সাহায্য করব।
 
           <div class="chat-quick-suggestions" id="mc-quick-prompts">
-            <button class="chat-prompt-pill" data-query="আমার ২ দিন ধরে বুকে ব্যথা এবং শ্বাসকষ্ট হচ্ছে। কোন বিশেষজ্ঞ ডাক্তার দেখাব এবং ফি কত?">
-              <span>🩺 বুকে ব্যথা ও শ্বাসকষ্ট — ডাক্তার খুঁজুন</span>
+            <button class="chat-prompt-pill" data-query="আমার ২ দিন ধরে বুকে ব্যথা ও শ্বাসকষ্ট হচ্ছে, কোন ডাক্তার দেখাব?">
+              <span>বুকে ব্যথা ও শ্বাসকষ্ট — ডাক্তার খুঁজুন</span>
               <i class="bi bi-chevron-right"></i>
             </button>
-            <button class="chat-prompt-pill" data-query="আমার সবশেষ ল্যাব রিপোর্ট, অ্যালার্জি ও চলমান ওষুধ সম্পর্কে সংক্ষেপে বলুন।">
-              <span>📋 আমার হেলথ রেকর্ড ও অ্যালার্জি দেখুন (RAG)</span>
+            <button class="chat-prompt-pill" data-query="আমার বর্তমান হেলথ রেকর্ড, অ্যালার্জি ও চলমান ওষুধের তথ্য দেখান।">
+              <span>আমার হেলথ রেকর্ড ও অ্যালার্জি</span>
               <i class="bi bi-chevron-right"></i>
             </button>
-            <button class="chat-prompt-pill" data-query="বাচ্চার জ্বর ও কাশি। ভালো শিশু বিশেষজ্ঞ ডাক্তারের সিরিয়াল বুক করতে চাই।">
-              <span>👶 বাচ্চার জ্বর — শিশু ডাক্তার বুকিং</span>
+            <button class="chat-prompt-pill" data-query="বাচ্চার জ্বর ও কাশি, শিশু বিশেষজ্ঞের সিরিয়াল নিতে চাই।">
+              <span>বাচ্চার জ্বর — শিশু বিশেষজ্ঞ বুকিং</span>
               <i class="bi bi-chevron-right"></i>
             </button>
-            <button class="chat-prompt-pill" data-query="মেডকোর অ্যাপে ওটিপি নিরাপত্তা, ল্যাব টোকেন ও ডাক্তার বুকিং কীভাবে কাজ করে?">
-              <span>🛡️ MedCore অ্যাপ ব্যবহারের সহজ গাইড</span>
+            <button class="chat-prompt-pill" data-query="MedCore-এ ডাক্তার সিরিয়াল বুক করার নিয়ম কী?">
+              <span>সিরিয়াল বুক করার নিয়ম</span>
               <i class="bi bi-chevron-right"></i>
             </button>
           </div>
@@ -111,16 +111,16 @@
 
       <div class="medcore-chat-footer">
         <form id="mc-chat-form" class="chat-input-row" onsubmit="return false;">
-          <button type="button" id="mc-chat-mic" class="chat-mic-btn" title="মুখে কথা বলে লিখুন (Voice Input)">
+          <button type="button" id="mc-chat-mic" class="chat-mic-btn" title="মুখে কথা বলে লিখুন">
             <i class="bi bi-mic-fill"></i>
           </button>
-          <input type="text" id="mc-chat-input" class="chat-input-field" placeholder="লক্ষণ বা প্রশ্ন বাংলা/ইংরেজিতে লিখুন..." autocomplete="off">
+          <input type="text" id="mc-chat-input" class="chat-input-field" placeholder="আপনার লক্ষণ বা প্রশ্ন লিখুন..." autocomplete="off">
           <button type="submit" id="mc-chat-send" class="chat-send-btn" aria-label="Send">
             <i class="bi bi-send-fill"></i>
           </button>
         </form>
         <div class="chat-disclaimer">
-          🔒 RAG Verified Healthcare Data · কোনো ওষুধ প্রেসক্রাইব করা হয় না
+          নিরাপদ হেলথ গাইড · কোনো ওষুধ প্রেসক্রাইব করা হয় না
         </div>
       </div>
     </div>
@@ -444,8 +444,6 @@
       bubble.textContent = content;
     } else {
       bubble.innerHTML = formatMarkdown(content);
-      const ragEl = createRagBadges(ragSources);
-      if (ragEl) bubble.appendChild(ragEl);
       if (Array.isArray(actionCards) && actionCards.length > 0) {
         actionCards.forEach(card => {
           bubble.appendChild(createActionCardElement(card));

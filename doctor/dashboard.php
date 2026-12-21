@@ -251,7 +251,7 @@ require __DIR__ . '/../app/views/layout/portal_shell_start.php';
 
 <?php
 $overviewTitle = 'Doctor workspace';
-$overviewLede = 'শুধু /doctor সেকশন — অন্য পোর্টাল নেই। bedside AI brief + Code Blue এখান থেকে।';
+$overviewLede = 'চেম্বারের আজকের কিউ, রোগীর রেকর্ড, প্রেসক্রিপশন ও Code Blue এখান থেকেই।';
 $overviewCards = [
   ['href' => APP_URL.'/doctor/code-blue.php', 'icon' => 'bi-lightning-charge-fill', 'title' => 'Code Blue ACLS', 'desc' => 'Record → Whisper → intervention ledger', 'tone' => 'danger'],
   ['href' => APP_URL.'/doctor/queue.php', 'icon' => 'bi-people-fill', 'title' => 'Live queue', 'desc' => 'Chamber waiting list', 'tone' => 'amber'],

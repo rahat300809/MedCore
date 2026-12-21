@@ -170,7 +170,7 @@ $csrf = generateCsrfToken();
   </form>
 
   <div style="text-align: center; margin-top: var(--space-6); font-size: 13px; color: var(--mc-text-muted);">
-    <a href="<?= APP_URL ?>/role-selection.php" style="color: var(--mc-text-secondary); text-decoration: none;">
+    <a href="<?= APP_URL ?>/admin" style="color: var(--mc-text-secondary); text-decoration: none;">← Back to Admin portal</a>
       ← Back to Portal Selection
     </a>
   </div>

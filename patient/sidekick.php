@@ -164,7 +164,7 @@ require __DIR__ . '/../app/views/layout/portal_shell_start.php';
     <div id="summaryResultArea" style="display:none;margin-top:1.5rem;padding-top:1.5rem;border-top:1px solid var(--line)">
       <div id="summaryLoading" style="text-align:center;padding:1.5rem">
         <div class="spinner-border text-primary" role="status"></div>
-        <p style="margin-top:0.5rem;font-weight:700;color:var(--accent)">Groq AI আপনার পরামর্শের সম্পূর্ণ সারাংশ তৈরি করছে...</p>
+        <p style="margin-top:0.5rem;font-weight:700;color:var(--accent)">পরামর্শের সম্পূর্ণ সারাংশ তৈরি হচ্ছে...</p>
       </div>
       <div id="summaryBody" style="font-size:0.92rem;line-height:1.65;color:#1e293b"></div>
       <div style="display:flex;gap:0.5rem;margin-top:1rem;justify-content:flex-end;flex-wrap:wrap">

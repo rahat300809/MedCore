@@ -60,22 +60,22 @@ require __DIR__ . '/../app/views/layout/public_header.php';
       <p>International-grade portals — role-separated, record-unified.</p>
     </div>
     <div class="mc-path-row mc-reveal">
-      <a class="mc-path" href="<?= APP_URL ?>/for-patients.php">
+      <a class="mc-path" href="<?= APP_URL ?>/patient">
         <span class="mc-path-label">Patients</span>
         <strong>Citizen EHR</strong>
-        <span>Medicines explained · Sidekick · ICE</span>
+        <span>Prescriptions · Sidekick · ICE</span>
       </a>
-      <a class="mc-path" href="<?= APP_URL ?>/for-doctors.php">
+      <a class="mc-path" href="<?= APP_URL ?>/doctor">
         <span class="mc-path-label">Doctors</span>
         <strong>Clinical desk</strong>
         <span>OTP EMR · Queue · Code Blue</span>
       </a>
-      <a class="mc-path" href="<?= APP_URL ?>/for-hospitals.php">
+      <a class="mc-path" href="<?= APP_URL ?>/hospital">
         <span class="mc-path-label">Hospitals</span>
-        <strong>OPD & ER</strong>
+        <strong>OPD &amp; ER</strong>
         <span>Reception · ACLS scribe</span>
       </a>
-      <a class="mc-path" href="<?= APP_URL ?>/for-labs.php">
+      <a class="mc-path" href="<?= APP_URL ?>/lab">
         <span class="mc-path-label">Labs</span>
         <strong>Diagnostics</strong>
         <span>LT tokens · EMR sync</span>
@@ -100,8 +100,8 @@ require __DIR__ . '/../app/views/layout/public_header.php';
           <li>AHA ACLS guideline অনুযায়ী run sheet</li>
         </ul>
         <div class="mc-stage-cta">
-          <a class="mc-btn mc-btn-danger" href="<?= APP_URL ?>/hospital/login.php?redirect=<?= urlencode('/hospital/code-blue.php') ?>">Hospital ER</a>
-          <a class="mc-btn mc-btn-secondary" href="<?= APP_URL ?>/doctor/select-hospital.php?redirect=<?= urlencode('/doctor/code-blue.php') ?>">Doctor desk</a>
+          <a class="mc-btn mc-btn-danger" href="<?= APP_URL ?>/hospital">Hospital ER</a>
+          <a class="mc-btn mc-btn-secondary" href="<?= APP_URL ?>/doctor">Doctor desk</a>
         </div>
       </div>
       <div class="mc-pro-visual" aria-hidden="true">
@@ -127,8 +127,8 @@ require __DIR__ . '/../app/views/layout/public_header.php';
           <li>শেষে সারাংশ, next steps ও ওষুধের উদ্দেশ্য</li>
         </ul>
         <div class="mc-stage-cta">
-          <a class="mc-btn mc-btn-primary" href="<?= APP_URL ?>/patient/login.php?redirect=<?= urlencode('/patient/sidekick.php') ?>">Open Sidekick</a>
-          <a class="mc-btn mc-btn-secondary" href="<?= APP_URL ?>/patient/login.php?redirect=<?= urlencode('/patient/medications.php') ?>">Medicine guide</a>
+          <a class="mc-btn mc-btn-primary" href="<?= APP_URL ?>/patient">Open Patient Portal</a>
+          <a class="mc-btn mc-btn-secondary" href="<?= APP_URL ?>/book-doctor.php?portal=patient">Book a doctor</a>
         </div>
       </div>
       <div class="mc-pro-visual" aria-hidden="true">
@@ -145,7 +145,7 @@ require __DIR__ . '/../app/views/layout/public_header.php';
   <div class="mc-wrap mc-band-copy mc-reveal">
     <h2>Consent before care</h2>
     <p>রেকর্ড খুলতে OTP · সেশন সর্বোচ্চ ৩০ মিনিট · তারপর স্বয়ংক্রিয় বন্ধ।</p>
-    <a class="mc-btn mc-btn-primary" href="<?= APP_URL ?>/patient/login.php">Patient login</a>
+    <a class="mc-btn mc-btn-primary" href="<?= APP_URL ?>/patient">Patient portal</a>
   </div>
 </section>
 

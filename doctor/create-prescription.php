@@ -369,7 +369,7 @@ require __DIR__ . '/../app/views/layout/portal_shell_start.php';
       <div style="display:flex;gap:.4rem;flex-wrap:wrap">
         <button type="button" class="mc-btn mc-btn-secondary mc-btn-sm" onclick="addMedicineRow()"><i class="bi bi-plus-lg"></i> Add medicine</button>
         <button type="button" class="mc-btn mc-btn-primary mc-btn-sm" id="btnRunRxAI" onclick="runPrescriptionSafetyAnalysis()">
-          <i class="bi bi-robot"></i> ⚡ AI Safety &amp; Interaction Check
+          <i class="bi bi-shield-check"></i> Safety &amp; Interaction Check
         </button>
       </div>
     </div>
@@ -424,17 +424,17 @@ require __DIR__ . '/../app/views/layout/portal_shell_start.php';
     </div>
     <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:.5rem">
       <button type="button" class="mc-btn mc-btn-soft mc-btn-sm" onclick="addMedicineRow()"><i class="bi bi-plus-circle"></i> Add another medicine</button>
-      <span style="font-size:.78rem;color:var(--muted)"><i class="bi bi-shield-check"></i> Groq AI validates allergy cross-reactivity and DDI interactions</span>
+      <span style="font-size:.78rem;color:var(--muted)"><i class="bi bi-shield-check"></i> Validates allergy cross-reactivity &amp; drug-drug interactions</span>
     </div>
 
-    <!-- AI Clinical Safety Assessment Card -->
-    <div id="rxSafetyAiBox" style="display:none;margin-top:1.25rem;border-radius:14px;border:1.5px solid #0f766e;background:linear-gradient(180deg,#f0fdfa 0%,#ffffff 100%);padding:1.15rem;box-shadow:0 8px 24px rgba(15,118,110,0.08)">
+    <!-- Clinical Safety Assessment Card -->
+    <div id="rxSafetyAiBox" style="display:none;margin-top:1.25rem;border-radius:14px;border:1.5px solid #0f766e;background:#f8fafc;padding:1.15rem">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.75rem;flex-wrap:wrap;gap:.5rem">
         <div style="display:flex;align-items:center;gap:.55rem">
           <span style="background:#0f766e;color:#fff;width:30px;height:30px;border-radius:9px;display:inline-flex;align-items:center;justify-content:center"><i class="bi bi-shield-check"></i></span>
           <div>
             <strong style="font-size:1.02rem;color:#0f172a;display:block">Clinical Pharmacology &amp; Safety Review</strong>
-            <span style="font-size:.78rem;color:var(--muted)">Powered by Groq Clinical Reasoning</span>
+            <span style="font-size:.78rem;color:var(--muted)">Cross-checked with patient allergies &amp; active medications</span>
           </div>
         </div>
         <span id="rxSafetyStatusBadge" class="lab-status ok">Checked</span>
@@ -772,7 +772,7 @@ async function runPrescriptionSafetyAnalysis() {
 
       if (a.rag_sources && a.rag_sources.length > 0) {
         html += `<div style="margin-top:0.75rem;padding-top:0.65rem;border-top:1px dashed var(--line);display:flex;flex-wrap:wrap;gap:0.35rem;align-items:center">
-          <span style="font-size:0.74rem;font-weight:800;color:var(--accent)"><i class="bi bi-database-check"></i> RAG Grounded Sources:</span>
+          <span style="font-size:0.74rem;font-weight:700;color:var(--accent)"><i class="bi bi-journal-medical"></i> Checked against:</span>
           ${a.rag_sources.map(s => `<span class="lab-status ${s.type === 'patient_ehr' ? 'info' : 'ok'}" style="font-size:0.72rem">${s.title || s.id}</span>`).join('')}
         </div>`;
       }

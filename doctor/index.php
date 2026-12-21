@@ -33,7 +33,7 @@ $plFeaturesLede = '/doctor লিংক শুধু clinical tools খোলে
 $plFeatures = [
     ['title' => 'Hospital context', 'body' => 'Approved affiliation বেছে চেম্বার শুরু করুন।'],
     ['title' => 'Patient search + OTP', 'body' => 'UID/phone/NID → patient consent → 30-min session.'],
-    ['title' => 'AI bedside brief', 'body' => 'Chunked RAG → organized history / meds / alerts.'],
+    ['title' => 'Clinical bedside brief', 'body' => 'অতীত অসুখ, চলমান ওষুধ ও অ্যালার্জির সারসংক্ষেপ।'],
     ['title' => 'Code Blue ACLS', 'body' => 'ER voice log, timers, run sheet.'],
     ['title' => 'Prescriptions', 'body' => 'Digital pad + lab tokens.'],
     ['title' => 'Practice reports', 'body' => 'Consult analytics at a glance.'],

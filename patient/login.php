@@ -84,7 +84,8 @@ $demoEmail = 'rahat@example.com';
 $demoPass = 'Demo123!';
 $demoNote = 'OTP: 1234 · Rahat Mahamud (PT-000001)';
 $registerUrl = APP_URL . '/patient/register.php';
-$backUrl = APP_URL . '/role-selection.php';
+$backUrl = APP_URL . '/patient';
+$backLabel = '← Patient portal';
 
 ob_start();
 ?>

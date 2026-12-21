@@ -8,7 +8,7 @@ initSession();
 
 // Allowed roles: PATIENT (owner), DOCTOR, HOSPITAL_ADMIN, SYSTEM_ADMIN, LABORATORY
 if (!isset($_SESSION['user_id']) || !isset($_SESSION['role'])) {
-    header('Location: ' . APP_URL . '/role-selection.php');
+    header('Location: ' . APP_URL . '/patient/login.php');
     exit;
 }
 

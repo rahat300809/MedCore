@@ -20,7 +20,7 @@ $plAccent = '#0b6e7a';
 $plAccent2 = '#0a3d62';
 $plLogin = APP_URL . '/patient/login.php';
 $plLoginLabel = 'Enter patient portal';
-$plSecondary = APP_URL . '/book-doctor.php';
+$plSecondary = APP_URL . '/book-doctor.php?portal=patient';
 $plSecondaryLabel = 'Book serial';
 $plDemo = 'Demo: <code>rahat@example.com</code> · <code>Demo123!</code> · OTP <code>1234</code>';
 $plHighlights = [
@@ -33,7 +33,7 @@ $plFeaturesLede = 'এই লিংকে শুধু patient tools — doctor/
 $plFeatures = [
     ['title' => 'Health overview', 'body' => 'এক নজরে Rx, ওষুধ, ল্যাব, সম্মতি অনুরোধ।'],
     ['title' => 'Sidekick advocate', 'body' => 'চেম্বার অডিও রেকর্ড করে টার্ম ও প্রশ্ন সাজেস্ট।'],
-    ['title' => 'Medicine “why”', 'body' => 'RAG-assisted বাংলা/ইংরেজি ব্যাখ্যা।'],
+    ['title' => 'Medicine “why”', 'body' => 'সহজ বাংলা ও ইংরেজিতে ওষুধের ব্যাখ্যা।'],
     ['title' => 'Lab tokens', 'body' => 'LT-XXXXX দেখুন, রিপোর্ট সিঙ্ক ট্র্যাক করুন।'],
     ['title' => 'Appointments', 'body' => 'সিরিয়াল ও সময় এক জায়গায়।'],
     ['title' => 'Timeline & ICE', 'body' => 'ইতিহাস + জরুরি কার্ড।'],

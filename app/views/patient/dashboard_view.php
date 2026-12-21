@@ -41,7 +41,7 @@ $overviewLede = 'শুধু আপনার লিংক /patient — অন�
 $overviewCards = [
   ['href' => APP_URL.'/patient/sidekick.php', 'icon' => 'bi-shield-heart-fill', 'title' => 'Sidekick AI', 'desc' => 'চেম্বার রেকর্ড → সহজ বাংলা ব্যাখ্যা', 'tone' => 'teal'],
   ['href' => APP_URL.'/patient/prescriptions.php', 'icon' => 'bi-file-earmark-medical-fill', 'title' => 'Prescriptions', 'desc' => 'ডাক্তারের দেওয়া Rx তালিকা', 'tone' => 'blue'],
-  ['href' => APP_URL.'/patient/medications.php', 'icon' => 'bi-capsule', 'title' => 'Medicines', 'desc' => 'কোন ওষুধ কেন — RAG “why”', 'tone' => 'teal'],
+  ['href' => APP_URL.'/patient/medications.php', 'icon' => 'bi-capsule', 'title' => 'Medicines', 'desc' => 'কোন ওষুধ কেন — সহজ ব্যাখ্যা', 'tone' => 'teal'],
   ['href' => APP_URL.'/patient/lab-reports.php', 'icon' => 'bi-eyedropper', 'title' => 'Lab reports', 'desc' => 'LT টোকেন ও রেজাল্ট', 'tone' => 'blue'],
   ['href' => APP_URL.'/patient/appointments.php', 'icon' => 'bi-calendar2-check-fill', 'title' => 'Appointments', 'desc' => 'সিরিয়াল ও সময়', 'tone' => 'amber'],
   ['href' => APP_URL.'/patient/consent-requests.php', 'icon' => 'bi-shield-check', 'title' => 'Consent', 'desc' => '৩০ মি. OTP অ্যাক্সেস', 'tone' => 'danger'],
@@ -51,15 +51,14 @@ $overviewCards = [
 require dirname(__DIR__) . '/partials/portal_overview.php';
 ?>
 
-<div class="mc-panel" style="background:linear-gradient(135deg,#ffffff 0%,#f0fdfa 100%);border:1.5px solid #99f6e4">
+<div class="mc-panel" style="border-left:3px solid var(--accent)">
   <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:1rem">
     <div style="flex:1;min-width:260px">
-      <div style="font-size:.75rem;font-weight:800;color:var(--accent);text-transform:uppercase;letter-spacing:.05em">RAG-assisted · chunked clinical context</div>
-      <h2 style="margin:.2rem 0 .35rem;font-size:1.1rem">Ask about your record in plain Bangla</h2>
-      <p style="margin:0;font-size:.9rem;color:#475569;line-height:1.5">AI pulls sectioned EHR chunks (allergies, meds, labs) — organized answers, not a wall of text.</p>
+      <h2 style="margin:0 0 .35rem;font-size:1.08rem">সহজ বাংলায় আপনার স্বাস্থ্য রেকর্ড বুঝুন</h2>
+      <p style="margin:0;font-size:.9rem;color:#475569;line-height:1.5">অ্যালার্জি, চলমান ওষুধ ও সবশেষ ল্যাব রিপোর্টের সারসংক্ষেপ এক ক্লিকেই জেনে নিন।</p>
     </div>
     <button type="button" class="mc-btn mc-btn-primary mc-btn-sm" onclick="if(window.MedCoreChatbot){window.MedCoreChatbot.openWithPrompt('আমার বর্তমান স্বাস্থ্য প্রোফাইল, অ্যালার্জি, চলমান ওষুধ ও সবশেষ রিপোর্টের সারসংক্ষেপ সহজ বাংলায় আলাদা সেকশনে বলুন।');}">
-      <i class="bi bi-robot"></i> Ask RAG AI
+      <i class="bi bi-chat-dots-fill"></i> Ask Care Assistant
     </button>
   </div>
 </div>

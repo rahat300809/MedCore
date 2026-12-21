@@ -16,7 +16,7 @@ $stmtDoc->execute([$userId]);
 $doctor = $stmtDoc->fetch();
 
 if (!$doctor || $doctor['verification_status'] !== 'VERIFIED') {
-    header('Location: ' . APP_URL . '/role-selection.php');
+    header('Location: ' . APP_URL . '/doctor/select-hospital.php');
     exit;
 }
 $doctorId = (int)$doctor['id'];

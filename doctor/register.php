@@ -181,7 +181,7 @@ $csrf = generateCsrfToken();
           </ol>
         </div>
 
-        <a href="<?= APP_URL ?>/role-selection.php" class="btn btn-primary w-100 btn-lg">
+        <a href="<?= APP_URL ?>/doctor/select-hospital.php" class="btn btn-primary w-100 btn-lg">
           Go to Portal Selection
         </a>
       </div>
