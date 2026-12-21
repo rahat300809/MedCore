@@ -47,6 +47,9 @@ require __DIR__ . '/../app/views/layout/public_header.php';
     .rx-scan-grid { grid-template-columns: 420px 1fr; align-items: start; }
   }
   .rx-dropzone {
+    display: block;
+    width: 100%;
+    box-sizing: border-box;
     border: 2px dashed #cbd5e1;
     border-radius: 16px;
     background: #f8fafc;
@@ -323,6 +326,26 @@ function handleRxImage(e) {
   reader.readAsDataURL(file);
 }
 
+function compressImageDataUrl(src, maxWidth = 1400) {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => {
+      let w = img.width, h = img.height;
+      if (w > maxWidth) {
+        h = Math.round((h * maxWidth) / w);
+        w = maxWidth;
+      }
+      const canvas = document.createElement('canvas');
+      canvas.width = w;
+      canvas.height = h;
+      canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+      resolve(canvas.toDataURL('image/jpeg', 0.86));
+    };
+    img.onerror = () => resolve(src);
+    img.src = src;
+  });
+}
+
 async function runOcrOnSource(imgSrc) {
   const preview = document.getElementById('rx-preview');
   const progWrap = document.getElementById('ocr-progress-wrap');
@@ -332,19 +355,42 @@ async function runOcrOnSource(imgSrc) {
   preview.src = imgSrc;
   preview.style.display = 'block';
   progWrap.style.display = 'block';
-  progBar.style.width = '8%';
-  statusEl.textContent = 'Reading prescription text from image...';
+  progBar.style.width = '25%';
+  statusEl.textContent = 'Reading handwritten & printed prescription...';
 
   try {
-    if (!window.Tesseract) {
-      throw new Error('OCR engine is still loading, please try again in a second.');
+    const compressed = await compressImageDataUrl(imgSrc);
+    progBar.style.width = '55%';
+
+    // 1. Try Vision AI first (handles doctor handwriting accurately)
+    const vRes = await fetch('<?= APP_URL ?>/api/scan-prescription.php', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ image_base64: compressed })
+    });
+    const vData = await vRes.json();
+
+    if (vData && vData.success && vData.prescription && Array.isArray(vData.prescription.medicines) && vData.prescription.medicines.length > 0) {
+      progBar.style.width = '100%';
+      if (vData.extracted_text || vData.prescription.extracted_text) {
+        document.getElementById('rx-raw-text').value = vData.extracted_text || vData.prescription.extracted_text;
+      }
+      renderSoftRx(vData.prescription);
+      statusEl.textContent = 'Handwriting & medicines scanned. Soft PDF is ready.';
+      return;
     }
-    const result = await Tesseract.recognize(imgSrc, 'eng', {
+
+    // 2. Fallback to browser Tesseract OCR if Vision was unavailable
+    if (!window.Tesseract) {
+      throw new Error((vData && vData.message) || 'Could not read image.');
+    }
+    statusEl.textContent = 'Running fallback OCR scan...';
+    const result = await Tesseract.recognize(compressed, 'eng', {
       logger: m => {
         if (m.status === 'recognizing text' && typeof m.progress === 'number') {
-          const pct = Math.max(10, Math.round(m.progress * 100));
+          const pct = Math.max(60, Math.round(60 + m.progress * 35));
           progBar.style.width = pct + '%';
-          statusEl.textContent = `Scanning handwriting & text (${pct}%)...`;
+          statusEl.textContent = `Scanning text (${pct}%)...`;
         }
       }
     });

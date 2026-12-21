@@ -241,9 +241,47 @@ async function ocrExternalRx(e) {
   const file = e.target.files && e.target.files[0];
   if (!file) return;
   const statusEl = document.getElementById('audit-ocr-status');
-  statusEl.textContent = 'Scanning prescription image...';
+  statusEl.textContent = 'Reading handwritten prescription...';
+
   try {
-    const res = await Tesseract.recognize(file, 'eng');
+    const dataUrl = await new Promise((resolve, reject) => {
+      const r = new FileReader();
+      r.onload = () => resolve(r.result);
+      r.onerror = reject;
+      r.readAsDataURL(file);
+    });
+
+    // Resize image for fast Vision upload
+    const compressed = await new Promise((resolve) => {
+      const img = new Image();
+      img.onload = () => {
+        let w = img.width, h = img.height;
+        if (w > 1400) { h = Math.round((h * 1400) / w); w = 1400; }
+        const c = document.createElement('canvas');
+        c.width = w; c.height = h;
+        c.getContext('2d').drawImage(img, 0, 0, w, h);
+        resolve(c.toDataURL('image/jpeg', 0.86));
+      };
+      img.onerror = () => resolve(dataUrl);
+      img.src = dataUrl;
+    });
+
+    const vRes = await fetch('<?= APP_URL ?>/api/scan-prescription.php', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ image_base64: compressed })
+    });
+    const vData = await vRes.json();
+    if (vData && vData.success && vData.prescription && Array.isArray(vData.prescription.medicines) && vData.prescription.medicines.length > 0) {
+      const rx = vData.prescription;
+      document.getElementById('ext-diagnosis').value = rx.diagnosis || '';
+      document.getElementById('ext-meds').value = rx.medicines.map(m => `${m.name} ${m.strength || ''}`.trim()).join('\n');
+      statusEl.textContent = 'Prescription scanned! Click "Compare with Reports" below.';
+      return;
+    }
+
+    // Fallback to Tesseract OCR
+    const res = await Tesseract.recognize(compressed, 'eng');
     const txt = (res && res.data && res.data.text) ? res.data.text.trim() : '';
     if (!txt) {
       statusEl.textContent = 'Could not read text clearly. Please enter medicines below.';
