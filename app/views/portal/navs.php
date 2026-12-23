@@ -77,6 +77,7 @@ function mc_hospital_nav(string $active = '', int $pendingAffils = 0): array {
         ['key' => 'doctors', 'href' => APP_URL . '/hospital/doctors.php', 'label' => 'Doctors', 'bn' => 'ডাক্তার', 'icon' => 'bi-person-badge', 'group' => 'People and partners', 'tab' => 'Doctors'],
         ['key' => 'affiliations', 'href' => APP_URL . '/hospital/affiliations.php', 'label' => 'Doctor requests', 'bn' => 'অনুরোধ', 'icon' => 'bi-person-plus', 'group' => 'People and partners', 'badge' => $pendingAffils > 0 ? $pendingAffils : null],
         ['key' => 'labs', 'href' => APP_URL . '/hospital/laboratories.php', 'label' => 'Laboratories', 'bn' => 'ল্যাব', 'icon' => 'bi-droplet', 'group' => 'People and partners'],
+        ['key' => 'lab_pricing', 'href' => APP_URL . '/hospital/lab-pricing.php', 'label' => 'Lab test pricing', 'bn' => 'টেস্ট ফি', 'icon' => 'bi-tags', 'group' => 'Setup'],
         ['key' => 'departments', 'href' => APP_URL . '/hospital/departments.php', 'label' => 'Departments', 'bn' => 'বিভাগ', 'icon' => 'bi-diagram-3', 'group' => 'Setup'],
         ['key' => 'settings', 'href' => APP_URL . '/hospital/settings.php', 'label' => 'Settings', 'bn' => 'সেটিংস', 'icon' => 'bi-gear', 'group' => 'Setup'],
     ];

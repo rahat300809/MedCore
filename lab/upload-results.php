@@ -184,11 +184,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['upload_result'])) {
         $remaining = (int)$pendingTests->fetchColumn();
 
         $newOrderStatus = ($remaining === 0) ? 'COMPLETED' : 'PARTIAL';
-        $stmtOrderStatus = $db->prepare("UPDATE prescription_lab_orders SET status=?, laboratory_id=? WHERE id=?");
+        $newQueueStatus = ($remaining === 0) ? 'COMPLETED' : 'PROCESSING';
+        $stmtOrderStatus = $db->prepare("UPDATE prescription_lab_orders SET status=?, queue_status=?, laboratory_id=?, fulfilling_hospital_id=COALESCE(fulfilling_hospital_id, ?) WHERE id=?");
         if (!$stmtOrderStatus) {
             throw new RuntimeException('Could not update order status.');
         }
-        $stmtOrderStatus->execute([$newOrderStatus, $labId, $orderId]);
+        $stmtOrderStatus->execute([$newOrderStatus, $newQueueStatus, $labId, $hospitalId, $orderId]);
 
         $db->commit();
 

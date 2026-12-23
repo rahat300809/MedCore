@@ -3,10 +3,12 @@ require_once __DIR__ . '/../app/config/app.php';
 require_once __DIR__ . '/../app/config/database.php';
 require_once __DIR__ . '/../app/middleware/AuthMiddleware.php';
 require_once __DIR__ . '/../app/services/AuditService.php';
+require_once __DIR__ . '/../app/services/LabCatalogService.php';
 
 requireAuth('PATIENT');
 
 $db        = getDB();
+LabCatalogService::ensureSchema($db);
 $patientId = (int)$_SESSION['patient_id'];
 
 // Handle lab report upload by patient
@@ -95,11 +97,13 @@ $legacyReports = $stmtLab->fetchAll();
 $stmtLabOrders = $db->prepare("
     SELECT plo.*,
            h.name AS hospital_name, h.city AS hospital_city,
+           fh.name AS fulfilling_hospital_name,
            d.full_name AS doctor_name, d.specialization AS doctor_spec,
            l.name AS assigned_lab_name, l.lab_uid AS assigned_lab_uid,
            rx.prescription_uid
     FROM prescription_lab_orders plo
     JOIN hospitals h ON plo.hospital_id = h.id
+    LEFT JOIN hospitals fh ON plo.fulfilling_hospital_id = fh.id
     JOIN doctors d ON plo.doctor_id = d.id
     LEFT JOIN laboratories l ON plo.laboratory_id = l.id
     LEFT JOIN prescriptions rx ON plo.prescription_id = rx.id
@@ -111,6 +115,7 @@ $prescriptionLabOrders = $stmtLabOrders->fetchAll();
 
 $labOrdersWithDetails = [];
 $completedOrdersCount = 0;
+$allOrderTestNames = [];
 foreach ($prescriptionLabOrders as $ord) {
     $stmtTests = $db->prepare("
         SELECT lot.*,
@@ -129,6 +134,7 @@ foreach ($prescriptionLabOrders as $ord) {
     $tests = $stmtTests->fetchAll();
 
     foreach ($tests as &$t) {
+        $allOrderTestNames[] = $t['test_name'];
         $t['files'] = [];
         if (!empty($t['result_id'])) {
             $stmtFiles = $db->prepare("SELECT * FROM lab_result_files WHERE lab_test_result_id = ? ORDER BY id ASC");
@@ -142,6 +148,7 @@ foreach ($prescriptionLabOrders as $ord) {
     if ($ord['status'] === 'COMPLETED') $completedOrdersCount++;
     $labOrdersWithDetails[] = $ord;
 }
+$availMap = LabCatalogService::getAvailabilityForTests($db, $allOrderTestNames);
 
 $ordersCount  = count($labOrdersWithDetails);
 $totalCount   = count($diagnostics) + count($legacyReports) + $ordersCount;
@@ -204,17 +211,49 @@ require __DIR__ . '/../app/views/layout/portal_shell_start.php';
         <div class="mc-list-item" style="align-items:flex-start;flex-wrap:wrap;gap:.75rem">
           <div style="flex:1;min-width:220px">
             <strong><code class="mc-mono"><?= htmlspecialchars($ord['lab_token']) ?></code></strong>
+            <?php if (!empty($ord['fulfilling_hospital_name'])): ?>
+              <span class="mc-badge mc-badge-info" style="margin-left:.35rem">
+                <?= htmlspecialchars($ord['fulfilling_hospital_name']) ?> · Q-<?= str_pad((string)($ord['queue_number'] ?? 0), 2, '0', STR_PAD_LEFT) ?> (<?= htmlspecialchars($ord['queue_status'] ?? 'QUEUED') ?>)
+              </span>
+            <?php endif; ?>
+            <?php if ((float)($ord['total_amount'] ?? 0) > 0): ?>
+              <span class="mc-badge <?= ($ord['payment_status'] ?? '') === 'PAID' ? 'mc-badge-ok' : 'mc-badge-warn' ?>" style="margin-left:.35rem">
+                Bill: ৳<?= number_format((float)$ord['total_amount'], 0) ?> · <?= htmlspecialchars($ord['payment_status'] ?? 'UNPAID') ?>
+              </span>
+            <?php endif; ?>
             <div style="font-size:.86rem;color:var(--muted);margin-top:.25rem">
               <?= htmlspecialchars($doctorLabel($ord['doctor_name'] ?? null)) ?>
-              · <?= htmlspecialchars($ord['hospital_name']) ?>
+              · Prescribed at <?= htmlspecialchars($ord['hospital_name']) ?>
               · <?= date('d M Y', strtotime($ord['created_at'])) ?>
             </div>
             <?php if (!empty($ord['tests'])): ?>
-              <div style="margin-top:.55rem;display:grid;gap:.35rem">
-                <?php foreach ($ord['tests'] as $t): ?>
-                  <div style="font-size:.86rem;padding:.45rem .65rem;border:1px solid var(--line);border-radius:8px;background:#fafbfc">
-                    <strong><?= htmlspecialchars($t['test_name']) ?></strong>
-                    <span class="lab-status" style="margin-left:.35rem"><?= htmlspecialchars($t['status'] ?? ($t['result_status'] ?? 'PENDING')) ?></span>
+              <div style="margin-top:.55rem;display:grid;gap:.45rem">
+                <?php foreach ($ord['tests'] as $t):
+                  $tKey = mb_strtolower(trim($t['test_name']));
+                  $avails = $availMap[$tKey] ?? [];
+                ?>
+                  <div style="font-size:.86rem;padding:.55rem .75rem;border:1px solid var(--line);border-radius:10px;background:#fafbfc">
+                    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:.35rem">
+                      <strong><?= htmlspecialchars($t['test_name']) ?></strong>
+                      <div>
+                        <?php if ((float)($t['unit_price'] ?? 0) > 0): ?>
+                          <span style="font-weight:700;color:#0f766e;margin-right:.35rem">৳<?= number_format((float)$t['unit_price'], 0) ?></span>
+                        <?php endif; ?>
+                        <span class="lab-status"><?= htmlspecialchars($t['status'] ?? ($t['result_status'] ?? 'PENDING')) ?></span>
+                      </div>
+                    </div>
+                    <?php if (!empty($avails) && empty($t['result_id'])): ?>
+                      <div style="margin-top:.4rem;padding-top:.35rem;border-top:1px dashed #e2e8f0">
+                        <span style="font-size:0.74rem;font-weight:700;color:#475569;text-transform:uppercase">Available in (choose any hospital with token):</span>
+                        <div style="display:flex;flex-wrap:wrap;gap:.35rem;margin-top:.25rem">
+                          <?php foreach ($avails as $idx => $av): ?>
+                            <span style="font-size:0.76rem;padding:2px 8px;border-radius:999px;background:<?= $idx === 0 ? '#ecfdf5' : '#fff' ?>;border:1px solid <?= $idx === 0 ? '#6ee7b7' : '#cbd5e1' ?>;color:#0f172a">
+                              <?= htmlspecialchars($av['hospital_name']) ?>: <strong style="color:#0f766e">৳<?= number_format((float)$av['price_bdt'], 0) ?></strong> · <?= htmlspecialchars($av['turnaround_label']) ?>
+                            </span>
+                          <?php endforeach; ?>
+                        </div>
+                      </div>
+                    <?php endif; ?>
                     <?php if (!empty($t['result_summary'])): ?>
                       <div style="color:var(--muted);margin-top:.2rem"><?= htmlspecialchars($t['result_summary']) ?></div>
                     <?php endif; ?>

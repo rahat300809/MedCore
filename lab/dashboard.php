@@ -3,11 +3,13 @@ require_once __DIR__ . '/../app/config/app.php';
 require_once __DIR__ . '/../app/config/database.php';
 require_once __DIR__ . '/../app/middleware/AuthMiddleware.php';
 require_once __DIR__ . '/../app/services/AuditService.php';
+require_once __DIR__ . '/../app/services/LabCatalogService.php';
 require_once __DIR__ . '/../app/views/portal/navs.php';
 
 requireLabContext();
 
 $db         = getDB();
+LabCatalogService::ensureSchema($db);
 $labId      = (int)$_SESSION['lab_id'];
 $hospitalId = (int)$_SESSION['hospital_id'];
 
@@ -31,6 +33,21 @@ $stmtStats = $db->prepare("
 ");
 $stmtStats->execute([':h1'=>$hospitalId,':h2'=>$hospitalId,':l1'=>$labId,':h3'=>$hospitalId,':l2'=>$labId]);
 $stats = $stmtStats->fetch() ?: [];
+
+$stmtQueue = $db->prepare("
+    SELECT plo.*, p.full_name AS patient_name, p.patient_uid,
+           COUNT(lot.id) AS test_count
+    FROM prescription_lab_orders plo
+    JOIN patients p ON plo.patient_id = p.id
+    LEFT JOIN lab_order_tests lot ON lot.lab_order_id = plo.id
+    WHERE plo.fulfilling_hospital_id = ? AND plo.queue_status IN ('QUEUED','SAMPLE_COLLECTED','PROCESSING')
+    GROUP BY plo.id
+    ORDER BY CASE plo.queue_status WHEN 'PROCESSING' THEN 1 WHEN 'SAMPLE_COLLECTED' THEN 2 ELSE 3 END,
+             plo.queue_number ASC, plo.updated_at ASC
+    LIMIT 12
+");
+$stmtQueue->execute([$hospitalId]);
+$labQueue = $stmtQueue->fetchAll();
 
 $stmtOrders = $db->prepare("
     SELECT plo.*, p.full_name AS patient_name, p.patient_uid,
@@ -76,13 +93,40 @@ require __DIR__ . '/../app/views/layout/portal_shell_start.php';
 ?>
 
 <div class="lab-token-bar">
-  <label for="dash-token">Enter the lab token from the prescription</label>
+  <label for="dash-token">Enter ANY patient's lab token (even from another hospital)</label>
   <form method="GET" action="<?= APP_URL ?>/lab/search-token.php" class="lab-token-form">
     <input id="dash-token" type="text" name="token" required maxlength="12" placeholder="LT-XXXXX">
-    <button class="mc-btn mc-btn-primary" type="submit">Look up</button>
+    <button class="mc-btn mc-btn-primary" type="submit">Look up &amp; Check-In</button>
     <a class="mc-btn mc-btn-secondary" href="<?= APP_URL ?>/lab/reports.php">All orders</a>
   </form>
 </div>
+
+<?php if (!empty($labQueue)): ?>
+<div class="mc-panel" style="border-color:#99f6e4;background:#f0fdfa">
+  <div class="mc-panel-h">
+    <h2>Active lab queue (<?= htmlspecialchars($_SESSION['hospital_name'] ?? 'Hospital') ?>)</h2>
+    <span class="lab-status info"><?= count($labQueue) ?> in queue</span>
+  </div>
+  <div style="overflow-x:auto">
+    <table class="lab-table">
+      <thead><tr><th>Queue #</th><th>Token</th><th>Patient</th><th>Tests</th><th>Bill / Paid</th><th>Stage</th><th></th></tr></thead>
+      <tbody>
+        <?php foreach ($labQueue as $q): ?>
+          <tr>
+            <td><strong>Q-<?= str_pad((string)($q['queue_number'] ?? 1), 2, '0', STR_PAD_LEFT) ?></strong></td>
+            <td class="mc-mono" style="color:var(--accent)"><?= htmlspecialchars($q['lab_token']) ?></td>
+            <td><strong><?= htmlspecialchars($q['patient_name']) ?></strong> <span class="mc-mono" style="font-size:.75rem;color:var(--muted)"><?= htmlspecialchars($q['patient_uid']) ?></span></td>
+            <td><?= (int)$q['test_count'] ?></td>
+            <td>৳<?= number_format((float)($q['total_amount'] ?? 0), 0) ?> / <strong>৳<?= number_format((float)($q['paid_amount'] ?? 0), 0) ?></strong> (<?= htmlspecialchars($q['payment_status'] ?? 'UNPAID') ?>)</td>
+            <td><span class="lab-status info"><?= htmlspecialchars(str_replace('_', ' ', $q['queue_status'])) ?></span></td>
+            <td><a class="mc-btn mc-btn-primary mc-btn-sm" href="<?= APP_URL ?>/lab/search-token.php?token=<?= urlencode($q['lab_token']) ?>">Process</a></td>
+          </tr>
+        <?php endforeach; ?>
+      </tbody>
+    </table>
+  </div>
+</div>
+<?php endif; ?>
 
 <div class="mc-stats">
   <div class="mc-stat"><div class="l">Pending</div><div class="v"><?= (int)($stats['pending_orders'] ?? 0) ?></div></div>

@@ -3,11 +3,13 @@ require_once __DIR__ . '/../app/config/app.php';
 require_once __DIR__ . '/../app/config/database.php';
 require_once __DIR__ . '/../app/middleware/AuthMiddleware.php';
 require_once __DIR__ . '/../app/services/AuditService.php';
+require_once __DIR__ . '/../app/services/LabCatalogService.php';
 require_once __DIR__ . '/includes/session_bar.php';
 
 requireDoctorHospitalContext();
 
 $db         = getDB();
+$masterLabCatalog = LabCatalogService::getMasterCatalog($db);
 $doctorId   = (int)$_SESSION['doctor_id'];
 $hospitalId = (int)$_SESSION['hospital_id'];
 $patientId  = (int)($_GET['patient_id'] ?? $_GET['patient'] ?? 0);
@@ -505,6 +507,28 @@ require __DIR__ . '/../app/views/layout/portal_shell_start.php';
       <button type="button" class="mc-btn mc-btn-secondary mc-btn-sm" onclick="addPresetTest('12-Lead ECG', 'Cardiac', 'ROUTINE', '')">ECG</button>
     </div>
 
+    <div style="display:flex;gap:.6rem;flex-wrap:wrap;align-items:center;margin-bottom:.75rem">
+      <select id="mc-lab-catalog-select" onchange="pickCatalogTest(this)" style="flex:1;min-width:260px;padding:.55rem .8rem;border:1px solid #93c5fd;border-radius:10px;background:#fff;font-size:.88rem">
+        <option value="">-- Select from all hospital lab tests (<?= count($masterLabCatalog) ?> tests) --</option>
+        <?php foreach ($masterLabCatalog as $cat):
+          $minP = $cat['min_price'] !== null ? number_format((float)$cat['min_price'], 0) : '?';
+          $maxP = $cat['max_price'] !== null ? number_format((float)$cat['max_price'], 0) : '?';
+          $range = ($minP === $maxP) ? "৳{$minP}" : "৳{$minP}–৳{$maxP}";
+        ?>
+          <option value="<?= htmlspecialchars($cat['test_name']) ?>"
+                  data-category="<?= htmlspecialchars($cat['category']) ?>"
+                  data-instructions="<?= htmlspecialchars($cat['default_instructions'] ?? '') ?>">
+            <?= htmlspecialchars($cat['test_name']) ?> — <?= htmlspecialchars($cat['category']) ?> (<?= $range ?> · <?= (int)$cat['hospital_count'] ?> hospitals)
+          </option>
+        <?php endforeach; ?>
+      </select>
+    </div>
+    <datalist id="mc-lab-catalog-list">
+      <?php foreach ($masterLabCatalog as $cat): ?>
+        <option value="<?= htmlspecialchars($cat['test_name']) ?>">
+      <?php endforeach; ?>
+    </datalist>
+
     <div id="lab-tests-container"></div>
     <div id="lab-tests-placeholder" style="text-align:center;padding:1.25rem;color:var(--muted);font-size:.88rem;border:1px dashed var(--line);border-radius:10px;background:#fff">
       Click <strong>Add test</strong> or select a quick preset above to generate an automatic <strong>Lab Token</strong> on the prescription.
@@ -603,7 +627,7 @@ function addLabTestRow() {
     <div class="lab-row-grid">
       <label class="mc-field" style="margin:0">
         <span>Test name *</span>
-        <input type="text" name="lab_test_name[]" placeholder="e.g. CBC, HbA1c, Chest X-Ray" required>
+        <input type="text" name="lab_test_name[]" list="mc-lab-catalog-list" placeholder="e.g. CBC, HbA1c, Chest X-Ray" required>
       </label>
       <label class="mc-field" style="margin:0">
         <span>Category</span>
@@ -660,10 +684,24 @@ function addPresetTest(name, category, urgency, instructions) {
     const urgSelect = lastRow.querySelector('select[name="lab_test_urgency[]"]');
     const instInput = lastRow.querySelector('input[name="lab_test_instructions[]"]');
     if (nameInput) nameInput.value = name;
-    if (catSelect) catSelect.value = category;
+    if (catSelect) {
+      for (let i = 0; i < catSelect.options.length; i++) {
+        if (catSelect.options[i].value.toLowerCase() === (category || '').toLowerCase() || catSelect.options[i].text.toLowerCase() === (category || '').toLowerCase()) {
+          catSelect.selectedIndex = i;
+          break;
+        }
+      }
+    }
     if (urgSelect) urgSelect.value = urgency || 'ROUTINE';
     if (instInput) instInput.value = instructions || '';
   }
+}
+
+function pickCatalogTest(sel) {
+  const opt = sel.options[sel.selectedIndex];
+  if (!opt || !opt.value) return;
+  addPresetTest(opt.value, opt.getAttribute('data-category') || '', 'ROUTINE', opt.getAttribute('data-instructions') || '');
+  sel.selectedIndex = 0;
 }
 
 let lastAiPrecautions = '';
