@@ -10,13 +10,20 @@
  * 'mc_json' => true when the prompt asks for JSON, so that Gemini must return valid JSON.
  */
 
+require_once __DIR__ . '/../config/env.php';
+
 const MC_GEMINI_URL = 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions';
 
 /** @return string[] GEMINI_API_KEYS (comma separated), or GEMINI_API_KEY and GEMINI_API_KEY_2 */
 function mc_gemini_keys(): array {
-    $keys = explode(',', (string)getenv('GEMINI_API_KEYS'));
-    $keys[] = (string)getenv('GEMINI_API_KEY');
-    $keys[] = (string)getenv('GEMINI_API_KEY_2');
+    $readEnv = static function (string $name): string {
+        $v = getenv($name);
+        if ($v !== false && $v !== '') return (string)$v;
+        return (string)($_ENV[$name] ?? $_SERVER[$name] ?? '');
+    };
+    $keys = explode(',', $readEnv('GEMINI_API_KEYS'));
+    $keys[] = $readEnv('GEMINI_API_KEY');
+    $keys[] = $readEnv('GEMINI_API_KEY_2');
     return array_values(array_unique(array_filter(array_map('trim', $keys))));
 }
 
@@ -30,6 +37,7 @@ function mc_ai_request(string $url, string $key, array $payload, int $timeout): 
         CURLOPT_HTTPHEADER     => ['Authorization: Bearer ' . $key, 'Content-Type: application/json'],
         CURLOPT_CONNECTTIMEOUT => 5,
         CURLOPT_TIMEOUT        => $timeout,
+        CURLOPT_SSL_VERIFYPEER => DIRECTORY_SEPARATOR !== '\\',
     ]);
     $body   = curl_exec($ch);
     $status = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
