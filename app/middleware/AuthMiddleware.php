@@ -126,6 +126,54 @@ function mc_restore_session_from_cookie(): void {
 }
 
 /**
+ * On Vercel every instance has its own disk, so a PHP session saved by one is missing on the next.
+ * There, the session travels in an encrypted cookie instead.
+ */
+const MC_SESSION_COOKIE = 'medcore_state';
+
+function mc_load_session_cookie(): void {
+    $_SESSION = []; // a file left on this instance may belong to a signed-out session
+    $raw = $_COOKIE[MC_SESSION_COOKIE] ?? '';
+    if (!is_string($raw) || $raw === '') return;
+    $bin = mc_b64url_decode($raw);
+    if (strlen($bin) < 29) return;
+    $json = openssl_decrypt(substr($bin, 28), 'aes-256-gcm', hash('sha256', 'state|' . mc_auth_secret(), true), OPENSSL_RAW_DATA, substr($bin, 0, 12), substr($bin, 12, 16));
+    if ($json === false) return;
+    $data = json_decode((string)@gzinflate($json), true);
+    if (!is_array($data) || ($data['exp'] ?? 0) < time() || !is_array($data['s'] ?? null)) return;
+    $_SESSION = $data['s'];
+}
+
+function mc_save_session_cookie(): void {
+    $value = '';
+    if (!empty($_SESSION)) {
+        $keep = $_SESSION;
+        do {
+            $iv = random_bytes(12);
+            $tag = '';
+            $plain = gzdeflate((string)json_encode(['exp' => time() + SESSION_LIFETIME, 's' => $keep], JSON_UNESCAPED_UNICODE));
+            $enc = openssl_encrypt($plain, 'aes-256-gcm', hash('sha256', 'state|' . mc_auth_secret(), true), OPENSSL_RAW_DATA, $iv, $tag);
+            $value = mc_b64url_encode($iv . $tag . $enc);
+            if (strlen($value) <= 3600) break;
+            // Browsers drop cookies over 4 KB: leave out the largest entry and try again
+            $sizes = array_map(static fn($v) => strlen((string)json_encode($v)), $keep);
+            arsort($sizes);
+            $drop = array_key_first($sizes);
+            error_log('MedCore: session value "' . $drop . '" is too large for the session cookie.');
+            unset($keep[$drop]);
+        } while ($keep);
+    }
+    if ($value === '' && empty($_COOKIE[MC_SESSION_COOKIE])) return;
+    setcookie(MC_SESSION_COOKIE, $value, [
+        'expires'  => $value === '' ? time() - 3600 : time() + SESSION_LIFETIME,
+        'path'     => '/',
+        'secure'   => mc_is_https(),
+        'httponly' => true,
+        'samesite' => 'Lax',
+    ]);
+}
+
+/**
  * Initialize session securely
  */
 function initSession(): void {
@@ -143,6 +191,11 @@ function initSession(): void {
             'samesite' => 'Lax',
         ]);
         @session_start();
+        if (getenv('VERCEL')) {
+            ob_start();
+            mc_load_session_cookie();
+            header_register_callback('mc_save_session_cookie');
+        }
     }
     mc_restore_session_from_cookie();
 }
@@ -229,6 +282,8 @@ function requireDoctorHospitalContext(): void {
     requireAuth('DOCTOR');
 
     if (!isset($_SESSION['doctor_id']) || !isset($_SESSION['hospital_id'])) {
+        mc_clear_auth_cookie();
+        $_SESSION = [];
         session_destroy();
         header('Location: ' . APP_URL . '/doctor/select-hospital.php');
         exit;
@@ -250,6 +305,8 @@ function requireDoctorHospitalContext(): void {
 
     if (!$stmt->fetch()) {
         // Affiliation no longer valid — force re-authentication
+        mc_clear_auth_cookie();
+        $_SESSION = [];
         session_destroy();
         header('Location: ' . APP_URL . '/doctor/select-hospital.php?error=affiliation_revoked');
         exit;
@@ -264,6 +321,8 @@ function requireLabContext(): void {
     requireAuth('LABORATORY');
 
     if (!isset($_SESSION['lab_id']) || !isset($_SESSION['hospital_id'])) {
+        mc_clear_auth_cookie();
+        $_SESSION = [];
         session_destroy();
         header('Location: ' . APP_URL . '/lab/login.php');
         exit;
@@ -284,6 +343,8 @@ function requireLabContext(): void {
     $stmt->execute([$_SESSION['lab_id'], $_SESSION['hospital_id']]);
 
     if (!$stmt->fetch()) {
+        mc_clear_auth_cookie();
+        $_SESSION = [];
         session_destroy();
         header('Location: ' . APP_URL . '/lab/login.php?error=affiliation_revoked');
         exit;
