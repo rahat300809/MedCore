@@ -3,11 +3,13 @@ require_once __DIR__ . '/../app/config/app.php';
 require_once __DIR__ . '/../app/config/database.php';
 require_once __DIR__ . '/../app/middleware/AuthMiddleware.php';
 require_once __DIR__ . '/../app/services/AuditService.php';
+require_once __DIR__ . '/../app/services/LabCatalogService.php';
 require_once __DIR__ . '/includes/session_bar.php';
 
 requireDoctorHospitalContext();
 
 $db         = getDB();
+LabCatalogService::ensureSchema($db);
 $doctorId   = (int)$_SESSION['doctor_id'];
 $hospitalId = (int)$_SESSION['hospital_id'];
 $patientId  = (int)($_GET['patient_id'] ?? $_GET['patient'] ?? 0);
@@ -157,20 +159,49 @@ $stmtDiag = $db->prepare("
 $stmtDiag->execute([$patientId]);
 $diagnostics = $stmtDiag->fetchAll();
 
-// 7.1 Fetch Prescription Lab Orders & Tokens
+// 7.1 Fetch Prescription Lab Orders, Tests, Results & Attached Files
 $stmtPatientLabOrders = $db->prepare("
-    SELECT plo.*, l.name AS lab_name, h.name AS hospital_name, d.full_name AS doctor_name,
+    SELECT plo.*, l.name AS lab_name, h.name AS hospital_name, fh.name AS fulfilling_hospital_name, d.full_name AS doctor_name,
            (SELECT COUNT(*) FROM lab_order_tests lot WHERE lot.lab_order_id = plo.id) AS total_tests,
            (SELECT COUNT(*) FROM lab_order_tests lot2 WHERE lot2.lab_order_id = plo.id AND lot2.status = 'COMPLETED') AS done_tests
     FROM prescription_lab_orders plo
     LEFT JOIN laboratories l ON plo.laboratory_id = l.id
     LEFT JOIN hospitals h ON plo.hospital_id = h.id
+    LEFT JOIN hospitals fh ON plo.fulfilling_hospital_id = fh.id
     LEFT JOIN doctors d ON plo.doctor_id = d.id
     WHERE plo.patient_id = ?
     ORDER BY plo.created_at DESC
 ");
 $stmtPatientLabOrders->execute([$patientId]);
 $patientLabOrders = $stmtPatientLabOrders->fetchAll();
+
+foreach ($patientLabOrders as &$ploItem) {
+    $stmtOrdTests = $db->prepare("
+        SELECT lot.*,
+               ltr.id AS result_id, ltr.result_summary, ltr.result_value, ltr.reference_range,
+               ltr.result_status, ltr.technician_name, ltr.uploaded_at AS result_uploaded_at,
+               res_lab.name AS result_lab_name, res_hosp.name AS result_hospital_name
+        FROM lab_order_tests lot
+        LEFT JOIN lab_test_results ltr ON ltr.lab_order_test_id = lot.id
+        LEFT JOIN laboratories res_lab ON ltr.laboratory_id = res_lab.id
+        LEFT JOIN hospitals res_hosp ON ltr.hospital_id = res_hosp.id
+        WHERE lot.lab_order_id = ?
+        ORDER BY lot.id ASC
+    ");
+    $stmtOrdTests->execute([$ploItem['id']]);
+    $ordTests = $stmtOrdTests->fetchAll();
+    foreach ($ordTests as &$ot) {
+        $ot['files'] = [];
+        if (!empty($ot['result_id'])) {
+            $stF = $db->prepare("SELECT * FROM lab_result_files WHERE lab_test_result_id = ? ORDER BY id ASC");
+            $stF->execute([$ot['result_id']]);
+            $ot['files'] = $stF->fetchAll();
+        }
+    }
+    unset($ot);
+    $ploItem['tests'] = $ordTests;
+}
+unset($ploItem);
 
 // 8. Fetch Consultations History
 $stmtCons = $db->prepare("
@@ -436,25 +467,78 @@ require __DIR__ . '/../app/views/layout/portal_shell_start.php';
 <div id="tab-labs" class="tab-pane">
   <?php if (!empty($patientLabOrders)): ?>
     <div class="mc-panel">
-      <div class="mc-panel-h"><h2>Prescribed lab tokens (<?= count($patientLabOrders) ?>)</h2></div>
-      <div style="overflow-x:auto">
-        <table class="lab-table">
-          <thead><tr><th>Token</th><th>Date</th><th>Doctor / Hospital</th><th>Tests</th><th>Lab</th><th>Status</th></tr></thead>
-          <tbody>
-            <?php foreach ($patientLabOrders as $plo):
-              $oCls = $plo['status'] === 'COMPLETED' ? 'ok' : ($plo['status'] === 'IN_PROGRESS' ? 'info' : 'warn');
-            ?>
-              <tr>
-                <td class="mc-mono" style="color:var(--accent)"><?= htmlspecialchars($plo['lab_token']) ?></td>
-                <td><?= date('d M Y', strtotime($plo['created_at'])) ?></td>
-                <td><strong><?= htmlspecialchars(mc_dr($plo['doctor_name'])) ?></strong><div style="font-size:.8rem;color:var(--muted)"><?= htmlspecialchars($plo['hospital_name']) ?></div></td>
-                <td><?= (int)$plo['done_tests'] ?> / <?= (int)$plo['total_tests'] ?> done</td>
-                <td><?= htmlspecialchars($plo['lab_name'] ?: 'Any accredited lab') ?></td>
-                <td><span class="lab-status <?= $oCls ?>"><?= htmlspecialchars(str_replace('_', ' ', $plo['status'])) ?></span></td>
-              </tr>
-            <?php endforeach; ?>
-          </tbody>
-        </table>
+      <div class="mc-panel-h"><h2>Prescribed lab tokens &amp; results (<?= count($patientLabOrders) ?>)</h2></div>
+      <div style="display:grid;gap:.85rem">
+        <?php foreach ($patientLabOrders as $plo):
+          $oCls = $plo['status'] === 'COMPLETED' ? 'ok' : ($plo['status'] === 'IN_PROGRESS' ? 'info' : 'warn');
+        ?>
+          <div style="padding:.85rem 1rem;border:1px solid var(--line);border-radius:12px;background:#fff">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:.5rem;margin-bottom:.5rem">
+              <div>
+                <strong class="mc-mono" style="color:var(--accent);font-size:1rem"><?= htmlspecialchars($plo['lab_token']) ?></strong>
+                <?php if (!empty($plo['fulfilling_hospital_name'])): ?>
+                  <span class="mc-badge mc-badge-info" style="margin-left:.35rem">
+                    <?= htmlspecialchars($plo['fulfilling_hospital_name']) ?> · Q-<?= str_pad((string)($plo['queue_number'] ?? 0), 2, '0', STR_PAD_LEFT) ?> (<?= htmlspecialchars($plo['queue_status'] ?? 'QUEUED') ?>)
+                  </span>
+                <?php endif; ?>
+                <?php if ((float)($plo['total_amount'] ?? 0) > 0): ?>
+                  <span class="mc-badge <?= ($plo['payment_status'] ?? '') === 'PAID' ? 'mc-badge-ok' : 'mc-badge-warn' ?>" style="margin-left:.35rem">
+                    Bill: ৳<?= number_format((float)$plo['total_amount'], 0) ?> · <?= htmlspecialchars($plo['payment_status'] ?? 'UNPAID') ?>
+                  </span>
+                <?php endif; ?>
+                <div style="font-size:.82rem;color:var(--muted);margin-top:.2rem">
+                  <?= htmlspecialchars(mc_dr($plo['doctor_name'])) ?> · Prescribed at <?= htmlspecialchars($plo['hospital_name']) ?> · <?= date('d M Y', strtotime($plo['created_at'])) ?>
+                  · <?= (int)$plo['done_tests'] ?>/<?= (int)$plo['total_tests'] ?> tests done
+                </div>
+              </div>
+              <span class="lab-status <?= $oCls ?>"><?= htmlspecialchars(str_replace('_', ' ', $plo['status'])) ?></span>
+            </div>
+
+            <?php if (!empty($plo['tests'])): ?>
+              <div style="display:grid;gap:.45rem">
+                <?php foreach ($plo['tests'] as $t): ?>
+                  <div style="padding:.55rem .75rem;border:1px solid var(--line);border-radius:10px;background:#f8fafc;font-size:.86rem">
+                    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:.35rem">
+                      <strong><?= htmlspecialchars($t['test_name']) ?> <span style="font-weight:400;color:var(--muted)">(<?= htmlspecialchars($t['test_category'] ?: 'General') ?>)</span></strong>
+                      <div>
+                        <?php if ((float)($t['unit_price'] ?? 0) > 0): ?>
+                          <span style="font-weight:700;color:#0f766e;margin-right:.35rem">৳<?= number_format((float)$t['unit_price'], 0) ?></span>
+                        <?php endif; ?>
+                        <span class="lab-status <?= ($t['status'] ?? '') === 'COMPLETED' ? 'ok' : 'warn' ?>"><?= htmlspecialchars($t['status'] ?? 'PENDING') ?></span>
+                      </div>
+                    </div>
+                    <?php if (!empty($t['result_id'])): ?>
+                      <div style="margin-top:.35rem;padding:.45rem .6rem;border-radius:8px;background:#f0fdf4;border:1px solid #bbf7d0">
+                        <div style="display:flex;flex-wrap:wrap;gap:.4rem;align-items:center">
+                          <span class="lab-status <?= ($t['result_status'] ?? '') === 'CRITICAL' ? 'danger' : (($t['result_status'] ?? '') === 'ABNORMAL' ? 'warn' : 'ok') ?>"><?= htmlspecialchars($t['result_status'] ?? 'NORMAL') ?></span>
+                          <?php if (!empty($t['result_value'])): ?>
+                            <span>Result: <b><?= htmlspecialchars($t['result_value']) ?></b><?= !empty($t['reference_range']) ? ' <span style="color:var(--muted)">(Ref: ' . htmlspecialchars($t['reference_range']) . ')</span>' : '' ?></span>
+                          <?php endif; ?>
+                        </div>
+                        <?php if (!empty($t['result_summary'])): ?>
+                          <div style="color:#1e293b;margin-top:.2rem"><?= nl2br(htmlspecialchars($t['result_summary'])) ?></div>
+                        <?php endif; ?>
+                        <div style="font-size:.76rem;color:var(--muted);margin-top:.2rem">
+                          <?php if (!empty($t['result_lab_name'])): ?>Lab: <strong><?= htmlspecialchars($t['result_lab_name']) ?></strong><?php endif; ?>
+                          <?php if (!empty($t['result_hospital_name'])): ?> · <?= htmlspecialchars($t['result_hospital_name']) ?><?php endif; ?>
+                          <?php if (!empty($t['technician_name'])): ?> · Tech: <?= htmlspecialchars($t['technician_name']) ?><?php endif; ?>
+                          <?php if (!empty($t['result_uploaded_at'])): ?> · <?= date('d M Y, h:i A', strtotime($t['result_uploaded_at'])) ?><?php endif; ?>
+                        </div>
+                        <?php if (!empty($t['files'])): ?>
+                          <div style="display:flex;flex-wrap:wrap;gap:.4rem;margin-top:.35rem">
+                            <?php foreach ($t['files'] as $f): ?>
+                              <a class="mc-btn mc-btn-secondary mc-btn-sm" target="_blank" rel="noopener" href="<?= htmlspecialchars(mc_file_url('result_file_id', (int)$f['id'])) ?>"><i class="bi bi-file-earmark-arrow-down"></i> <?= htmlspecialchars($f['original_name'] ?: 'Open report') ?></a>
+                            <?php endforeach; ?>
+                          </div>
+                        <?php endif; ?>
+                      </div>
+                    <?php endif; ?>
+                  </div>
+                <?php endforeach; ?>
+              </div>
+            <?php endif; ?>
+          </div>
+        <?php endforeach; ?>
       </div>
     </div>
   <?php endif; ?>
