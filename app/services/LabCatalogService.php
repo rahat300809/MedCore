@@ -227,7 +227,7 @@ class LabCatalogService {
         $rows = $db->query("
             SELECT hlt.hospital_id, hlt.test_name, hlt.category, hlt.price_bdt,
                    hlt.turnaround_hours, hlt.turnaround_label,
-                   hosp.name AS hospital_name, hosp.city, hosp.address
+                   hosp.name AS hospital_name, hosp.city, COALESCE(NULLIF(hosp.district,''), hosp.city) AS district, hosp.address
             FROM hospital_lab_tests hlt
             JOIN hospitals hosp ON hosp.id = hlt.hospital_id
             WHERE hlt.is_available = 1

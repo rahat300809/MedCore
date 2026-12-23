@@ -34,7 +34,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     $allowedTypes = ['GENERAL','SPECIALIZED','CLINIC','DIAGNOSTIC','TEACHING','OTHER'];
 
-    if (empty($hospitalName) || empty($regNumber) || empty($city) || empty($adminEmail) || empty($adminPassword)) {
+    if (empty($hospitalName) || empty($regNumber) || empty($city) || empty($district) || empty($adminEmail) || empty($adminPassword)) {
         $error = 'Please fill in all required fields.';
     } elseif (!filter_var($adminEmail, FILTER_VALIDATE_EMAIL)) {
         $error = 'Please provide a valid admin email address.';
@@ -116,8 +116,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 $csrf = generateCsrfToken();
 
 $districts = [
-    'Dhaka','Chittagong','Rajshahi','Khulna','Sylhet','Barishal','Rangpur','Mymensingh',
-    'Gazipur','Narayanganj','Comilla','Noakhali','Cox\'s Bazar','Bogura','Jessore'
+    'Dhaka','Chattogram','Chittagong','Rajshahi','Khulna','Sylhet','Barishal','Rangpur','Mymensingh',
+    'Gazipur','Narayanganj','Cumilla','Comilla','Noakhali','Cox\'s Bazar','Bogura','Jessore',
+    'Dinajpur','Tangail','Faridpur','Feni','Brahmanbaria','Pabna','Kushtia','Satkhira','Narsingdi','Savar'
 ];
 ?>
 <!DOCTYPE html>
@@ -581,8 +582,8 @@ $districts = [
           </div>
 
           <div class="form-group">
-            <label class="form-label" for="district">District</label>
-            <select id="district" name="district" class="form-control">
+            <label class="form-label" for="district">District <span style="color: #EF4444;">*</span></label>
+            <select id="district" name="district" class="form-control" required>
               <option value="">— Select district —</option>
               <?php foreach ($districts as $d): ?>
               <option value="<?= $d ?>" <?= (($_POST['district'] ?? '') === $d) ? 'selected' : '' ?>>

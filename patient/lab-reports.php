@@ -9,6 +9,16 @@ requireAuth('PATIENT');
 
 $db        = getDB();
 LabCatalogService::ensureSchema($db);
+if (isset($_GET['district'])) {
+    $_SESSION['patient_district'] = trim($_GET['district']);
+}
+$patientDistrict = trim($_SESSION['patient_district'] ?? '');
+$allLabDistricts = $db->query("
+    SELECT DISTINCT COALESCE(NULLIF(district, ''), city) AS dist
+    FROM hospitals
+    WHERE verification_status = 'VERIFIED' AND COALESCE(NULLIF(district, ''), city) IS NOT NULL AND COALESCE(NULLIF(district, ''), city) != ''
+    ORDER BY dist ASC
+")->fetchAll(PDO::FETCH_COLUMN);
 $patientId = (int)$_SESSION['patient_id'];
 
 // Handle lab report upload by patient
@@ -202,7 +212,19 @@ require __DIR__ . '/../app/views/layout/portal_shell_start.php';
 
 <?php if ($activeTab === 'orders' || $activeTab === 'all'): ?>
 <div class="mc-panel">
-  <div class="mc-panel-h"><h2>Prescription lab tokens</h2></div>
+  <div class="mc-panel-h" style="flex-wrap:wrap;gap:.5rem">
+    <h2>Prescription lab tokens</h2>
+    <form method="GET" style="display:flex;align-items:center;gap:.4rem">
+      <input type="hidden" name="tab" value="orders">
+      <label for="pt-district" style="font-size:.8rem;color:var(--muted);font-weight:700">Your district:</label>
+      <select id="pt-district" name="district" onchange="this.form.submit()" style="padding:.35rem .6rem;border:1px solid var(--line);border-radius:8px;font-size:.82rem;background:#fff">
+        <option value="">All districts</option>
+        <?php foreach ($allLabDistricts as $dist): ?>
+          <option value="<?= htmlspecialchars($dist) ?>" <?= strcasecmp($patientDistrict, $dist) === 0 ? 'selected' : '' ?>><?= htmlspecialchars($dist) ?></option>
+        <?php endforeach; ?>
+      </select>
+    </form>
+  </div>
   <?php if (empty($labOrdersWithDetails)): ?>
     <p style="margin:0;color:var(--muted)">কোনো ল্যাব টোকেন নেই।</p>
   <?php else: ?>
@@ -243,6 +265,13 @@ require __DIR__ . '/../app/views/layout/portal_shell_start.php';
                       </div>
                     </div>
                     <?php if (!empty($avails) && empty($t['result_id'])):
+                      if ($patientDistrict !== '') {
+                          usort($avails, function ($a, $b) use ($patientDistrict) {
+                              $aMatch = strcasecmp($a['district'] ?? '', $patientDistrict) === 0 ? 0 : 1;
+                              $bMatch = strcasecmp($b['district'] ?? '', $patientDistrict) === 0 ? 0 : 1;
+                              return ($aMatch !== $bMatch) ? ($aMatch <=> $bMatch) : ($a['price_bdt'] <=> $b['price_bdt']);
+                          });
+                      }
                       $minAvailPrice = min(array_map(fn($a) => (float)$a['price_bdt'], $avails));
                     ?>
                       <details style="margin-top:.4rem;padding-top:.35rem;border-top:1px dashed #e2e8f0">
@@ -250,9 +279,14 @@ require __DIR__ . '/../app/views/layout/portal_shell_start.php';
                           <i class="bi bi-hospital"></i> Available in <?= count($avails) ?> hospital(s) · from ৳<?= number_format($minAvailPrice, 0) ?> <span style="font-weight:500;color:#475569">(click to compare prices)</span>
                         </summary>
                         <div style="display:flex;flex-wrap:wrap;gap:.35rem;margin-top:.4rem">
-                          <?php foreach ($avails as $idx => $av): ?>
-                            <span style="font-size:0.78rem;padding:4px 10px;border-radius:10px;background:<?= $idx === 0 ? '#ecfdf5' : '#fff' ?>;border:1px solid <?= $idx === 0 ? '#6ee7b7' : '#cbd5e1' ?>;color:#0f172a">
-                              <strong><?= htmlspecialchars($av['hospital_name']) ?></strong>: <strong style="color:#0f766e">৳<?= number_format((float)$av['price_bdt'], 0) ?></strong> · <?= htmlspecialchars($av['turnaround_label']) ?>
+                          <?php foreach ($avails as $idx => $av):
+                            $inDist = ($patientDistrict !== '' && strcasecmp($av['district'] ?? '', $patientDistrict) === 0);
+                          ?>
+                            <span style="font-size:0.78rem;padding:4px 10px;border-radius:10px;background:<?= $inDist ? '#f0fdfa' : ($idx === 0 ? '#ecfdf5' : '#fff') ?>;border:1px solid <?= $inDist ? '#14b8a6' : ($idx === 0 ? '#6ee7b7' : '#cbd5e1') ?>;color:#0f172a">
+                              <strong><?= htmlspecialchars($av['hospital_name']) ?></strong>
+                              <?php if (!empty($av['district'])): ?><span style="color:#64748b;font-size:0.72rem">(<?= htmlspecialchars($av['district']) ?>)</span><?php endif; ?>:
+                              <strong style="color:#0f766e">৳<?= number_format((float)$av['price_bdt'], 0) ?></strong> · <?= htmlspecialchars($av['turnaround_label']) ?>
+                              <?php if ($inDist): ?><span style="color:#0f766e;font-weight:700;margin-left:3px">★ In your district</span><?php endif; ?>
                             </span>
                           <?php endforeach; ?>
                         </div>

@@ -191,7 +191,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
 $search       = trim($_GET['q'] ?? '');
 $category     = trim($_GET['category'] ?? ($_GET['department'] ?? 'all'));
 $hospitalFilter = (int)($_GET['hospital'] ?? 0);
+if (isset($_GET['district'])) {
+    $districtFilter = trim($_GET['district']);
+    $_SESSION['patient_district'] = $districtFilter;
+} else {
+    $districtFilter = trim($_SESSION['patient_district'] ?? '');
+}
 $sortBy       = trim($_GET['sort'] ?? 'rating');
+
+// Fetch all available districts from verified hospitals
+$allDistricts = $db->query("
+    SELECT DISTINCT COALESCE(NULLIF(district, ''), city) AS dist
+    FROM hospitals
+    WHERE verification_status = 'VERIFIED' AND COALESCE(NULLIF(district, ''), city) IS NOT NULL AND COALESCE(NULLIF(district, ''), city) != ''
+    ORDER BY dist ASC
+")->fetchAll(PDO::FETCH_COLUMN);
 
 // Fetch all available specialties for category pills
 $stmtCats = $db->query("
@@ -202,13 +216,24 @@ $stmtCats = $db->query("
 ");
 $allCategories = $stmtCats->fetchAll(PDO::FETCH_COLUMN);
 
-// Fetch all hospitals for filter dropdown
-$stmtHosps = $db->query("SELECT id, name, city FROM hospitals WHERE verification_status = 'VERIFIED' ORDER BY name ASC");
+// Fetch hospitals (filtered by district if chosen)
+if ($districtFilter !== '') {
+    $stmtHosps = $db->prepare("SELECT id, name, city, district FROM hospitals WHERE verification_status = 'VERIFIED' AND (district = ? OR city = ?) ORDER BY name ASC");
+    $stmtHosps->execute([$districtFilter, $districtFilter]);
+} else {
+    $stmtHosps = $db->query("SELECT id, name, city, district FROM hospitals WHERE verification_status = 'VERIFIED' ORDER BY name ASC");
+}
 $allHospitals = $stmtHosps->fetchAll();
 
 // Build query for verified doctors and their hospital affiliations
 $whereClauses = ["d.verification_status = 'VERIFIED'", "dh.status = 'APPROVED'"];
 $params = [];
+
+if ($districtFilter !== '') {
+    $whereClauses[] = "(h.district = ? OR h.city = ?)";
+    $params[] = $districtFilter;
+    $params[] = $districtFilter;
+}
 
 if ($search !== '') {
     $whereClauses[] = "(d.full_name LIKE ? OR d.specialization LIKE ? OR d.qualification LIKE ? OR h.name LIKE ?)";
@@ -242,7 +267,7 @@ $stmtDocs = $db->prepare("
     SELECT d.*,
            dh.hospital_id, dh.department_id, dh.designation AS hospital_designation,
            dh.employment_type,
-           h.name AS hospital_name, h.city AS hospital_city, h.address AS hospital_address,
+           h.name AS hospital_name, h.city AS hospital_city, h.district AS hospital_district, h.address AS hospital_address,
            dept.name AS department_name
     FROM doctors d
     JOIN doctor_hospitals dh ON dh.doctor_id = d.id
@@ -350,8 +375,8 @@ require_once __DIR__ . '/../app/views/media.php';
     }
     .filter-form-grid {
       display: grid;
-      grid-template-columns: 2.2fr 1.6fr 1.2fr;
-      gap: 18px;
+      grid-template-columns: 1.8fr 1.1fr 1.3fr 1.1fr;
+      gap: 14px;
       align-items: flex-end;
       width: 100%;
       box-sizing: border-box;
@@ -726,6 +751,19 @@ require_once __DIR__ . '/../app/views/media.php';
         </div>
       </div>
 
+      <!-- District Filter (Ask patient where they are located) -->
+      <div class="filter-field-col">
+        <label for="district-select">Your District (আপনার জেলা)</label>
+        <select id="district-select" name="district" class="filter-select" onchange="document.getElementById('hospital-select').value='0'; this.form.submit()">
+          <option value="">📍 All Districts (সব জেলা)</option>
+          <?php foreach ($allDistricts as $dist): ?>
+            <option value="<?= htmlspecialchars($dist) ?>" <?= strcasecmp($districtFilter, $dist) === 0 ? 'selected' : '' ?>>
+              <?= htmlspecialchars($dist) ?>
+            </option>
+          <?php endforeach; ?>
+        </select>
+      </div>
+
       <!-- Hospital Filter -->
       <div class="filter-field-col">
         <label for="hospital-select">Hospital / Chamber</label>
@@ -733,7 +771,7 @@ require_once __DIR__ . '/../app/views/media.php';
           <option value="0">🏥 All Accredited Hospitals</option>
           <?php foreach ($allHospitals as $hosp): ?>
             <option value="<?= $hosp['id'] ?>" <?= $hospitalFilter == $hosp['id'] ? 'selected' : '' ?>>
-              <?= htmlspecialchars($hosp['name']) ?> (<?= htmlspecialchars($hosp['city']) ?>)
+              <?= htmlspecialchars($hosp['name']) ?> (<?= htmlspecialchars($hosp['district'] ?: $hosp['city']) ?>)
             </option>
           <?php endforeach; ?>
         </select>
@@ -756,12 +794,12 @@ require_once __DIR__ . '/../app/views/media.php';
     <!-- Category Pills -->
     <div style="margin-top:20px; padding-top:16px; border-top:1px solid #F1F5F9; display:flex; align-items:center; gap:8px; overflow-x:auto; padding-bottom:6px;">
       <span style="font-size:12px; font-weight:700; color:#64748B; margin-right:4px; text-transform:uppercase; letter-spacing:0.5px;">Specialty:</span>
-      <a href="?category=all&hospital=<?= $hospitalFilter ?>&sort=<?= $sortBy ?>&q=<?= urlencode($search) ?>"
+      <a href="?category=all&district=<?= urlencode($districtFilter) ?>&hospital=<?= $hospitalFilter ?>&sort=<?= $sortBy ?>&q=<?= urlencode($search) ?>"
          class="cat-pill <?= $category === 'all' ? 'active' : '' ?>">
         All Specialists
       </a>
       <?php foreach ($allCategories as $cat): ?>
-        <a href="?category=<?= urlencode($cat) ?>&hospital=<?= $hospitalFilter ?>&sort=<?= $sortBy ?>&q=<?= urlencode($search) ?>"
+        <a href="?category=<?= urlencode($cat) ?>&district=<?= urlencode($districtFilter) ?>&hospital=<?= $hospitalFilter ?>&sort=<?= $sortBy ?>&q=<?= urlencode($search) ?>"
            class="cat-pill <?= $category === $cat ? 'active' : '' ?>">
           <?= htmlspecialchars($cat) ?>
         </a>
@@ -773,12 +811,12 @@ require_once __DIR__ . '/../app/views/media.php';
   <div style="display:flex; justify-content:space-between; align-items:center; margin:32px 0 20px; flex-wrap:wrap; gap:10px;">
     <div>
       <h2 style="font-size:1.35rem; font-weight:800; color:#0F172A; margin:0;">
-        Available Specialist Doctors <span style="font-size:0.9rem; color:#64748B; font-weight:600;">(<?= count($doctors) ?> doctors found)</span>
+        Available Specialist Doctors <span style="font-size:0.9rem; color:#64748B; font-weight:600;">(<?= count($doctors) ?> doctors found<?= $districtFilter ? ' in ' . htmlspecialchars($districtFilter) : '' ?>)</span>
       </h2>
       <div style="font-size:13px; color:#64748B; margin-top:2px;">Showing confirmed schedules and instant queue tokens</div>
     </div>
-    <?php if ($category !== 'all' || $hospitalFilter > 0 || $search !== ''): ?>
-      <a href="<?= APP_URL ?>/book-doctor.php" class="btn btn-sm btn-outline-secondary" style="border-radius:8px;">
+    <?php if ($category !== 'all' || $hospitalFilter > 0 || $search !== '' || $districtFilter !== ''): ?>
+      <a href="<?= APP_URL ?>/book-doctor.php?district=" class="btn btn-sm btn-outline-secondary" style="border-radius:8px;">
         <i class="bi bi-x-circle"></i> Clear Filters
       </a>
     <?php endif; ?>
