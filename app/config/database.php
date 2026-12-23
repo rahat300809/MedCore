@@ -7,6 +7,7 @@
  * Set DB_CONNECTION=sqlite to use the embedded database without trying MySQL first.
  */
 
+require_once __DIR__ . '/env.php';
 define('DB_HOST', getenv('DB_HOST') ?: 'localhost');
 define('DB_PORT', getenv('DB_PORT') ?: '3306');
 define('DB_NAME', getenv('DB_NAME') ?: 'medcore');

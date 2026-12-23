@@ -133,6 +133,7 @@ PROMPT;
         $model = defined('GROQ_MODEL') ? GROQ_MODEL : 'qwen/qwen3.8-27b';
         $postData = [
             'model' => $model,
+            'mc_json' => true,
             'messages' => [
                 ['role' => 'user', 'content' => $prompt]
             ],
@@ -140,7 +141,7 @@ PROMPT;
             'max_tokens' => 1100
         ];
 
-        [$httpCode, $response] = mc_groq_post($postData, 14);
+        [$httpCode, $response] = mc_ai_post($postData, 14);
 
         if ($httpCode === 200 && $response) {
             $data = json_decode($response, true);

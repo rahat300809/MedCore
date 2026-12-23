@@ -14,7 +14,7 @@ class PrescriptionScanService {
      */
     public static function scanImage(string $imageDataUrl): array {
         $apiKey = trim((string)(getenv('OPENROUTER_API_KEY') ?: ($_ENV['OPENROUTER_API_KEY'] ?? $_SERVER['OPENROUTER_API_KEY'] ?? '')));
-        if ($apiKey === '' || !str_starts_with($imageDataUrl, 'data:image/')) {
+        if (($apiKey === '' && !mc_gemini_keys()) || !str_starts_with($imageDataUrl, 'data:image/')) {
             return ['success' => false, 'fallback_to_ocr' => true, 'message' => 'Vision key unavailable'];
         }
 
@@ -51,6 +51,33 @@ Return a strictly valid JSON object matching this exact schema:
 
 Return raw JSON only. Do not wrap in markdown fences if avoidable.
 PROMPT;
+
+        // Gemini reads handwriting best, so it goes first
+        [$status, $body] = mc_gemini_post([
+            'mc_json'     => true,
+            'temperature' => 0.1,
+            'max_tokens'  => 2500,
+            'messages'    => [['role' => 'user', 'content' => [
+                ['type' => 'text', 'text' => $instruction],
+                ['type' => 'image_url', 'image_url' => ['url' => $imageDataUrl]],
+            ]]],
+        ], 28);
+        if ($status === 200) {
+            $answer = json_decode((string)$body, true);
+            $parsed = json_decode((string)$answer['choices'][0]['message']['content'], true);
+            if (is_array($parsed) && !empty($parsed['medicines'])) {
+                return [
+                    'success' => true,
+                    'engine' => 'vision',
+                    'model' => $answer['model'] ?? 'gemini',
+                    'prescription' => $parsed,
+                    'extracted_text' => $parsed['extracted_text'] ?? ''
+                ];
+            }
+        }
+        if ($apiKey === '') {
+            return ['success' => false, 'fallback_to_ocr' => true, 'message' => 'Vision service busy; using OCR fallback.'];
+        }
 
         $models = [
             'google/gemma-4-26b-a4b-it',
@@ -158,8 +185,9 @@ Return raw JSON only. Do not invent medicines that are not in the text.
 PROMPT;
 
         $model = defined('GROQ_MODEL') ? GROQ_MODEL : 'qwen/qwen3.8-27b';
-        [$httpCode, $resp] = mc_groq_post([
+        [$httpCode, $resp] = mc_ai_post([
                 'model' => $model,
+                'mc_json' => true,
                 'messages' => [
                     ['role' => 'system', 'content' => $prompt],
                     ['role' => 'user', 'content' => "RAW OCR PRESCRIPTION TEXT:\n" . $rawText]

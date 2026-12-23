@@ -89,7 +89,7 @@ class AudioToTextService {
             'max_tokens' => 600,
         ];
 
-        [$httpCode, $response] = mc_groq_post($postData, 10);
+        [$httpCode, $response] = mc_ai_post($postData, 10);
 
         if ($httpCode === 200 && $response) {
             $data = json_decode($response, true);

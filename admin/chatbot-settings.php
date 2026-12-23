@@ -94,9 +94,9 @@ require __DIR__ . '/../app/views/layout/portal_shell_start.php';
   <div class="mc-stat">
     <div style="display:flex;justify-content:space-between;align-items:center;">
       <div class="l">LLM Inference Engine</div>
-      <span class="lab-status info">GROQ LPUs</span>
+      <span class="lab-status info"><?= mc_gemini_keys() ? 'Gemini' : 'Groq' ?></span>
     </div>
-    <div class="v" style="font-size:1.15rem;word-break:break-word;"><?= htmlspecialchars(GROQ_MODEL) ?></div>
+    <div class="v" style="font-size:1.15rem;word-break:break-word;"><?= htmlspecialchars(mc_gemini_keys() ? (getenv('GEMINI_MODEL') ?: 'gemini-3.5-flash-lite') : GROQ_MODEL) ?></div>
     <div style="font-size:.78rem;color:#027a48;margin-top:.25rem;"><i class="bi bi-lightning-charge-fill"></i> Ultra-Low Latency (~200ms)</div>
   </div>
 
@@ -184,7 +184,7 @@ document.getElementById('sim-btn')?.addEventListener('click', async function() {
   this.disabled = true;
   this.innerHTML = 'Thinking...';
   outBox.style.display = 'block';
-  outBox.innerHTML = '<div style="color:var(--muted);"><em>Contacting Groq LPUs...</em></div>';
+  outBox.innerHTML = '<div style="color:var(--muted);"><em>Asking the assistant...</em></div>';
 
   try {
     const res = await fetch('<?= APP_URL ?>/api/chat.php', {

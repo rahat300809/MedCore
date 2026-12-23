@@ -288,7 +288,7 @@ CONTEXT;
             'max_tokens'  => 1024
         ];
 
-        [$httpCode, $responseBody] = mc_groq_post($payload, 20);
+        [$httpCode, $responseBody] = mc_ai_post($payload, 20);
 
         if (!$responseBody || $httpCode < 200 || $httpCode >= 300) {
             return [

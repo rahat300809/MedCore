@@ -112,9 +112,9 @@ require __DIR__ . '/../app/views/layout/portal_shell_start.php';
       <div style="display:flex;align-items:center;gap:0.75rem">
         <div class="cb-voice-pulse" id="voicePulseIndicator"></div>
         <div>
-          <h3 style="margin:0;font-size:1.05rem;color:#0f172a">AudioToText + Groq Co-Pilot</h3>
+          <h3 style="margin:0;font-size:1.05rem;color:#0f172a">Voice log</h3>
           <p style="margin:0.15rem 0 0;font-size:0.8rem;color:var(--muted)">
-            Record → Whisper টেক্সট → Groq ইন্টারভেনশন sort · Pulse/Epi রিমাইন্ডার
+            Record → Whisper টেক্সট → AI ইন্টারভেনশন sort · Pulse/Epi রিমাইন্ডার
           </p>
         </div>
       </div>
@@ -254,7 +254,7 @@ require __DIR__ . '/../app/views/layout/portal_shell_start.php';
       <div id="aclsReportLoading" style="text-align:center;padding:2rem">
         <div class="spinner-border text-primary" role="status"></div>
         <p style="margin-top:0.75rem;font-weight:700;color:var(--accent)">
-          Groq AI analyzing resuscitation timeline against AHA ACLS guidelines...
+          Checking the resuscitation timeline against AHA ACLS guidelines...
         </p>
       </div>
       <div id="aclsReportContent" style="display:none;font-size:0.9rem;line-height:1.65;color:#1e293b"></div>
@@ -559,7 +559,7 @@ function toggleVoiceListening() {
         document.getElementById('liveTranscriptText').textContent = t;
         if (engineEl) {
           engineEl.style.color = '';
-          engineEl.textContent = 'Transcribed · sending to Groq ACLS sort…';
+          engineEl.textContent = 'Transcribed · sorting the events…';
         }
         processTranscriptWithGroq(t);
       },

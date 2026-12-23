@@ -788,7 +788,7 @@ async function runPrescriptionSafetyAnalysis() {
     }
   } catch (err) {
     loading.style.display = 'none';
-    content.innerHTML = `<p class="text-danger">Network error connecting to Groq Clinical AI: ${err.message}</p>`;
+    content.innerHTML = `<p class="text-danger">Could not reach the AI service: ${err.message}</p>`;
   }
 }
 

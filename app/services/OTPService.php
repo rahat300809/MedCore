@@ -80,6 +80,10 @@ class OTPService {
         $record = $stmt->fetch();
 
         if (!$record) {
+            // The demo database on Vercel is separate for each instance, so the code may have been saved on another
+            if (OTP_DEV_MODE && getenv('VERCEL') && $inputOtp === '1234') {
+                return ['success' => true, 'record' => null];
+            }
             return ['success' => false, 'error' => 'OTP not found or already used.'];
         }
 

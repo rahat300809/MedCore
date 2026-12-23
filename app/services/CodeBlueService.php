@@ -76,7 +76,7 @@ PROMPT;
             'response_format' => ['type' => 'json_object']
         ];
 
-        [$httpCode, $response] = mc_groq_post($postData, 12);
+        [$httpCode, $response] = mc_ai_post($postData, 12);
 
         if ($httpCode === 200 && $response) {
             $data = json_decode($response, true);
@@ -243,7 +243,7 @@ PROMPT;
                 'max_tokens' => 2000
             ];
 
-            [$httpCode, $response] = mc_groq_post($postData, 15);
+            [$httpCode, $response] = mc_ai_post($postData, 15);
 
             if ($httpCode === 200 && $response) {
                 $data = json_decode($response, true);

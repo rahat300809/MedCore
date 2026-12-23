@@ -82,7 +82,7 @@ PROMPT;
             'response_format' => ['type' => 'json_object']
         ];
 
-        [$httpCode, $response] = mc_groq_post($postData, 12);
+        [$httpCode, $response] = mc_ai_post($postData, 12);
 
         if ($httpCode === 200 && $response) {
             $data = json_decode($response, true);
@@ -149,7 +149,7 @@ PROMPT;
                 'max_tokens' => 1500
             ];
 
-            [$httpCode, $response] = mc_groq_post($postData, 12);
+            [$httpCode, $response] = mc_ai_post($postData, 12);
 
             if ($httpCode === 200 && $response) {
                 $data = json_decode($response, true);
@@ -256,7 +256,7 @@ PROMPT;
                 'max_tokens' => 900,
                 'response_format' => ['type' => 'json_object'],
             ];
-            [$httpCode, $response] = mc_groq_post($postData, 12);
+            [$httpCode, $response] = mc_ai_post($postData, 12);
             if ($httpCode === 200 && $response) {
                 $data = json_decode($response, true);
                 $content = $data['choices'][0]['message']['content'] ?? '';
@@ -402,7 +402,7 @@ PROMPT;
                 'max_tokens' => 1400,
                 'response_format' => ['type' => 'json_object'],
             ];
-            [$httpCode, $response] = mc_groq_post($postData, 14);
+            [$httpCode, $response] = mc_ai_post($postData, 14);
             if ($httpCode === 200 && $response) {
                 $data = json_decode($response, true);
                 $content = $data['choices'][0]['message']['content'] ?? '';

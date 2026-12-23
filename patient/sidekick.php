@@ -70,7 +70,7 @@ require __DIR__ . '/../app/views/layout/portal_shell_start.php';
         <span class="sk-pulse-dot" id="skPulse"></span>
         <strong style="font-size:0.92rem;color:#0f172a">রেকর্ড → টেক্সট (Consultation audio)</strong>
       </div>
-      <span style="font-size:0.78rem;color:var(--muted)">Record then Groq Whisper</span>
+      <span style="font-size:0.78rem;color:var(--muted)">Record, then transcribe</span>
     </div>
 
     <div class="sk-speech-box" id="speechBox">
@@ -280,7 +280,7 @@ async function handleAudioFileUpload(e) {
 
   placeholder.style.display = 'none';
   liveText.textContent = `Uploading audio file (${file.name}, ${(file.size / 1024 / 1024).toFixed(2)} MB)…`;
-  if (engineEl) engineEl.textContent = 'Sending to Groq Whisper STT engine…';
+  if (engineEl) engineEl.textContent = 'Transcribing…';
 
   try {
     if (!window.MedCoreAudioToText || !window.MedCoreAudioToText.uploadAudioFile) {
@@ -475,7 +475,7 @@ async function generateConsultationSummary() {
     }
   } catch(e) {
     loading.style.display = 'none';
-    body.innerHTML = '<p class="text-danger">Network error connecting to Groq AI.</p>';
+    body.innerHTML = '<p class="text-danger">Could not reach the AI service.</p>';
   }
 }
 

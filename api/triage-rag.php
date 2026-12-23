@@ -93,8 +93,9 @@ PROMPT;
 
 $parsed = null;
 $model = defined('GROQ_MODEL') ? GROQ_MODEL : 'qwen/qwen3.8-27b';
-[$httpCode, $resp] = mc_groq_post([
+[$httpCode, $resp] = mc_ai_post([
     'model' => $model,
+    'mc_json' => true,
     'messages' => [['role' => 'user', 'content' => $prompt]],
     'temperature' => 0.1,
     'max_tokens' => 650,

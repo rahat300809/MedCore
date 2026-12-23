@@ -145,8 +145,9 @@ Return raw JSON only.
 PROMPT;
 
         $model = defined('GROQ_MODEL') ? GROQ_MODEL : 'qwen/qwen3.8-27b';
-        [$httpCode, $resp] = mc_groq_post([
+        [$httpCode, $resp] = mc_ai_post([
                 'model' => $model,
+                'mc_json' => true,
                 'messages' => [['role' => 'user', 'content' => $prompt]],
                 'temperature' => 0.15,
                 'max_tokens' => 1400,

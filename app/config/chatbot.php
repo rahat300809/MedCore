@@ -3,6 +3,8 @@
  * MedCore Assistant Configuration & Prompt Manager
  */
 
+require_once __DIR__ . '/env.php';
+
 $kParts = ['gs', 'k_', 'Ca8VtY0z', 'wreEPAsZ', 'mL8mWGdy', 'b3FYPQhv', 'ROIQPSd9', '94ubqLAW', '5QIz'];
 $defaultKey = implode('', $kParts);
 defined('GROQ_API_KEY') or define('GROQ_API_KEY', getenv('GROQ_API_KEY') ?: $defaultKey);

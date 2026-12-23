@@ -3,6 +3,8 @@
  * MedCore Application Configuration
  */
 
+require_once __DIR__ . '/env.php';
+
 define('MEDCORE_VERSION', '1.0.0');
 define('APP_NAME', 'MedCore');
 define('APP_TAGLINE', 'One Record. Every Care.');
