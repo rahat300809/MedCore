@@ -2,3 +2,33 @@ Options -Indexes
 <FilesMatch "\.(sqlite|sql|md|docx|ini)$|^\.env">
     Require all denied
 </FilesMatch>
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # Block direct web access to internal directories (except logout helper)
+    RewriteCond %{REQUEST_URI} !^/app/helpers/logout\.php$
+    RewriteRule ^(app|database|storage|uploads|scratch|errors)(/|$) - [F,L]
+
+    # Route static assets to public/assets if not present at root
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteRule ^assets/(.*)$ public/assets/$1 [L]
+
+    # Route clean public PHP URLs (e.g., /scan-prescription.php, /book-doctor.php) to public/
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteCond %{DOCUMENT_ROOT}/public/$1 -f
+    RewriteRule ^(.+)$ public/$1 [L]
+
+    # Route extensionless URLs to .php or public/*.php
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteCond %{DOCUMENT_ROOT}/$1.php -f
+    RewriteRule ^(.+?)/?$ $1.php [L]
+
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteCond %{DOCUMENT_ROOT}/public/$1.php -f
+    RewriteRule ^(.+?)/?$ public/$1.php [L]
+</IfModule>
