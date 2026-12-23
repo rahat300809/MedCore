@@ -15,7 +15,7 @@ $categories = $db->query("SELECT DISTINCT category FROM hospital_lab_tests WHERE
 
 $pageTitle = 'Lab Test Price & Turnaround Tracker — MedCore';
 $pageDescription = 'Compare diagnostic test fees (BDT) and report turnaround times across accredited hospitals in Bangladesh.';
-require __DIR__ . '/../app/views/layout/public_head.php';
+require __DIR__ . '/../app/views/layout/head.php';
 require __DIR__ . '/../app/views/layout/public_header.php';
 ?>
 
