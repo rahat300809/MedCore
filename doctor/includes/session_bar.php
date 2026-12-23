@@ -362,13 +362,14 @@ if (!function_exists('renderExecutiveClinicalSummary')) {
         }
         ?>
         <div class="clinical-summary-box <?= $compact ? 'summary-compact' : '' ?>">
+          <?php if ($compact): ?>
           <div class="clinical-summary-header">
             <div>
               <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
                 <span class="lab-status info" style="font-weight:700">Executive Clinical Summary</span>
                 <span style="font-size:12px;color:var(--muted);font-weight:600">অতীত অসুখ ও চলতি ওষুধ</span>
               </div>
-              <h2 style="font-size:<?= $compact ? '18px' : '22px' ?>;font-weight:800;color:#0f172a;margin:6px 0 0">
+              <h2 style="font-size:18px;font-weight:800;color:#0f172a;margin:6px 0 0">
                 <?= htmlspecialchars($p['full_name'] ?? 'Patient') ?>
                 <span class="mc-mono" style="font-size:12.5px;font-weight:700;color:#0f766e;background:#f0fdfa;border:1px solid #ccfbf1;padding:2px 8px;border-radius:8px;margin-left:6px">
                   <?= htmlspecialchars($p['patient_uid'] ?? '') ?>
@@ -389,6 +390,7 @@ if (!function_exists('renderExecutiveClinicalSummary')) {
               <?php endif; ?>
             </div>
           </div>
+          <?php endif; ?>
 
           <!-- Alert Bar if critical allergies -->
           <?php if ($hasCriticalAllergy): ?>
@@ -454,14 +456,14 @@ if (!function_exists('renderExecutiveClinicalSummary')) {
             <?php else: ?>
               <div class="clinical-timeline-list">
                 <?php
-                $displayRxs = $compact ? array_slice($rxs, 0, 2) : $rxs;
-                foreach ($displayRxs as $rx):
+                $displayRxs = $compact ? array_slice($rxs, 0, 2) : array_slice($rxs, 0, 4);
+                foreach ($displayRxs as $rxIdx => $rx):
                 ?>
-                  <div class="clinical-timeline-card">
-                    <div class="timeline-header">
+                  <details class="clinical-timeline-card" <?= $rxIdx === 0 ? 'open' : '' ?> style="padding:.85rem 1rem">
+                    <summary class="timeline-header" style="cursor:pointer;list-style:none;margin-bottom:0">
                       <div class="timeline-disease">
                         <span class="disease-tag">DIAGNOSIS</span>
-                        <h4 class="disease-name"><?= htmlspecialchars($rx['diagnosis'] ?: 'General Consultation / Clinical Follow-up') ?></h4>
+                        <h4 class="disease-name" style="margin:.15rem 0"><?= htmlspecialchars($rx['diagnosis'] ?: 'General Consultation / Clinical Follow-up') ?></h4>
                         <div class="doctor-badge">
                           <i class="bi bi-person-check-fill"></i>
                           <span><?= htmlspecialchars(mc_dr($rx['doctor_name'] ?? 'Attending Physician')) ?></span>
@@ -469,13 +471,13 @@ if (!function_exists('renderExecutiveClinicalSummary')) {
                           <span><?= htmlspecialchars($rx['hospital_name'] ?? 'MedCore Affiliated Center') ?></span>
                         </div>
                       </div>
-                      <div class="timeline-time">
+                      <div class="timeline-time" style="text-align:right">
                         <span class="clinical-elapsed-badge" title="<?= date('d M Y, h:i A', strtotime($rx['created_at'])) ?>">
                           <i class="bi bi-clock-history"></i> <?= $rx['time_ago'] ?>
                         </span>
-                        <div class="exact-date"><?= date('d M Y', strtotime($rx['created_at'])) ?></div>
+                        <div class="exact-date"><?= date('d M Y', strtotime($rx['created_at'])) ?> · <?= count($rx['medicines'] ?? []) ?> med(s)</div>
                       </div>
-                    </div>
+                    </summary>
 
                     <!-- Medicines Prescribed for this Illness -->
                     <div class="timeline-meds">
@@ -536,7 +538,7 @@ if (!function_exists('renderExecutiveClinicalSummary')) {
                         <p><?= nl2br(htmlspecialchars($rx['advice'])) ?></p>
                       </div>
                     <?php endif; ?>
-                  </div>
+                  </details>
                 <?php endforeach; ?>
               </div>
             <?php endif; ?>

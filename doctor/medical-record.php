@@ -255,6 +255,8 @@ $extraHead = <<<'CSS'
 <style>
   .tab-pane { display:none; }
   .tab-pane.active { display:block; }
+  .active-patient-session-bar { position: relative !important; top: auto !important; z-index: 1 !important; }
+  .mc-tabs { flex-wrap: wrap !important; overflow-x: visible !important; gap: .4rem !important; }
   .record-stats { display:grid; gap:.75rem; grid-template-columns:repeat(2,1fr); margin-bottom:1rem; }
   @media (min-width:900px) { .record-stats { grid-template-columns:repeat(5,1fr); } }
 
