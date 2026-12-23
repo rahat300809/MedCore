@@ -276,9 +276,19 @@ require __DIR__ . '/../app/views/layout/portal_shell_start.php';
                           <?php if (!empty($t['result_uploaded_at'])): ?> · <?= date('d M Y, h:i A', strtotime($t['result_uploaded_at'])) ?><?php endif; ?>
                         </div>
                         <?php if (!empty($t['files'])): ?>
-                          <div style="display:flex;flex-wrap:wrap;gap:.4rem;margin-top:.4rem">
-                            <?php foreach ($t['files'] as $f): ?>
-                              <a class="mc-btn mc-btn-secondary mc-btn-sm" target="_blank" rel="noopener" href="<?= htmlspecialchars(mc_file_url('result_file_id', (int)$f['id'])) ?>"><i class="bi bi-file-earmark-arrow-down"></i> <?= htmlspecialchars($f['original_name'] ?: 'Open report') ?></a>
+                          <div style="display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.45rem;align-items:center">
+                            <?php foreach ($t['files'] as $f):
+                              $fUrl = mc_file_url('result_file_id', (int)$f['id']);
+                              $isImg = (($f['file_type'] ?? '') === 'IMAGE') || preg_match('/\.(jpe?g|png|webp)$/i', (string)($f['original_name'] ?? ''));
+                            ?>
+                              <div style="display:inline-flex;flex-direction:column;gap:.25rem">
+                                <?php if ($isImg): ?>
+                                  <a target="_blank" rel="noopener" href="<?= htmlspecialchars($fUrl) ?>" title="Click to view full image">
+                                    <img src="<?= htmlspecialchars($fUrl) ?>" alt="<?= htmlspecialchars($f['original_name'] ?: 'Lab report') ?>" style="max-width:140px;max-height:95px;border-radius:8px;border:1px solid #cbd5e1;object-fit:cover">
+                                  </a>
+                                <?php endif; ?>
+                                <a class="mc-btn mc-btn-secondary mc-btn-sm" target="_blank" rel="noopener" href="<?= htmlspecialchars($fUrl) ?>"><i class="bi bi-file-earmark-arrow-down"></i> <?= htmlspecialchars($f['original_name'] ?: 'Open report') ?></a>
+                              </div>
                             <?php endforeach; ?>
                           </div>
                         <?php endif; ?>

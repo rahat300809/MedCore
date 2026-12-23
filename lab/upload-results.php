@@ -142,21 +142,25 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['upload_result'])) {
             if (!is_dir($dir)) mkdir($dir, 0755, true);
 
             $fileCount = count($_FILES['result_files']['name']);
+            $allowedExts = array_unique(array_merge(ALLOWED_DOC_EXTENSIONS, ['doc', 'docx']));
             for ($i = 0; $i < $fileCount; $i++) {
                 if ($_FILES['result_files']['error'][$i] !== UPLOAD_ERR_OK) continue;
                 if ($_FILES['result_files']['size'][$i] > MAX_UPLOAD_SIZE_MB * 1024 * 1024) continue;
 
                 $origName = $_FILES['result_files']['name'][$i];
                 $ext = strtolower(pathinfo($origName, PATHINFO_EXTENSION));
-                if (!in_array($ext, ALLOWED_DOC_EXTENSIONS)) continue;
+                if (!in_array($ext, $allowedExts, true)) continue;
 
-                $fType = ($ext === 'pdf') ? 'PDF' : (in_array($ext, ['jpg','jpeg','png','webp']) ? 'IMAGE' : 'OTHER');
+                $fType = ($ext === 'pdf') ? 'PDF' : (in_array($ext, ['jpg','jpeg','png','webp'], true) ? 'IMAGE' : 'OTHER');
                 $fname = 'res_' . $labId . '_' . $testId . '_' . bin2hex(random_bytes(8)) . '.' . $ext;
                 $fpath = $dir . '/' . $fname;
+                $tmpPath = $_FILES['result_files']['tmp_name'][$i];
 
-                if (move_uploaded_file($_FILES['result_files']['tmp_name'][$i], $fpath)) {
-                    $rawBytes = @file_get_contents($fpath);
-                    $b64 = ($rawBytes !== false && strlen($rawBytes) <= 5 * 1024 * 1024) ? base64_encode($rawBytes) : null;
+                $rawBytes = @file_get_contents($tmpPath);
+                $b64 = ($rawBytes !== false && strlen($rawBytes) <= 5 * 1024 * 1024) ? base64_encode($rawBytes) : null;
+                $moved = @move_uploaded_file($tmpPath, $fpath);
+
+                if ($moved || $b64 !== null) {
                     $db->prepare("
                         INSERT INTO lab_result_files
                             (lab_test_result_id, file_path, original_name, file_type, file_size, file_base64)
