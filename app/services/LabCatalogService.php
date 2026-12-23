@@ -87,6 +87,7 @@ class LabCatalogService {
         self::ensureColumn($db, 'prescription_lab_orders', 'payment_method', $isSqlite ? 'VARCHAR(50) DEFAULT NULL' : 'VARCHAR(50) DEFAULT NULL');
         self::ensureColumn($db, 'prescription_lab_orders', 'paid_at', $isSqlite ? 'DATETIME DEFAULT NULL' : 'DATETIME DEFAULT NULL');
         self::ensureColumn($db, 'lab_order_tests', 'unit_price', $isSqlite ? 'REAL NOT NULL DEFAULT 0' : 'DECIMAL(10,2) NOT NULL DEFAULT 0.00');
+        self::ensureColumn($db, 'lab_result_files', 'file_base64', $isSqlite ? 'TEXT DEFAULT NULL' : 'LONGTEXT DEFAULT NULL');
 
         self::seedDefaultsIfEmpty($db);
     }

@@ -3,10 +3,12 @@ require_once __DIR__ . '/../app/config/app.php';
 require_once __DIR__ . '/../app/config/database.php';
 require_once __DIR__ . '/../app/middleware/AuthMiddleware.php';
 require_once __DIR__ . '/../app/services/AuditService.php';
+require_once __DIR__ . '/../app/services/LabCatalogService.php';
 
 requireLabContext();
 
 $db         = getDB();
+LabCatalogService::ensureSchema($db);
 $labId      = (int)$_SESSION['lab_id'];
 $hospitalId = (int)$_SESSION['hospital_id'];
 $orderId    = (int)($_GET['order_id'] ?? 0);
@@ -153,16 +155,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['upload_result'])) {
                 $fpath = $dir . '/' . $fname;
 
                 if (move_uploaded_file($_FILES['result_files']['tmp_name'][$i], $fpath)) {
+                    $rawBytes = @file_get_contents($fpath);
+                    $b64 = ($rawBytes !== false && strlen($rawBytes) <= 5 * 1024 * 1024) ? base64_encode($rawBytes) : null;
                     $db->prepare("
                         INSERT INTO lab_result_files
-                            (lab_test_result_id, file_path, original_name, file_type, file_size)
-                        VALUES (?, ?, ?, ?, ?)
+                            (lab_test_result_id, file_path, original_name, file_type, file_size, file_base64)
+                        VALUES (?, ?, ?, ?, ?, ?)
                     ")->execute([
                         $resultId,
                         'lab-results/' . $fname,
                         $origName,
                         $fType,
-                        $_FILES['result_files']['size'][$i]
+                        $_FILES['result_files']['size'][$i],
+                        $b64
                     ]);
                     $uploadedFiles++;
                 }

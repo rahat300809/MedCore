@@ -11,6 +11,7 @@ require_once __DIR__ . '/app/config/app.php';
 require_once __DIR__ . '/app/config/database.php';
 require_once __DIR__ . '/app/middleware/AuthMiddleware.php';
 require_once __DIR__ . '/app/services/AuditService.php';
+require_once __DIR__ . '/app/services/LabCatalogService.php';
 
 initSession();
 
@@ -36,8 +37,9 @@ if (!empty($_GET['report_id'])) {
     $stmt->execute([(int)$_GET['diag_id']]);
     $record = $stmt->fetch();
 } elseif (!empty($_GET['result_file_id'])) {
+    LabCatalogService::ensureSchema($db);
     $stmt = $db->prepare("
-        SELECT plo.patient_id, f.file_path, f.original_name AS label, r.uploaded_by, plo.hospital_id, r.laboratory_id
+        SELECT plo.patient_id, f.file_path, f.original_name AS label, f.file_base64, r.uploaded_by, plo.hospital_id, r.laboratory_id
         FROM lab_result_files f
         JOIN lab_test_results r ON r.id = f.lab_test_result_id
         JOIN lab_order_tests t ON t.id = r.lab_order_test_id
@@ -90,19 +92,26 @@ foreach ([UPLOAD_PATH, __DIR__ . '/storage/uploads', __DIR__ . '/public/uploads'
         break;
     }
 }
-if (!$target) {
+$inlineBytes = null;
+if (!$target && !empty($record['file_base64'])) {
+    $decoded = base64_decode((string)$record['file_base64'], true);
+    if ($decoded !== false && $decoded !== '') {
+        $inlineBytes = $decoded;
+    }
+}
+if (!$target && $inlineBytes === null) {
     mc_download_fail(404);
 }
 
 AuditService::log(AuditService::DOWNLOAD_REPORT, [
     'user_id' => $_SESSION['user_id'], 'patient_id' => $patientId,
-    'metadata' => ['file' => basename($target)],
+    'metadata' => ['file' => $target ? basename($target) : ($record['label'] ?? 'db_file')],
 ]);
 
-$ext = strtolower(pathinfo($target, PATHINFO_EXTENSION));
+$ext = strtolower(pathinfo($target ?: ($record['label'] ?: $relative), PATHINFO_EXTENSION));
 $mimes = ['pdf' => 'application/pdf', 'jpg' => 'image/jpeg', 'jpeg' => 'image/jpeg', 'png' => 'image/png', 'webp' => 'image/webp'];
 $name = preg_replace('/[^A-Za-z0-9._ -]+/', '_', (string)($record['label'] ?: 'medcore_document'));
-if (strtolower(pathinfo($name, PATHINFO_EXTENSION)) !== $ext) {
+if ($ext && strtolower(pathinfo($name, PATHINFO_EXTENSION)) !== $ext) {
     $name .= '.' . $ext;
 }
 
@@ -111,8 +120,12 @@ while (ob_get_level()) {
 }
 header('Content-Type: ' . ($mimes[$ext] ?? 'application/octet-stream'));
 header('Content-Disposition: ' . (isset($mimes[$ext]) ? 'inline' : 'attachment') . '; filename="' . $name . '"');
-header('Content-Length: ' . filesize($target));
+header('Content-Length: ' . ($target ? filesize($target) : strlen($inlineBytes)));
 header('X-Content-Type-Options: nosniff');
 header('Cache-Control: private, no-store');
-readfile($target);
+if ($target) {
+    readfile($target);
+} else {
+    echo $inlineBytes;
+}
 exit;

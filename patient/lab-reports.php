@@ -254,15 +254,32 @@ require __DIR__ . '/../app/views/layout/portal_shell_start.php';
                         </div>
                       </div>
                     <?php endif; ?>
-                    <?php if (!empty($t['result_summary'])): ?>
-                      <div style="color:var(--muted);margin-top:.2rem"><?= htmlspecialchars($t['result_summary']) ?></div>
+                    <?php if (!empty($t['result_id'])): ?>
+                      <div style="margin-top:.35rem;padding:.45rem .6rem;border-radius:8px;background:#f0fdf4;border:1px solid #bbf7d0">
+                        <div style="display:flex;flex-wrap:wrap;gap:.4rem;align-items:center;margin-bottom:.25rem">
+                          <span class="lab-status <?= ($t['result_status'] ?? '') === 'CRITICAL' ? 'danger' : (($t['result_status'] ?? '') === 'ABNORMAL' ? 'warn' : 'ok') ?>"><?= htmlspecialchars($t['result_status'] ?? 'NORMAL') ?></span>
+                          <?php if (!empty($t['result_value'])): ?>
+                            <span>Result: <b><?= htmlspecialchars($t['result_value']) ?></b><?= !empty($t['reference_range']) ? ' <span style="color:var(--muted)">(Ref: ' . htmlspecialchars($t['reference_range']) . ')</span>' : '' ?></span>
+                          <?php endif; ?>
+                        </div>
+                        <?php if (!empty($t['result_summary'])): ?>
+                          <div style="color:#1e293b;margin-top:.15rem"><?= nl2br(htmlspecialchars($t['result_summary'])) ?></div>
+                        <?php endif; ?>
+                        <div style="font-size:.76rem;color:var(--muted);margin-top:.25rem">
+                          <?php if (!empty($t['result_lab_name'])): ?>Lab: <strong><?= htmlspecialchars($t['result_lab_name']) ?></strong><?php endif; ?>
+                          <?php if (!empty($t['result_hospital_name'])): ?> · <?= htmlspecialchars($t['result_hospital_name']) ?><?php endif; ?>
+                          <?php if (!empty($t['technician_name'])): ?> · Tech: <?= htmlspecialchars($t['technician_name']) ?><?php endif; ?>
+                          <?php if (!empty($t['result_uploaded_at'])): ?> · <?= date('d M Y, h:i A', strtotime($t['result_uploaded_at'])) ?><?php endif; ?>
+                        </div>
+                        <?php if (!empty($t['files'])): ?>
+                          <div style="display:flex;flex-wrap:wrap;gap:.4rem;margin-top:.4rem">
+                            <?php foreach ($t['files'] as $f): ?>
+                              <a class="mc-btn mc-btn-secondary mc-btn-sm" target="_blank" rel="noopener" href="<?= htmlspecialchars(mc_file_url('result_file_id', (int)$f['id'])) ?>"><i class="bi bi-file-earmark-arrow-down"></i> <?= htmlspecialchars($f['original_name'] ?: 'Open report') ?></a>
+                            <?php endforeach; ?>
+                          </div>
+                        <?php endif; ?>
+                      </div>
                     <?php endif; ?>
-                    <?php if (!empty($t['result_value'])): ?>
-                      <div style="margin-top:.2rem">Result: <b><?= htmlspecialchars($t['result_value']) ?></b><?= !empty($t['reference_range']) ? ' <span style="color:var(--muted)">(normal ' . htmlspecialchars($t['reference_range']) . ')</span>' : '' ?></div>
-                    <?php endif; ?>
-                    <?php foreach ($t['files'] as $f): ?>
-                      <a class="mc-btn mc-btn-secondary mc-btn-sm" style="margin-top:.4rem" target="_blank" rel="noopener" href="<?= htmlspecialchars(mc_file_url('result_file_id', (int)$f['id'])) ?>"><i class="bi bi-file-earmark-arrow-down"></i> <?= htmlspecialchars($f['original_name'] ?: 'Open report') ?></a>
-                    <?php endforeach; ?>
                   </div>
                 <?php endforeach; ?>
               </div>
