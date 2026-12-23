@@ -76,21 +76,7 @@ PROMPT;
             'response_format' => ['type' => 'json_object']
         ];
 
-        $ch = curl_init(GROQ_API_URL);
-        curl_setopt_array($ch, [
-            CURLOPT_RETURNTRANSFER => true,
-            CURLOPT_POST           => true,
-            CURLOPT_POSTFIELDS     => json_encode($postData),
-            CURLOPT_HTTPHEADER     => [
-                'Authorization: Bearer ' . $apiKey,
-                'Content-Type: application/json'
-            ],
-            CURLOPT_TIMEOUT        => 12
-        ]);
-
-        $response = curl_exec($ch);
-        $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-        curl_close($ch);
+        [$httpCode, $response] = mc_groq_post($postData, 12);
 
         if ($httpCode === 200 && $response) {
             $data = json_decode($response, true);
@@ -257,21 +243,7 @@ PROMPT;
                 'max_tokens' => 2000
             ];
 
-            $ch = curl_init(GROQ_API_URL);
-            curl_setopt_array($ch, [
-                CURLOPT_RETURNTRANSFER => true,
-                CURLOPT_POST           => true,
-                CURLOPT_POSTFIELDS     => json_encode($postData),
-                CURLOPT_HTTPHEADER     => [
-                    'Authorization: Bearer ' . $apiKey,
-                    'Content-Type: application/json'
-                ],
-                CURLOPT_TIMEOUT        => 15
-            ]);
-
-            $response = curl_exec($ch);
-            $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-            curl_close($ch);
+            [$httpCode, $response] = mc_groq_post($postData, 15);
 
             if ($httpCode === 200 && $response) {
                 $data = json_decode($response, true);

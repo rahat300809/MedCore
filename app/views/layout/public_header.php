@@ -14,7 +14,7 @@ $brandHref = $scopeInfo ? $scopeInfo['home'] : (APP_URL . '/');
 <header class="mc-nav mc-nav-v2" id="mc-nav">
   <div class="mc-wrap mc-nav-inner">
     <a class="mc-brand" href="<?= htmlspecialchars($brandHref) ?>">
-      <span class="mc-brand-mark" aria-hidden="true">M</span>
+      <span class="mc-brand-mark" aria-hidden="true"><i class="bi bi-heart-pulse-fill"></i></span>
       <span class="mc-brand-text">
         <span class="mc-brand-name">Med<span>Core</span></span>
         <?php if ($scopeInfo): ?>
@@ -27,9 +27,8 @@ $brandHref = $scopeInfo ? $scopeInfo['home'] : (APP_URL . '/');
       <ul class="mc-nav-links">
         <li><a href="<?= htmlspecialchars($scopeInfo['home']) ?>">Overview</a></li>
         <?php if ($portalScope === 'patient'): ?>
-          <li><a href="<?= APP_URL ?>/book-doctor.php?portal=patient">Book serial</a></li>
-          <li><a href="<?= APP_URL ?>/scan-prescription.php?portal=patient">Scan Rx</a></li>
-          <li><a href="<?= APP_URL ?>/emergency.php?portal=patient">Emergency ICE</a></li>
+          <li><a href="<?= APP_URL ?>/book-doctor.php?portal=patient">Book a doctor</a></li>
+          <li><a href="<?= APP_URL ?>/scan-prescription.php?portal=patient">Scan prescription</a></li>
           <li><a href="<?= APP_URL ?>/patient/register.php">Register</a></li>
         <?php elseif ($portalScope === 'doctor'): ?>
           <li><a href="<?= APP_URL ?>/doctor/select-hospital.php">Select hospital</a></li>
@@ -42,10 +41,10 @@ $brandHref = $scopeInfo ? $scopeInfo['home'] : (APP_URL . '/');
 
       <div class="mc-nav-actions">
         <?php if ($portalScope === 'patient'): ?>
-          <a class="mc-btn mc-btn-ghost mc-btn-sm" href="<?= APP_URL ?>/emergency.php?portal=patient">ICE</a>
+          <a class="mc-btn mc-btn-ghost mc-btn-sm mc-hide-sm" href="<?= APP_URL ?>/emergency.php?portal=patient">Emergency card</a>
         <?php endif; ?>
         <a class="mc-btn mc-btn-primary mc-btn-sm" href="<?= htmlspecialchars($scopeInfo['login']) ?>">Sign in</a>
-        <button type="button" class="mc-menu-btn" id="mc-menu-btn" aria-label="Menu"><i class="bi bi-list"></i></button>
+        <button type="button" class="mc-menu-btn" id="mc-menu-btn" aria-label="Menu" aria-controls="mc-menu" aria-expanded="false"><i class="bi bi-list"></i></button>
       </div>
     <?php else: ?>
       <ul class="mc-nav-links">
@@ -53,15 +52,15 @@ $brandHref = $scopeInfo ? $scopeInfo['home'] : (APP_URL . '/');
         <li><a href="<?= APP_URL ?>/doctor">Doctors</a></li>
         <li><a href="<?= APP_URL ?>/hospital">Hospitals</a></li>
         <li><a href="<?= APP_URL ?>/lab">Labs</a></li>
-        <li><a href="<?= APP_URL ?>/scan-prescription.php">Scan Rx</a></li>
-        <li><a href="<?= APP_URL ?>/book-doctor.php">Book</a></li>
-        <li><a href="<?= APP_URL ?>/docs.php">Docs</a></li>
+        <li><a href="<?= APP_URL ?>/scan-prescription.php">Scan prescription</a></li>
+        <li><a href="<?= APP_URL ?>/book-doctor.php">Book a doctor</a></li>
+        <li><a href="<?= APP_URL ?>/docs.php">Help</a></li>
       </ul>
 
       <div class="mc-nav-actions">
-        <a class="mc-btn mc-btn-ghost mc-btn-sm" href="<?= APP_URL ?>/emergency.php">ICE</a>
-        <a class="mc-btn mc-btn-primary mc-btn-sm" href="<?= APP_URL ?>/role-selection.php">Login</a>
-        <button type="button" class="mc-menu-btn" id="mc-menu-btn" aria-label="Menu"><i class="bi bi-list"></i></button>
+        <a class="mc-btn mc-btn-ghost mc-btn-sm mc-hide-sm" href="<?= APP_URL ?>/emergency.php">Emergency card</a>
+        <a class="mc-btn mc-btn-primary mc-btn-sm" href="<?= APP_URL ?>/role-selection.php">Sign in</a>
+        <button type="button" class="mc-menu-btn" id="mc-menu-btn" aria-label="Menu" aria-controls="mc-menu" aria-expanded="false"><i class="bi bi-list"></i></button>
       </div>
     <?php endif; ?>
   </div>
@@ -70,8 +69,8 @@ $brandHref = $scopeInfo ? $scopeInfo['home'] : (APP_URL . '/');
     <?php if ($scopeInfo): ?>
       <a href="<?= htmlspecialchars($scopeInfo['home']) ?>">Overview</a>
       <?php if ($portalScope === 'patient'): ?>
-        <a href="<?= APP_URL ?>/book-doctor.php?portal=patient">Book serial</a>
-        <a href="<?= APP_URL ?>/emergency.php?portal=patient">Emergency ICE</a>
+        <a href="<?= APP_URL ?>/book-doctor.php?portal=patient">Book a doctor</a>
+        <a href="<?= APP_URL ?>/emergency.php?portal=patient">Emergency card</a>
         <a href="<?= APP_URL ?>/patient/register.php">Create account</a>
       <?php endif; ?>
       <a href="<?= htmlspecialchars($scopeInfo['login']) ?>">Sign in</a>
@@ -80,10 +79,11 @@ $brandHref = $scopeInfo ? $scopeInfo['home'] : (APP_URL . '/');
       <a href="<?= APP_URL ?>/doctor">Doctors</a>
       <a href="<?= APP_URL ?>/hospital">Hospitals</a>
       <a href="<?= APP_URL ?>/lab">Labs</a>
-      <a href="<?= APP_URL ?>/book-doctor.php">Book serial</a>
-      <a href="<?= APP_URL ?>/docs.php">Docs</a>
-      <a href="<?= APP_URL ?>/emergency.php">ICE</a>
-      <a href="<?= APP_URL ?>/role-selection.php">Portal login</a>
+      <a href="<?= APP_URL ?>/scan-prescription.php">Scan prescription</a>
+      <a href="<?= APP_URL ?>/book-doctor.php">Book a doctor</a>
+      <a href="<?= APP_URL ?>/docs.php">Help</a>
+      <a href="<?= APP_URL ?>/emergency.php">Emergency card</a>
+      <a href="<?= APP_URL ?>/role-selection.php">Sign in</a>
     <?php endif; ?>
   </div>
 </header>

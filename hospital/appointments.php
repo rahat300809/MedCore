@@ -103,6 +103,7 @@ $stmtAppointments = $db->prepare("
     WHERE {$whereSql}
     ORDER BY 
         a.appointment_date DESC,
+        CASE WHEN a.status IN ('COMPLETED', 'CANCELLED') THEN 1 ELSE 0 END ASC,
         CASE WHEN a.priority = 'EMERGENCY' THEN 1 WHEN a.priority = 'URGENT' THEN 2 ELSE 3 END ASC,
         a.serial_number ASC
 ");

@@ -1,21 +1,39 @@
 <?php
 require_once dirname(__DIR__) . '/media.php';
 
+/** Numbers shown beside the patient menu: waiting access requests and unread notifications. */
+function mc_patient_nav_counts(): array {
+    $out = ['requests' => 0, 'unread' => 0];
+    if (empty($_SESSION['patient_id']) || empty($_SESSION['user_id']) || !function_exists('getDB')) return $out;
+    try {
+        $st = getDB()->prepare("SELECT COUNT(*) FROM access_requests WHERE patient_id = ? AND status = 'PENDING' AND (expires_at IS NULL OR expires_at > NOW())");
+        $st->execute([(int)$_SESSION['patient_id']]);
+        $out['requests'] = (int)$st->fetchColumn();
+        $st = getDB()->prepare('SELECT COUNT(*) FROM notifications WHERE user_id = ? AND is_read = 0');
+        $st->execute([(int)$_SESSION['user_id']]);
+        $out['unread'] = (int)$st->fetchColumn();
+    } catch (\Throwable $e) {
+        error_log('Menu counts unavailable: ' . $e->getMessage());
+    }
+    return $out;
+}
+
 function mc_patient_nav(string $active = ''): array {
+    $counts = mc_patient_nav_counts();
     $uid = $_SESSION['patient_uid'] ?? 'PT-000001';
     $items = [
-        ['key' => 'dashboard', 'href' => APP_URL . '/patient/dashboard.php', 'label' => 'ড্যাশবোর্ড', 'hint' => 'সব এক নজরে', 'icon' => 'bi-grid-1x2-fill'],
-        ['key' => 'sidekick', 'href' => APP_URL . '/patient/sidekick.php', 'label' => 'Sidekick AI', 'hint' => 'পেশেন্ট অ্যাডভোকেট', 'icon' => 'bi-shield-heart-fill'],
-        ['key' => 'prescriptions', 'href' => APP_URL . '/patient/prescriptions.php', 'label' => 'প্রেসক্রিপশন', 'hint' => 'ওষুধের তালিকা', 'icon' => 'bi-file-earmark-medical-fill'],
-        ['key' => 'rx_audit', 'href' => APP_URL . '/patient/prescription-audit.php', 'label' => 'Rx Audit', 'hint' => 'রিপোর্ট ও ওষুধ যাচাই', 'icon' => 'bi-shield-check'],
-        ['key' => 'medications', 'href' => APP_URL . '/patient/medications.php', 'label' => 'ওষুধ', 'hint' => 'কখন কী খাবেন', 'icon' => 'bi-capsule'],
-        ['key' => 'labs', 'href' => APP_URL . '/patient/lab-reports.php', 'label' => 'ল্যাব রিপোর্ট', 'hint' => 'টোকেন ও রেজাল্ট', 'icon' => 'bi-eyedropper'],
-        ['key' => 'appointments', 'href' => APP_URL . '/patient/appointments.php', 'label' => 'অ্যাপয়েন্টমেন্ট', 'hint' => 'সিরিয়াল দেখুন', 'icon' => 'bi-calendar2-check-fill'],
-        ['key' => 'consent', 'href' => APP_URL . '/patient/consent-requests.php', 'label' => 'সম্মতি', 'hint' => 'ডাক্তার অ্যাক্সেস', 'icon' => 'bi-shield-check'],
-        ['key' => 'timeline', 'href' => APP_URL . '/patient/timeline.php', 'label' => 'টাইমলাইন', 'hint' => 'স্বাস্থ্য ইতিহাস', 'icon' => 'bi-clock-history'],
-        ['key' => 'notifications', 'href' => APP_URL . '/patient/notifications.php', 'label' => 'নোটিফিকেশন', 'hint' => 'সতর্কতা ও আপডেট', 'icon' => 'bi-bell-fill'],
-        ['key' => 'profile', 'href' => APP_URL . '/patient/profile.php', 'label' => 'প্রোফাইল', 'hint' => 'নিজের তথ্য', 'icon' => 'bi-person-badge'],
-        ['key' => 'ice', 'href' => APP_URL . '/emergency.php?uid=' . urlencode($uid), 'label' => 'ICE কার্ড', 'hint' => 'জরুরি তথ্য', 'icon' => 'bi-heart-pulse-fill'],
+        ['key' => 'dashboard', 'href' => APP_URL . '/patient/dashboard.php', 'label' => 'Home', 'bn' => 'হোম', 'icon' => 'bi-house-door', 'group' => '', 'tab' => 'Home'],
+        ['key' => 'prescriptions', 'href' => APP_URL . '/patient/prescriptions.php', 'label' => 'Prescriptions', 'bn' => 'প্রেসক্রিপশন', 'icon' => 'bi-file-earmark-medical', 'group' => 'My health'],
+        ['key' => 'medications', 'href' => APP_URL . '/patient/medications.php', 'label' => 'Medicines', 'bn' => 'ওষুধ', 'icon' => 'bi-capsule', 'group' => 'My health', 'tab' => 'Medicines'],
+        ['key' => 'labs', 'href' => APP_URL . '/patient/lab-reports.php', 'label' => 'Lab reports', 'bn' => 'রিপোর্ট', 'icon' => 'bi-clipboard2-pulse', 'group' => 'My health', 'tab' => 'Reports'],
+        ['key' => 'timeline', 'href' => APP_URL . '/patient/timeline.php', 'label' => 'Health history', 'bn' => 'ইতিহাস', 'icon' => 'bi-clock-history', 'group' => 'My health'],
+        ['key' => 'appointments', 'href' => APP_URL . '/patient/appointments.php', 'label' => 'Appointments', 'bn' => 'সিরিয়াল', 'icon' => 'bi-calendar2-check', 'group' => 'Care and access', 'tab' => 'Visits'],
+        ['key' => 'consent', 'href' => APP_URL . '/patient/consent-requests.php', 'label' => 'Doctor access', 'bn' => 'সম্মতি', 'icon' => 'bi-shield-lock', 'group' => 'Care and access', 'badge' => $counts['requests'] ?: null],
+        ['key' => 'ice', 'href' => APP_URL . '/emergency.php?uid=' . urlencode($uid), 'label' => 'Emergency card', 'bn' => 'জরুরি', 'icon' => 'bi-heart-pulse', 'group' => 'Care and access'],
+        ['key' => 'sidekick', 'href' => APP_URL . '/patient/sidekick.php', 'label' => 'Visit helper', 'bn' => 'সাইডকিক', 'icon' => 'bi-chat-heart', 'group' => 'AI helpers'],
+        ['key' => 'rx_audit', 'href' => APP_URL . '/patient/prescription-audit.php', 'label' => 'Medicine check', 'bn' => 'যাচাই', 'icon' => 'bi-shield-check', 'group' => 'AI helpers'],
+        ['key' => 'notifications', 'href' => APP_URL . '/patient/notifications.php', 'label' => 'Notifications', 'bn' => 'বার্তা', 'icon' => 'bi-bell', 'group' => 'Account', 'badge' => $counts['unread'] ?: null],
+        ['key' => 'profile', 'href' => APP_URL . '/patient/profile.php', 'label' => 'Profile', 'bn' => 'প্রোফাইল', 'icon' => 'bi-person', 'group' => 'Account'],
     ];
     foreach ($items as &$item) {
         $item['active'] = ($item['key'] === $active);
@@ -25,14 +43,14 @@ function mc_patient_nav(string $active = ''): array {
 
 function mc_doctor_nav(string $active = '', int $waitingCount = 0): array {
     $items = [
-        ['key' => 'dashboard', 'href' => APP_URL . '/doctor/dashboard.php', 'label' => 'ড্যাশবোর্ড', 'hint' => 'চেম্বার সারাংশ', 'icon' => 'bi-grid-1x2-fill'],
-        ['key' => 'code_blue', 'href' => APP_URL . '/doctor/code-blue.php', 'label' => 'Code Blue ACLS', 'hint' => 'কার্ডিয়াক অ্যারেস্ট AI', 'icon' => 'bi-lightning-charge-fill'],
-        ['key' => 'queue', 'href' => APP_URL . '/doctor/queue.php', 'label' => 'লাইভ কিউ', 'hint' => 'রোগী ডাকুন', 'icon' => 'bi-people-fill', 'badge' => $waitingCount > 0 ? $waitingCount : null],
-        ['key' => 'search', 'href' => APP_URL . '/doctor/patient-search.php', 'label' => 'রোগী খুঁজুন', 'hint' => 'UID / Phone / NID', 'icon' => 'bi-search'],
-        ['key' => 'consultations', 'href' => APP_URL . '/doctor/consultations.php', 'label' => 'কনসালটেশন', 'hint' => 'রোগী ইতিহাস', 'icon' => 'bi-clipboard2-pulse-fill'],
-        ['key' => 'prescriptions', 'href' => APP_URL . '/doctor/prescriptions.php', 'label' => 'প্রেসক্রিপশন', 'hint' => 'লিখুন / দেখুন', 'icon' => 'bi-file-earmark-plus-fill'],
-        ['key' => 'reports', 'href' => APP_URL . '/doctor/reports.php', 'label' => 'রিপোর্ট', 'hint' => 'প্র্যাকটিস অ্যানালিটিক্স', 'icon' => 'bi-graph-up-arrow'],
-        ['key' => 'affiliation', 'href' => APP_URL . '/doctor/request-affiliation.php', 'label' => 'অ্যাফিলিয়েশন', 'hint' => 'হাসপাতাল সংযোগ', 'icon' => 'bi-building-add'],
+        ['key' => 'dashboard', 'href' => APP_URL . '/doctor/dashboard.php', 'label' => 'Home', 'bn' => 'হোম', 'icon' => 'bi-house-door', 'group' => '', 'tab' => 'Home'],
+        ['key' => 'queue', 'href' => APP_URL . '/doctor/queue.php', 'label' => 'Live queue', 'bn' => 'লাইভ কিউ', 'icon' => 'bi-people', 'group' => 'Today', 'tab' => 'Queue', 'badge' => $waitingCount > 0 ? $waitingCount : null],
+        ['key' => 'search', 'href' => APP_URL . '/doctor/patient-search.php', 'label' => 'Find patient', 'bn' => 'রোগী খুঁজুন', 'icon' => 'bi-search', 'group' => 'Today', 'tab' => 'Patients'],
+        ['key' => 'code_blue', 'href' => APP_URL . '/doctor/code-blue.php', 'label' => 'Code Blue', 'bn' => 'জরুরি', 'icon' => 'bi-lightning-charge', 'group' => 'Today'],
+        ['key' => 'prescriptions', 'href' => APP_URL . '/doctor/prescriptions.php', 'label' => 'Prescriptions', 'bn' => 'প্রেসক্রিপশন', 'icon' => 'bi-file-earmark-medical', 'group' => 'Records', 'tab' => 'Rx'],
+        ['key' => 'consultations', 'href' => APP_URL . '/doctor/consultations.php', 'label' => 'Consultations', 'bn' => 'কনসালটেশন', 'icon' => 'bi-clipboard2-pulse', 'group' => 'Records'],
+        ['key' => 'reports', 'href' => APP_URL . '/doctor/reports.php', 'label' => 'Practice reports', 'bn' => 'রিপোর্ট', 'icon' => 'bi-graph-up', 'group' => 'Practice'],
+        ['key' => 'affiliation', 'href' => APP_URL . '/doctor/request-affiliation.php', 'label' => 'My hospitals', 'bn' => 'হাসপাতাল', 'icon' => 'bi-building', 'group' => 'Practice'],
     ];
     foreach ($items as &$item) {
         $item['active'] = ($item['key'] === $active);
@@ -41,17 +59,26 @@ function mc_doctor_nav(string $active = '', int $waitingCount = 0): array {
 }
 
 function mc_hospital_nav(string $active = '', int $pendingAffils = 0): array {
+    if (!empty($_SESSION['hospital_id']) && function_exists('getDB')) {
+        try {
+            $st = getDB()->prepare("SELECT COUNT(*) FROM doctor_hospitals WHERE hospital_id = ? AND status = 'PENDING'");
+            $st->execute([(int)$_SESSION['hospital_id']]);
+            $pendingAffils = (int)$st->fetchColumn();
+        } catch (\Throwable $e) {
+            error_log('Menu count unavailable: ' . $e->getMessage());
+        }
+    }
     $items = [
-        ['key' => 'dashboard', 'href' => APP_URL . '/hospital/dashboard.php', 'label' => 'ড্যাশবোর্ড', 'hint' => 'OPD সারাংশ', 'icon' => 'bi-grid-1x2-fill'],
-        ['key' => 'code_blue', 'href' => APP_URL . '/hospital/code-blue.php', 'label' => 'Code Blue ER', 'hint' => 'কার্ডিয়াক অ্যারেস্ট AI', 'icon' => 'bi-lightning-charge-fill'],
-        ['key' => 'appointments', 'href' => APP_URL . '/hospital/appointments.php', 'label' => 'রিসেপশন', 'hint' => 'চেক-ইন ও কিউ', 'icon' => 'bi-calendar2-check'],
-        ['key' => 'doctors', 'href' => APP_URL . '/hospital/doctors.php', 'label' => 'ডাক্তার রোস্টার', 'hint' => 'অ্যাফিলিয়েটেড ডাক্তার', 'icon' => 'bi-person-badge-fill', 'badge' => $pendingAffils > 0 ? $pendingAffils : null],
-        ['key' => 'affiliations', 'href' => APP_URL . '/hospital/affiliations.php', 'label' => 'অ্যাফিলিয়েশন', 'hint' => 'অনুমোদন ও ইতিহাস', 'icon' => 'bi-clock-history'],
-        ['key' => 'diagnostics', 'href' => APP_URL . '/hospital/diagnostics.php', 'label' => 'ডায়াগনস্টিকস', 'hint' => 'ইমেজিং ও রিপোর্ট', 'icon' => 'bi-file-earmark-medical'],
-        ['key' => 'labs', 'href' => APP_URL . '/hospital/laboratories.php', 'label' => 'ল্যাব নেটওয়ার্ক', 'hint' => 'অনুমোদিত ল্যাব', 'icon' => 'bi-eyedropper'],
-        ['key' => 'departments', 'href' => APP_URL . '/hospital/departments.php', 'label' => 'ডিপার্টমেন্ট', 'hint' => 'বিভাগ', 'icon' => 'bi-diagram-3'],
-        ['key' => 'consultations', 'href' => APP_URL . '/hospital/consultations.php', 'label' => 'কনসালটেশন', 'hint' => 'পরামর্শ রেকর্ড', 'icon' => 'bi-clipboard2-pulse-fill'],
-        ['key' => 'settings', 'href' => APP_URL . '/hospital/settings.php', 'label' => 'সেটিংস', 'hint' => 'হাসপাতাল তথ্য', 'icon' => 'bi-gear'],
+        ['key' => 'dashboard', 'href' => APP_URL . '/hospital/dashboard.php', 'label' => 'Home', 'bn' => 'হোম', 'icon' => 'bi-house-door', 'group' => '', 'tab' => 'Home'],
+        ['key' => 'appointments', 'href' => APP_URL . '/hospital/appointments.php', 'label' => 'Reception', 'bn' => 'রিসেপশন', 'icon' => 'bi-calendar2-check', 'group' => 'Daily work', 'tab' => 'Reception'],
+        ['key' => 'diagnostics', 'href' => APP_URL . '/hospital/diagnostics.php', 'label' => 'Imaging', 'bn' => 'ডায়াগনস্টিকস', 'icon' => 'bi-file-earmark-medical', 'group' => 'Daily work', 'tab' => 'Imaging'],
+        ['key' => 'consultations', 'href' => APP_URL . '/hospital/consultations.php', 'label' => 'Consultations', 'bn' => 'কনসালটেশন', 'icon' => 'bi-clipboard2-pulse', 'group' => 'Daily work'],
+        ['key' => 'code_blue', 'href' => APP_URL . '/hospital/code-blue.php', 'label' => 'Code Blue', 'bn' => 'জরুরি', 'icon' => 'bi-lightning-charge', 'group' => 'Daily work'],
+        ['key' => 'doctors', 'href' => APP_URL . '/hospital/doctors.php', 'label' => 'Doctors', 'bn' => 'ডাক্তার', 'icon' => 'bi-person-badge', 'group' => 'People and partners', 'tab' => 'Doctors'],
+        ['key' => 'affiliations', 'href' => APP_URL . '/hospital/affiliations.php', 'label' => 'Doctor requests', 'bn' => 'অনুরোধ', 'icon' => 'bi-person-plus', 'group' => 'People and partners', 'badge' => $pendingAffils > 0 ? $pendingAffils : null],
+        ['key' => 'labs', 'href' => APP_URL . '/hospital/laboratories.php', 'label' => 'Laboratories', 'bn' => 'ল্যাব', 'icon' => 'bi-droplet', 'group' => 'People and partners'],
+        ['key' => 'departments', 'href' => APP_URL . '/hospital/departments.php', 'label' => 'Departments', 'bn' => 'বিভাগ', 'icon' => 'bi-diagram-3', 'group' => 'Setup'],
+        ['key' => 'settings', 'href' => APP_URL . '/hospital/settings.php', 'label' => 'Settings', 'bn' => 'সেটিংস', 'icon' => 'bi-gear', 'group' => 'Setup'],
     ];
     foreach ($items as &$item) {
         $item['active'] = ($item['key'] === $active);
@@ -60,11 +87,11 @@ function mc_hospital_nav(string $active = '', int $pendingAffils = 0): array {
 }
 
 function mc_lab_nav(string $active = ''): array {
+    if ($active === 'upload') $active = 'search'; // results are uploaded from an order
     $items = [
-        ['key' => 'dashboard', 'href' => APP_URL . '/lab/dashboard.php', 'label' => 'ড্যাশবোর্ড', 'hint' => 'আজকের কাজ', 'icon' => 'bi-grid-1x2-fill'],
-        ['key' => 'search', 'href' => APP_URL . '/lab/search-token.php', 'label' => 'টোকেন সার্চ', 'hint' => 'LT-XXXXX', 'icon' => 'bi-search'],
-        ['key' => 'upload', 'href' => APP_URL . '/lab/upload-results.php', 'label' => 'রিপোর্ট আপলোড', 'hint' => 'PDF / values', 'icon' => 'bi-upload'],
-        ['key' => 'reports', 'href' => APP_URL . '/lab/reports.php', 'label' => 'অর্ডার লিস্ট', 'hint' => 'সব টোকেন', 'icon' => 'bi-list-ul'],
+        ['key' => 'dashboard', 'href' => APP_URL . '/lab/dashboard.php', 'label' => 'Home', 'bn' => 'হোম', 'icon' => 'bi-house-door', 'group' => '', 'tab' => 'Home'],
+        ['key' => 'search', 'href' => APP_URL . '/lab/search-token.php', 'label' => 'Find order', 'bn' => 'টোকেন', 'icon' => 'bi-search', 'group' => '', 'tab' => 'Find order'],
+        ['key' => 'reports', 'href' => APP_URL . '/lab/reports.php', 'label' => 'All orders', 'bn' => 'অর্ডার', 'icon' => 'bi-list-ul', 'group' => '', 'tab' => 'Orders'],
     ];
     foreach ($items as &$item) {
         $item['active'] = ($item['key'] === $active);
@@ -73,15 +100,22 @@ function mc_lab_nav(string $active = ''): array {
 }
 
 function mc_admin_nav(string $active = '', int $pendingDoctors = 0, int $pendingHospitals = 0, int $pendingAffils = 0): array {
+    // The menu shows the same waiting counts on every admin page
+    $waiting = static function (string $sql): int {
+        try { return (int)getDB()->query($sql)->fetchColumn(); } catch (\Throwable $e) { return 0; }
+    };
+    $pendingDoctors   = $waiting("SELECT COUNT(*) FROM doctors WHERE verification_status = 'PENDING'");
+    $pendingHospitals = $waiting("SELECT COUNT(*) FROM hospitals WHERE verification_status = 'PENDING'");
+    $pendingLabs      = $waiting("SELECT COUNT(*) FROM laboratories WHERE verification_status = 'PENDING'");
     $items = [
-        ['key' => 'dashboard', 'href' => APP_URL . '/admin/dashboard.php', 'label' => 'System Dashboard', 'icon' => 'bi-grid-1x2-fill'],
-        ['key' => 'doctors', 'href' => APP_URL . '/admin/doctors.php', 'label' => 'Doctors', 'icon' => 'bi-person-badge-fill', 'badge' => $pendingDoctors > 0 ? $pendingDoctors : null],
-        ['key' => 'hospitals', 'href' => APP_URL . '/admin/hospitals.php', 'label' => 'Hospitals', 'icon' => 'bi-building-fill-check', 'badge' => $pendingHospitals > 0 ? $pendingHospitals : null],
-        ['key' => 'laboratories', 'href' => APP_URL . '/admin/laboratories.php', 'label' => 'Laboratories', 'icon' => 'bi-eyedropper'],
-        ['key' => 'affiliations', 'href' => APP_URL . '/admin/affiliations.php', 'label' => 'Affiliations', 'icon' => 'bi-diagram-3-fill', 'badge' => $pendingAffils > 0 ? $pendingAffils : null],
-        ['key' => 'patients', 'href' => APP_URL . '/admin/patients.php', 'label' => 'Patients', 'icon' => 'bi-people-fill'],
-        ['key' => 'audit', 'href' => APP_URL . '/admin/audit-logs.php', 'label' => 'Audit Logs', 'icon' => 'bi-shield-check'],
-        ['key' => 'chatbot', 'href' => APP_URL . '/admin/chatbot-settings.php', 'label' => 'Chatbot AI', 'icon' => 'bi-robot'],
+        ['key' => 'dashboard', 'href' => APP_URL . '/admin/dashboard.php', 'label' => 'Home', 'bn' => '', 'icon' => 'bi-house-door', 'group' => '', 'tab' => 'Home'],
+        ['key' => 'doctors', 'href' => APP_URL . '/admin/doctors.php', 'label' => 'Doctors', 'bn' => '', 'icon' => 'bi-person-badge', 'group' => 'Verify and manage', 'tab' => 'Doctors', 'badge' => $pendingDoctors > 0 ? $pendingDoctors : null],
+        ['key' => 'hospitals', 'href' => APP_URL . '/admin/hospitals.php', 'label' => 'Hospitals', 'bn' => '', 'icon' => 'bi-building', 'group' => 'Verify and manage', 'tab' => 'Hospitals', 'badge' => $pendingHospitals > 0 ? $pendingHospitals : null],
+        ['key' => 'laboratories', 'href' => APP_URL . '/admin/laboratories.php', 'label' => 'Laboratories', 'bn' => '', 'icon' => 'bi-droplet', 'group' => 'Verify and manage', 'tab' => 'Labs', 'badge' => $pendingLabs > 0 ? $pendingLabs : null],
+        ['key' => 'affiliations', 'href' => APP_URL . '/admin/affiliations.php', 'label' => 'Doctor and hospital links', 'bn' => '', 'icon' => 'bi-diagram-3', 'group' => 'Verify and manage', 'badge' => $pendingAffils > 0 ? $pendingAffils : null],
+        ['key' => 'patients', 'href' => APP_URL . '/admin/patients.php', 'label' => 'Patients', 'bn' => '', 'icon' => 'bi-people', 'group' => 'Oversight'],
+        ['key' => 'audit', 'href' => APP_URL . '/admin/audit-logs.php', 'label' => 'Audit log', 'bn' => '', 'icon' => 'bi-shield-check', 'group' => 'Oversight'],
+        ['key' => 'chatbot', 'href' => APP_URL . '/admin/chatbot-settings.php', 'label' => 'Assistant settings', 'bn' => '', 'icon' => 'bi-chat-dots', 'group' => 'Oversight'],
     ];
     foreach ($items as &$item) {
         $item['active'] = ($item['key'] === $active);

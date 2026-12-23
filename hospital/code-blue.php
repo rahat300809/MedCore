@@ -103,8 +103,7 @@ require __DIR__ . '/../app/views/layout/portal_shell_start.php';
   </div>
 
   <div class="mc-alert mc-alert-info" style="margin-bottom:1rem">
-    <strong>Demo note:</strong> ACLS event ledger is session-local in this prototype (export CSV / generate report).
-    Persistence to the EHR chart is the production roadmap — judges can still verify Whisper → structured interventions → run sheet live.
+    <strong>Not saved automatically:</strong> this log stays in this browser tab only. Export the CSV or report before you close the page, then add it to the patient's record.
   </div>
 
   <!-- 2. AI VOICE-TO-TEXT CO-PILOT BAR -->

@@ -20,11 +20,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['upload_report'])) {
     $testDate       = trim($_POST['test_date'] ?? date('Y-m-d'));
     $summary        = trim($_POST['result_summary'] ?? '');
 
+    $upload    = $_FILES['report_file'] ?? null;
+    $hasUpload = $upload && $upload['error'] !== UPLOAD_ERR_NO_FILE;
+    $parsed    = DateTime::createFromFormat('!Y-m-d', $testDate);
+
     if (empty($reportName)) {
         $error = 'Please provide the report or test name.';
+    } elseif (!$parsed || $parsed->format('Y-m-d') !== $testDate || $testDate > date('Y-m-d')) {
+        $error = 'Please choose a valid test date that is not in the future.';
+    } elseif (!$hasUpload && $summary === '') {
+        $error = 'Attach the report file or write a short summary of the result.';
+    } elseif ($hasUpload && ($problem = mc_upload_problem($upload['name'], (int)$upload['error'], (int)$upload['size']))) {
+        $error = $problem;
     } else {
         $filePath = null;
-        if (isset($_FILES['report_file']) && $_FILES['report_file']['error'] === UPLOAD_ERR_OK) {
+        if ($hasUpload) {
             $file = $_FILES['report_file'];
             $ext = strtolower(pathinfo($file['name'], PATHINFO_EXTENSION));
             if (in_array($ext, ALLOWED_DOC_EXTENSIONS)) {
@@ -32,7 +42,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['upload_report'])) {
                 if (!is_dir($dir)) {
                     mkdir($dir, 0755, true);
                 }
-                $filename = 'lab_' . $patientId . '_' . time() . '.' . $ext;
+                $filename = 'lab_' . $patientId . '_' . bin2hex(random_bytes(8)) . '.' . $ext;
                 $target = $dir . '/' . $filename;
                 if (move_uploaded_file($file['tmp_name'], $target)) {
                     $filePath = 'lab-reports/' . $filename;
@@ -147,12 +157,11 @@ foreach ($diagnostics as $d) {
 }
 
 
-$activeTab = $_GET['tab'] ?? 'orders';
+$activeTab = $_GET['tab'] ?? (isset($_POST['upload_report']) ? 'uploads' : 'orders');
 $csrf = generateCsrfToken();
 $doctorLabel = static function (?string $name): string {
     if (!$name) return '—';
-    $clean = preg_replace('/^\s*Dr\.?\s+/i', '', trim($name)) ?: $name;
-    return 'Dr. ' . $clean;
+    return mc_dr($name);
 };
 
 require_once __DIR__ . '/../app/views/portal/navs.php';
@@ -209,6 +218,12 @@ require __DIR__ . '/../app/views/layout/portal_shell_start.php';
                     <?php if (!empty($t['result_summary'])): ?>
                       <div style="color:var(--muted);margin-top:.2rem"><?= htmlspecialchars($t['result_summary']) ?></div>
                     <?php endif; ?>
+                    <?php if (!empty($t['result_value'])): ?>
+                      <div style="margin-top:.2rem">Result: <b><?= htmlspecialchars($t['result_value']) ?></b><?= !empty($t['reference_range']) ? ' <span style="color:var(--muted)">(normal ' . htmlspecialchars($t['reference_range']) . ')</span>' : '' ?></div>
+                    <?php endif; ?>
+                    <?php foreach ($t['files'] as $f): ?>
+                      <a class="mc-btn mc-btn-secondary mc-btn-sm" style="margin-top:.4rem" target="_blank" rel="noopener" href="<?= htmlspecialchars(mc_file_url('result_file_id', (int)$f['id'])) ?>"><i class="bi bi-file-earmark-arrow-down"></i> <?= htmlspecialchars($f['original_name'] ?: 'Open report') ?></a>
+                    <?php endforeach; ?>
                   </div>
                 <?php endforeach; ?>
               </div>
@@ -230,15 +245,27 @@ require __DIR__ . '/../app/views/layout/portal_shell_start.php';
   <?php else: ?>
     <div style="overflow:auto">
       <table class="lab-table">
-        <thead><tr><th>Test</th><th>Modality</th><th>Hospital</th><th>Date</th><th>Doctor</th></tr></thead>
+        <thead><tr><th>Test and findings</th><th>Type</th><th>Hospital</th><th>Date</th><th>Doctor</th><th>File</th></tr></thead>
         <tbody>
           <?php foreach ($diagnostics as $d): ?>
             <tr>
-              <td><strong><?= htmlspecialchars($d['test_name'] ?? $d['modality'] ?? 'Diagnostic') ?></strong></td>
-              <td><?= htmlspecialchars($d['modality'] ?? '—') ?></td>
+              <td>
+                <strong><?= htmlspecialchars($d['title'] ?: ($d['modality'] ?: 'Diagnostic')) ?></strong>
+                <?php foreach (['findings' => 'Findings', 'impression' => 'Impression'] as $k => $lbl): if (!empty($d[$k])): ?>
+                  <div class="mc-cell-sub"><b><?= $lbl ?>:</b> <?= nl2br(htmlspecialchars($d[$k])) ?></div>
+                <?php endif; endforeach; ?>
+              </td>
+              <td><?= htmlspecialchars(str_replace('_', ' ', $d['modality'] ?? '—')) ?></td>
               <td><?= htmlspecialchars($d['hospital_name']) ?></td>
               <td><?= !empty($d['test_date']) ? date('d M Y', strtotime($d['test_date'])) : '—' ?></td>
               <td><?= htmlspecialchars($doctorLabel($d['doctor_name'] ?? null)) ?></td>
+              <td>
+                <?php if (!empty($d['file_path'])): ?>
+                  <a class="mc-btn mc-btn-secondary mc-btn-sm" target="_blank" rel="noopener" href="<?= htmlspecialchars(mc_file_url('diag_id', (int)$d['id'])) ?>">Open</a>
+                <?php elseif (!empty($d['drive_url']) && preg_match('#^https?://#i', $d['drive_url'])): ?>
+                  <a class="mc-btn mc-btn-secondary mc-btn-sm" target="_blank" rel="noopener noreferrer" href="<?= htmlspecialchars($d['drive_url']) ?>">Open link</a>
+                <?php else: ?>—<?php endif; ?>
+              </td>
             </tr>
           <?php endforeach; ?>
         </tbody>
@@ -276,9 +303,10 @@ require __DIR__ . '/../app/views/layout/portal_shell_start.php';
               <?= htmlspecialchars($r['laboratory_name'] ?? '—') ?>
               · <?= !empty($r['test_date']) ? date('d M Y', strtotime($r['test_date'])) : '—' ?>
             </div>
+            <?php if (!empty($r['result_summary'])): ?><div class="mc-cell-sub"><?= htmlspecialchars($r['result_summary']) ?></div><?php endif; ?>
           </div>
           <?php if (!empty($r['file_path'])): ?>
-            <a class="mc-btn mc-btn-secondary mc-btn-sm" href="<?= APP_URL ?>/download.php?f=<?= urlencode($r['file_path']) ?>">Open</a>
+            <a class="mc-btn mc-btn-secondary mc-btn-sm" href="<?= htmlspecialchars(mc_file_url('report_id', (int)$r['id'])) ?>">Open</a>
           <?php endif; ?>
         </div>
       <?php endforeach; ?>

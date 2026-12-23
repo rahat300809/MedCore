@@ -56,7 +56,7 @@ $repo = 'https://github.com/rahat300809/MedCore';
   <div class="mc-wrap mc-docs-narrow mc-reveal">
     <div class="mc-section-head">
       <h2>Elevator pitch</h2>
-      <p>What judges and investors should remember in one breath.</p>
+      <p>The three things to remember about MedCore.</p>
     </div>
     <p class="mc-docs-prose">
       In Bangladesh, most patients still have no single digital health record. History is scattered across hospitals,

@@ -54,7 +54,7 @@ $errorMessages = [
     'not_verified' => 'Doctor verification failed. Try another hospital.',
 ];
 
-$loginTitle = 'Doctor login';
+$loginTitle = 'Doctor sign in';
 $loginTitleBn = 'হাসপাতাল বেছে নিন';
 $loginImage = MC_IMG_DOCTOR;
 $demoEmail = 'Select ABC General Hospital';

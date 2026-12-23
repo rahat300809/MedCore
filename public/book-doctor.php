@@ -47,7 +47,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
             exit;
         }
 
+        if (in_array($patientUser['status'], ['SUSPENDED', 'BLOCKED'], true)) {
+            echo json_encode(['success' => false, 'message' => 'This account is suspended. Please contact support.']);
+            exit;
+        }
+
         // Log the patient in
+        session_regenerate_id(true);
         $_SESSION['user_id']     = (int)$patientUser['id'];
         $_SESSION['role']        = 'PATIENT';
         $_SESSION['patient_id']  = (int)$patientUser['p_id'];
@@ -67,6 +73,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
     $timeSlot       = trim($_POST['time_slot'] ?? 'Evening (05:00 PM - 08:30 PM)');
     $priority       = in_array($_POST['priority'] ?? '', ['ROUTINE','URGENT','EMERGENCY']) ? $_POST['priority'] : 'ROUTINE';
     $problemDesc    = trim($_POST['problem_description'] ?? '');
+
+    $parsedDate = DateTime::createFromFormat('!Y-m-d', $dateInput);
+    if (!$parsedDate || $parsedDate->format('Y-m-d') !== $dateInput || $dateInput < date('Y-m-d')) {
+        echo json_encode(['success' => false, 'message' => 'Please choose today or a future date for your appointment.']);
+        exit;
+    }
 
     if ($doctorId <= 0 || $hospitalId <= 0) {
         echo json_encode(['success' => false, 'message' => 'Invalid doctor or hospital selection.']);
@@ -127,12 +139,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
         $db->prepare("
             INSERT INTO notifications (user_id, type, title, message, reference_type, reference_id, action_url)
             SELECT u.id, 'APPOINTMENT_CONFIRMED', 'Doctor Serial Confirmed',
-                   CONCAT('Serial #', ?, ' confirmed with Dr. ', ?, ' at ', ?, ' on ', ?),
+                   CONCAT('Serial #', ?, ' confirmed with ', ?, ' at ', ?, ' on ', ?),
                    'appointment', ?, ?
             FROM patients p JOIN users u ON u.id = p.user_id
             WHERE p.id = ?
         ")->execute([
-            $serialNumber, $doc['full_name'], $doc['hospital_name'], date('d M Y', strtotime($dateInput)),
+            $serialNumber, mc_dr($doc['full_name']), $doc['hospital_name'], date('d M Y', strtotime($dateInput)),
             $aptId, APP_URL . '/patient/appointments.php',
             $patientId
         ]);
@@ -191,7 +203,7 @@ $stmtCats = $db->query("
 $allCategories = $stmtCats->fetchAll(PDO::FETCH_COLUMN);
 
 // Fetch all hospitals for filter dropdown
-$stmtHosps = $db->query("SELECT id, name, city FROM hospitals ORDER BY name ASC");
+$stmtHosps = $db->query("SELECT id, name, city FROM hospitals WHERE verification_status = 'VERIFIED' ORDER BY name ASC");
 $allHospitals = $stmtHosps->fetchAll();
 
 // Build query for verified doctors and their hospital affiliations

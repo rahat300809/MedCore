@@ -5,19 +5,20 @@ $portalRoleBn = 'Patient portal';
 $portalAccent = '#0f766e';
 $portalUser = $patient['full_name'] ?? ($_SESSION['name'] ?? 'Patient');
 $portalMeta = ($patient['patient_uid'] ?? '') . ' · Blood ' . ($patient['blood_group'] ?? '—');
-$portalTitle = 'Health overview';
-$portalSubtitle = 'আপনার পোর্টাল — শুধু রোগীর কাজ, এক নজরে';
+$portalTitle = 'Hello, ' . explode(' ', trim((string)$portalUser))[0];
+$portalSubtitle = 'আপনার স্বাস্থ্য তথ্য ও আজকের কাজ';
 $portalNav = mc_patient_nav('dashboard');
-$portalTopAction = '<a class="mc-btn mc-btn-secondary mc-btn-sm" href="' . APP_URL . '/patient/sidekick.php"><i class="bi bi-shield-heart-fill"></i> Sidekick</a> <a class="mc-btn mc-btn-secondary mc-btn-sm" href="' . APP_URL . '/patient/medications.php"><i class="bi bi-capsule"></i> Medicines</a> <a class="mc-btn mc-btn-primary mc-btn-sm" href="' . APP_URL . '/book-doctor.php"><i class="bi bi-plus-lg"></i> Book serial</a>';
+$portalTopAction = '<a class="mc-btn mc-btn-primary" href="' . APP_URL . '/book-doctor.php?portal=patient"><i class="bi bi-calendar2-plus"></i> Book a doctor</a>';
 require dirname(__DIR__) . '/layout/portal_shell_start.php';
 ?>
 
 <?php if (!empty($criticalAllergies)): ?>
   <div class="mc-alert mc-alert-danger">
-    Critical allergy:
+    <i class="bi bi-exclamation-triangle-fill"></i>
+    <div><strong>Serious allergy:</strong>
     <?php foreach ($criticalAllergies as $i => $a): ?>
-      <?= $i ? ' · ' : '' ?><?= htmlspecialchars($a['name']) ?> (<?= htmlspecialchars($a['severity']) ?>)
-    <?php endforeach; ?>
+      <?= $i ? ' · ' : '' ?><?= htmlspecialchars($a['name']) ?> (<?= htmlspecialchars(strtolower(str_replace('_', ' ', $a['severity']))) ?>)
+    <?php endforeach; ?></div>
   </div>
 <?php endif; ?>
 
@@ -28,53 +29,17 @@ require dirname(__DIR__) . '/layout/portal_shell_start.php';
   </div>
 <?php endif; ?>
 
-<div class="mc-stats">
-  <div class="mc-stat"><div class="l">Prescriptions</div><div class="v"><?= (int)($stats['active_prescriptions'] ?? 0) ?></div></div>
-  <div class="mc-stat"><div class="l">Medicines</div><div class="v"><?= (int)($stats['active_medications'] ?? 0) ?></div></div>
-  <div class="mc-stat"><div class="l">Lab reports</div><div class="v"><?= (int)($stats['lab_reports'] ?? 0) ?></div></div>
-  <div class="mc-stat"><div class="l">Consent waiting</div><div class="v"><?= count($pendingRequests) ?></div></div>
-</div>
-
-<?php
-$overviewTitle = 'Your patient workspace';
-$overviewLede = 'শুধু আপনার লিংক /patient — অন্য পোর্টাল দেখাবে না। নিচ থেকে যেকোনো কাজ খুলুন।';
-$overviewCards = [
-  ['href' => APP_URL.'/patient/sidekick.php', 'icon' => 'bi-shield-heart-fill', 'title' => 'Sidekick AI', 'desc' => 'চেম্বার রেকর্ড → সহজ বাংলা ব্যাখ্যা', 'tone' => 'teal'],
-  ['href' => APP_URL.'/patient/prescriptions.php', 'icon' => 'bi-file-earmark-medical-fill', 'title' => 'Prescriptions', 'desc' => 'ডাক্তারের দেওয়া Rx তালিকা', 'tone' => 'blue'],
-  ['href' => APP_URL.'/patient/prescription-audit.php', 'icon' => 'bi-clipboard2-pulse-fill', 'title' => 'Rx vs Report Audit', 'desc' => 'ওষুধ ও রিপোর্ট মিলিয়ে যাচাই', 'tone' => 'amber'],
-  ['href' => APP_URL.'/patient/medications.php', 'icon' => 'bi-capsule', 'title' => 'Medicines', 'desc' => 'কোন ওষুধ কেন — সহজ ব্যাখ্যা', 'tone' => 'teal'],
-  ['href' => APP_URL.'/patient/lab-reports.php', 'icon' => 'bi-eyedropper', 'title' => 'Lab reports', 'desc' => 'LT টোকেন ও রেজাল্ট', 'tone' => 'blue'],
-  ['href' => APP_URL.'/patient/appointments.php', 'icon' => 'bi-calendar2-check-fill', 'title' => 'Appointments', 'desc' => 'সিরিয়াল ও সময়', 'tone' => 'amber'],
-  ['href' => APP_URL.'/patient/consent-requests.php', 'icon' => 'bi-shield-check', 'title' => 'Consent', 'desc' => '৩০ মি. OTP অ্যাক্সেস', 'tone' => 'danger'],
-  ['href' => APP_URL.'/patient/timeline.php', 'icon' => 'bi-clock-history', 'title' => 'Timeline', 'desc' => 'স্বাস্থ্য ইতিহাস এক লাইনে', 'tone' => 'teal'],
-  ['href' => APP_URL.'/emergency.php?uid='.urlencode($patient['patient_uid'] ?? ''), 'icon' => 'bi-heart-pulse-fill', 'title' => 'ICE card', 'desc' => 'জরুরি পাবলিক কার্ড', 'tone' => 'danger'],
-];
-require dirname(__DIR__) . '/partials/portal_overview.php';
-?>
-
-<div class="mc-panel" style="border-left:3px solid var(--accent)">
-  <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:1rem">
-    <div style="flex:1;min-width:260px">
-      <h2 style="margin:0 0 .35rem;font-size:1.08rem">সহজ বাংলায় আপনার স্বাস্থ্য রেকর্ড বুঝুন</h2>
-      <p style="margin:0;font-size:.9rem;color:#475569;line-height:1.5">অ্যালার্জি, চলমান ওষুধ ও সবশেষ ল্যাব রিপোর্টের সারসংক্ষেপ এক ক্লিকেই জেনে নিন।</p>
-    </div>
-    <button type="button" class="mc-btn mc-btn-primary mc-btn-sm" onclick="if(window.MedCoreChatbot){window.MedCoreChatbot.openWithPrompt('আমার বর্তমান স্বাস্থ্য প্রোফাইল, অ্যালার্জি, চলমান ওষুধ ও সবশেষ রিপোর্টের সারসংক্ষেপ সহজ বাংলায় আলাদা সেকশনে বলুন।');}">
-      <i class="bi bi-chat-dots-fill"></i> Ask Care Assistant
-    </button>
-  </div>
-</div>
-
 <?php if (!empty($pendingRequests)): ?>
-<div class="mc-panel">
+<div class="mc-panel mc-panel-ask" id="doctor-requests">
   <div class="mc-panel-h">
-    <h2>Doctor access requests</h2>
-    <span class="mc-btn mc-btn-soft mc-btn-sm"><?= count($pendingRequests) ?> waiting</span>
+    <h2>A doctor is asking to see your record</h2>
+    <span class="lab-status warn"><?= count($pendingRequests) ?> waiting</span>
   </div>
   <div class="mc-list">
     <?php foreach ($pendingRequests as $req): ?>
       <div class="mc-list-item">
         <div>
-          <strong>Dr. <?= htmlspecialchars($req['doctor_name']) ?></strong>
+          <strong><?= htmlspecialchars(mc_dr($req['doctor_name'])) ?></strong>
           <div style="font-size:.86rem;color:var(--muted)"><?= htmlspecialchars($req['specialization'] ?? '') ?> · <?= htmlspecialchars($req['hospital_name']) ?></div>
         </div>
         <div style="display:flex;gap:.4rem">
@@ -82,13 +47,13 @@ require dirname(__DIR__) . '/partials/portal_overview.php';
             <input type="hidden" name="csrf_token" value="<?= $csrf ?>">
             <input type="hidden" name="action" value="approve">
             <input type="hidden" name="request_id" value="<?= (int)$req['id'] ?>">
-            <button class="mc-btn mc-btn-primary mc-btn-sm" type="submit">Approve</button>
+            <button class="mc-btn mc-btn-primary mc-btn-sm" type="submit">Allow access</button>
           </form>
           <form method="POST">
             <input type="hidden" name="csrf_token" value="<?= $csrf ?>">
             <input type="hidden" name="action" value="deny">
             <input type="hidden" name="request_id" value="<?= (int)$req['id'] ?>">
-            <button class="mc-btn mc-btn-ghost mc-btn-sm" type="submit">Deny</button>
+            <button class="mc-btn mc-btn-secondary mc-btn-sm" type="submit">Deny</button>
           </form>
         </div>
       </div>
@@ -97,46 +62,48 @@ require dirname(__DIR__) . '/partials/portal_overview.php';
 </div>
 <?php endif; ?>
 
-<?php if (!empty($activeLabTokens)): ?>
-<div class="mc-panel">
-  <div class="mc-panel-h"><h2>Active lab tokens</h2></div>
-  <div class="mc-list">
-    <?php foreach ($activeLabTokens as $tok): ?>
-      <div class="mc-list-item">
-        <div>
-          <div class="mc-mono" style="font-size:1.1rem;color:var(--warn)"><?= htmlspecialchars($tok['lab_token'] ?? 'LT-XXXXX') ?></div>
-          <div style="font-size:.86rem;color:var(--muted)"><?= htmlspecialchars($tok['doctor_name']) ?> · <?= htmlspecialchars($tok['hospital_name']) ?></div>
-        </div>
-        <div style="font-size:.85rem;font-weight:700;color:var(--muted)"><?= (int)($tok['done_tests'] ?? 0) ?>/<?= (int)($tok['total_tests'] ?? 0) ?> done</div>
-      </div>
-    <?php endforeach; ?>
-  </div>
-</div>
-<?php endif; ?>
+<?php
+$quickActions = [
+  ['href' => APP_URL . '/scan-prescription.php?portal=patient', 'icon' => 'bi-camera', 'title' => 'Scan a prescription', 'desc' => 'হাতের লেখা থেকে পরিষ্কার কপি'],
+  ['href' => APP_URL . '/patient/lab-reports.php?tab=uploads', 'icon' => 'bi-upload', 'title' => 'Add a lab report', 'desc' => 'নিজের রিপোর্ট আপলোড করুন'],
+  ['href' => APP_URL . '/patient/sidekick.php', 'icon' => 'bi-chat-heart', 'title' => 'Visit helper', 'desc' => 'ডাক্তারের কথা সহজ বাংলায়'],
+  ['href' => APP_URL . '/emergency.php?uid=' . urlencode($patient['patient_uid'] ?? ''), 'icon' => 'bi-heart-pulse', 'title' => 'Emergency card', 'desc' => 'জরুরি তথ্য দেখান', 'danger' => true],
+];
+require dirname(__DIR__) . '/partials/quick_actions.php';
+?>
 
-<?php if (!empty($upcomingAppointments)): ?>
+<div class="mc-stats">
+  <a class="mc-stat" href="<?= APP_URL ?>/patient/prescriptions.php"><div class="l">Prescriptions</div><div class="v"><?= (int)($stats['active_prescriptions'] ?? 0) ?></div></a>
+  <a class="mc-stat" href="<?= APP_URL ?>/patient/medications.php"><div class="l">Medicines</div><div class="v"><?= (int)($stats['active_medications'] ?? 0) ?></div></a>
+  <a class="mc-stat" href="<?= APP_URL ?>/patient/lab-reports.php"><div class="l">Lab reports</div><div class="v"><?= (int)($stats['lab_reports'] ?? 0) ?></div></a>
+  <a class="mc-stat" href="<?= APP_URL ?>/patient/consent-requests.php"><div class="l">Access requests</div><div class="v"><?= count($pendingRequests) ?></div></a>
+</div>
+
+<div class="mc-two">
 <div class="mc-panel">
   <div class="mc-panel-h">
     <h2>Upcoming appointments</h2>
-    <a href="<?= APP_URL ?>/patient/appointments.php" style="font-weight:800;color:var(--accent);font-size:.9rem">View all</a>
+    <a href="<?= APP_URL ?>/patient/appointments.php" class="mc-link">View all</a>
   </div>
+  <?php if (empty($upcomingAppointments)): ?>
+    <div class="mc-empty"><i class="bi bi-calendar2-plus"></i><strong>No visits booked</strong>কোনো অ্যাপয়েন্টমেন্ট নেই।<br><a class="mc-btn mc-btn-secondary mc-btn-sm" href="<?= APP_URL ?>/book-doctor.php?portal=patient">Book a doctor</a></div>
+  <?php else: ?>
   <div class="mc-list">
     <?php foreach ($upcomingAppointments as $apt): ?>
       <div class="mc-list-item">
         <div>
-          <strong>#<?= htmlspecialchars((string)($apt['serial_number'] ?? '-')) ?> · Dr. <?= htmlspecialchars($apt['doctor_name']) ?></strong>
-          <div style="font-size:.86rem;color:var(--muted)"><?= htmlspecialchars($apt['specialization'] ?? '') ?> · <?= htmlspecialchars($apt['hospital_name']) ?> · <?= htmlspecialchars($apt['appointment_date']) ?></div>
+          <strong>#<?= htmlspecialchars((string)($apt['serial_number'] ?? '-')) ?> · <?= htmlspecialchars(mc_dr($apt['doctor_name'])) ?></strong>
+          <div style="font-size:.86rem;color:var(--muted)"><?= htmlspecialchars($apt['specialization'] ?? '') ?> · <?= htmlspecialchars($apt['hospital_name']) ?> · <?= date('D, d M Y', strtotime($apt['appointment_date'])) ?></div>
         </div>
       </div>
     <?php endforeach; ?>
   </div>
+  <?php endif; ?>
 </div>
-<?php endif; ?>
-
 <div class="mc-panel">
   <div class="mc-panel-h">
     <h2>Recent prescriptions</h2>
-    <a href="<?= APP_URL ?>/patient/prescriptions.php" style="font-weight:800;color:var(--accent);font-size:.9rem">All prescriptions</a>
+    <a href="<?= APP_URL ?>/patient/prescriptions.php" class="mc-link">All prescriptions</a>
   </div>
   <?php if (empty($recentRx)): ?>
     <p style="margin:0;color:var(--muted);font-size:.92rem">এখনো কোনো প্রেসক্রিপশন নেই।</p>
@@ -145,8 +112,8 @@ require dirname(__DIR__) . '/partials/portal_overview.php';
       <?php foreach ($recentRx as $rx): ?>
         <a class="mc-list-item" href="<?= APP_URL ?>/patient/prescriptions.php?rx=<?= urlencode($rx['prescription_uid']) ?>">
           <div>
-            <strong class="mc-mono"><?= htmlspecialchars($rx['prescription_uid']) ?></strong>
-            <div style="font-size:.86rem;color:var(--muted)">Dr. <?= htmlspecialchars($rx['doctor_name']) ?> · <?= (int)$rx['medicines_count'] ?> medicines</div>
+            <strong><?= htmlspecialchars(mc_dr($rx['doctor_name'])) ?></strong>
+            <div style="font-size:.86rem;color:var(--muted)"><span class="mc-mono"><?= htmlspecialchars($rx['prescription_uid']) ?></span> · <?= (int)$rx['medicines_count'] ?> medicine<?= (int)$rx['medicines_count'] === 1 ? '' : 's' ?></div>
           </div>
           <span style="font-weight:800;color:var(--accent)">Open →</span>
         </a>
@@ -154,12 +121,30 @@ require dirname(__DIR__) . '/partials/portal_overview.php';
     </div>
   <?php endif; ?>
 </div>
+</div>
+
+<?php if (!empty($activeLabTokens)): ?>
+<div class="mc-panel">
+  <div class="mc-panel-h"><h2>Tests waiting</h2><span class="mc-hint" style="margin:0">ল্যাবে এই টোকেন দেখান</span></div>
+  <div class="mc-list">
+    <?php foreach ($activeLabTokens as $tok): ?>
+      <div class="mc-list-item">
+        <div>
+          <div class="mc-mono" style="font-size:1.1rem;color:var(--warn)"><?= htmlspecialchars($tok['lab_token'] ?? 'LT-XXXXX') ?></div>
+          <div style="font-size:.86rem;color:var(--muted)"><?= htmlspecialchars(mc_dr($tok['doctor_name'])) ?> · <?= htmlspecialchars($tok['hospital_name']) ?></div>
+        </div>
+        <div style="font-size:.85rem;font-weight:700;color:var(--muted)"><?= (int)($tok['done_tests'] ?? 0) ?>/<?= (int)($tok['total_tests'] ?? 0) ?> done</div>
+      </div>
+    <?php endforeach; ?>
+  </div>
+</div>
+<?php endif; ?>
 
 <?php if (!empty($dashMedications)): ?>
 <div class="mc-panel" id="medicine-guide">
   <div class="mc-panel-h">
     <h2>ওষুধ কেন খাচ্ছেন</h2>
-    <a href="<?= APP_URL ?>/patient/medications.php" style="font-weight:800;color:var(--accent);font-size:.9rem">Full guide</a>
+    <a href="<?= APP_URL ?>/patient/medications.php" class="mc-link">Full guide</a>
   </div>
   <p style="margin:0 0 1rem;color:var(--muted);font-size:.9rem">Sidekick AI — ডাক্তার কোন ওষুধ কোন কাজের জন্য দিয়েছেন।</p>
   <ul class="mc-med-bullets">
@@ -185,5 +170,17 @@ require dirname(__DIR__) . '/partials/portal_overview.php';
   </ul>
 </div>
 <?php endif; ?>
+
+<div class="mc-panel">
+  <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:1rem">
+    <div style="flex:1;min-width:260px">
+      <h2 style="margin:0 0 .35rem;font-size:1.08rem">সহজ বাংলায় আপনার স্বাস্থ্য রেকর্ড বুঝুন</h2>
+      <p style="margin:0;font-size:.9rem;color:#475569;line-height:1.5">অ্যালার্জি, চলমান ওষুধ ও সবশেষ ল্যাব রিপোর্টের সারসংক্ষেপ এক ক্লিকেই জেনে নিন।</p>
+    </div>
+    <button type="button" class="mc-btn mc-btn-primary mc-btn-sm" onclick="if(window.MedCoreChatbot){window.MedCoreChatbot.openWithPrompt('আমার বর্তমান স্বাস্থ্য প্রোফাইল, অ্যালার্জি, চলমান ওষুধ ও সবশেষ রিপোর্টের সারসংক্ষেপ সহজ বাংলায় আলাদা সেকশনে বলুন।');}">
+      <i class="bi bi-chat-dots-fill"></i> Ask Care Assistant
+    </button>
+  </div>
+</div>
 
 <?php require dirname(__DIR__) . '/layout/portal_shell_end.php'; ?>

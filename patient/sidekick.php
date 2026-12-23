@@ -5,20 +5,21 @@ require_once __DIR__ . '/../app/middleware/AuthMiddleware.php';
 require_once __DIR__ . '/../app/views/portal/navs.php';
 
 initSession();
-if (!isLoggedIn('PATIENT') && !isLoggedIn('DOCTOR') && !isLoggedIn('HOSPITAL_ADMIN')) {
-    // Enable seamless evaluation mode for hackathon judges & guest visitors
-    $_SESSION['patient_uid'] = $_SESSION['patient_uid'] ?? 'PT-000001';
-    $_SESSION['name'] = $_SESSION['name'] ?? 'Rahat Mahamud';
+$isGuest = !isLoggedIn('PATIENT') && !isLoggedIn('DOCTOR') && !isLoggedIn('HOSPITAL_ADMIN');
+if ($isGuest && !OTP_DEV_MODE) {
+    header('Location: ' . APP_URL . '/patient/login.php');
+    exit;
 }
 
-$patientUid = $_SESSION['patient_uid'] ?? 'PT-000001';
-$patientName = $_SESSION['name'] ?? 'Patient';
+// A demo guest can try the page, but is never given a patient's identity in the session
+$patientUid = $_SESSION['patient_uid'] ?? 'Demo';
+$patientName = $isGuest ? 'Guest' : ($_SESSION['name'] ?? 'Patient');
 
 $portalRole = 'Patient';
 $portalRoleBn = 'Patient portal';
 $portalUser = $patientName;
-$portalMeta = $patientUid . ' · Sidekick AI';
-$portalTitle = 'Sidekick AI';
+$portalMeta = $patientUid . ' · Visit helper';
+$portalTitle = 'Visit helper';
 $portalSubtitle = 'লাইভ কনসালটেশনে মেডিকেল টার্ম ব্যাখ্যা ও স্মার্ট প্রশ্ন';
 $portalNav = mc_patient_nav('sidekick');
 $portalTopAction = '<a class="mc-btn mc-btn-secondary mc-btn-sm" href="' . APP_URL . '/patient/dashboard.php">Dashboard</a>';
@@ -29,7 +30,7 @@ require __DIR__ . '/../app/views/layout/portal_shell_start.php';
 <div class="sidekick-container">
   <div class="sk-banner">
     <div style="display:flex;align-items:center;gap:1rem;flex-wrap:wrap">
-      <div class="sk-banner-icon"><i class="bi bi-shield-heart-fill"></i></div>
+      <div class="sk-banner-icon"><i class="bi bi-chat-heart-fill"></i></div>
       <div style="flex:1;min-width:240px">
         <p class="mc-kicker" style="margin:0 0 .35rem">Real-time patient advocate</p>
         <h2 style="margin:0;font-size:1.25rem">চেম্বারে শুনুন — সহজ ভাষায় বুঝুন</h2>
@@ -382,6 +383,12 @@ function simulateDoctorSpeech(text) {
   analyzeSnippetWithGroq(text);
 }
 
+function skEsc(v) {
+  const d = document.createElement('div');
+  d.textContent = v == null ? '' : v;
+  return d.innerHTML;
+}
+
 function renderTerms() {
   const container = document.getElementById('termsList');
   document.getElementById('termsCount').textContent = detectedTerms.length + ' terms';
@@ -399,9 +406,9 @@ function renderTerms() {
 
   container.innerHTML = detectedTerms.map(t => `
     <div class="sk-term-card">
-      <div class="sk-term-word">${t.term}</div>
-      <div class="sk-term-bn"><i class="bi bi-lightbulb-fill" style="color:#0f766e;margin-right:0.25rem"></i>${t.explanation_bn}</div>
-      <div class="sk-term-en">${t.explanation_en}</div>
+      <div class="sk-term-word">${skEsc(t.term)}</div>
+      <div class="sk-term-bn"><i class="bi bi-lightbulb-fill" style="color:#0f766e;margin-right:0.25rem"></i>${skEsc(t.explanation_bn)}</div>
+      <div class="sk-term-en">${skEsc(t.explanation_en)}</div>
     </div>
   `).join('');
 }
@@ -423,9 +430,9 @@ function renderQuestions() {
 
   container.innerHTML = suggestedQuestions.map(q => `
     <div class="sk-question-card">
-      <div class="sk-question-text"><i class="bi bi-chat-dots-fill" style="margin-right:0.25rem"></i>${q.question_bn}</div>
-      ${q.question_en ? `<div style="font-size:0.8rem;color:#78350f;margin-bottom:0.2rem">"${q.question_en}"</div>` : ''}
-      <div class="sk-question-reason"><strong>কেন জিজ্ঞেস করবেন:</strong> ${q.reason}</div>
+      <div class="sk-question-text"><i class="bi bi-chat-dots-fill" style="margin-right:0.25rem"></i>${skEsc(q.question_bn)}</div>
+      ${q.question_en ? `<div style="font-size:0.8rem;color:#78350f;margin-bottom:0.2rem">"${skEsc(q.question_en)}"</div>` : ''}
+      <div class="sk-question-reason"><strong>কেন জিজ্ঞেস করবেন:</strong> ${skEsc(q.reason)}</div>
     </div>
   `).join('');
 }

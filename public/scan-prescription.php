@@ -150,7 +150,7 @@ require __DIR__ . '/../app/views/layout/public_header.php';
             <i class="bi bi-camera-fill"></i> <span id="cam-btn-lbl">Open camera</span>
           </button>
           <button type="button" class="mc-btn mc-btn-primary mc-btn-sm" style="flex:1;display:none" id="btn-snap" onclick="captureFromCamera()">
-            <i class="bi bi-aperture"></i> Capture photo
+            <i class="bi bi-camera"></i> Capture photo
           </button>
         </div>
 

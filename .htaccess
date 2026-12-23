@@ -1,0 +1,4 @@
+Options -Indexes
+<FilesMatch "\.(sqlite|sql|md|docx|ini)$|^\.env">
+    Require all denied
+</FilesMatch>

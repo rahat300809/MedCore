@@ -93,26 +93,12 @@ PROMPT;
 
 $parsed = null;
 $model = defined('GROQ_MODEL') ? GROQ_MODEL : 'qwen/qwen3.8-27b';
-$ch = curl_init(GROQ_API_URL);
-curl_setopt_array($ch, [
-    CURLOPT_RETURNTRANSFER => true,
-    CURLOPT_POST => true,
-    CURLOPT_POSTFIELDS => json_encode([
-        'model' => $model,
-        'messages' => [['role' => 'user', 'content' => $prompt]],
-        'temperature' => 0.1,
-        'max_tokens' => 650,
-    ]),
-    CURLOPT_HTTPHEADER => [
-        'Authorization: Bearer ' . GROQ_API_KEY,
-        'Content-Type: application/json'
-    ],
-    CURLOPT_TIMEOUT => 12,
-    CURLOPT_SSL_VERIFYPEER => false,
-]);
-$resp = curl_exec($ch);
-$httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-curl_close($ch);
+[$httpCode, $resp] = mc_groq_post([
+    'model' => $model,
+    'messages' => [['role' => 'user', 'content' => $prompt]],
+    'temperature' => 0.1,
+    'max_tokens' => 650,
+], 12);
 
 if ($httpCode === 200 && $resp) {
     $d = json_decode($resp, true);

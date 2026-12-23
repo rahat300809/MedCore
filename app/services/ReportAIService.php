@@ -157,21 +157,7 @@ PROMPT;
             'max_tokens' => 1150
         ];
 
-        $ch = curl_init(GROQ_API_URL);
-        curl_setopt_array($ch, [
-            CURLOPT_RETURNTRANSFER => true,
-            CURLOPT_POST           => true,
-            CURLOPT_POSTFIELDS     => json_encode($postData),
-            CURLOPT_HTTPHEADER     => [
-                'Authorization: Bearer ' . GROQ_API_KEY,
-                'Content-Type: application/json'
-            ],
-            CURLOPT_TIMEOUT        => 14,
-            CURLOPT_SSL_VERIFYPEER => false,
-        ]);
-        $response = curl_exec($ch);
-        $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-        curl_close($ch);
+        [$httpCode, $response] = mc_groq_post($postData, 14);
 
         if ($httpCode === 200 && $response) {
             $data = json_decode($response, true);
@@ -238,8 +224,8 @@ PROMPT;
             'report_title' => $repName,
             'overall_status' => 'ATTENTION',
             'severity' => 'MODERATE',
-            'status_badge' => 'Clinical Review Needed',
-            'diagnostic_summary' => "Review of {$repName}: {$repSummary}. Correlate values against standard reference ranges and patient symptoms.",
+            'status_badge' => 'Not analysed yet',
+            'diagnostic_summary' => "The AI review is unavailable right now, so this report was not interpreted. Recorded result for {$repName}: {$repSummary}. Please read the values against the reference ranges yourself.",
             'abnormal_markers' => [
                 [
                     'parameter' => $repName,
@@ -250,13 +236,13 @@ PROMPT;
                 ]
             ],
             'differential_diagnoses' => [
-                'Clinical findings require correlation with ongoing treatment response'
+                'Not assessed'
             ],
             'recommended_actions' => [
-                'Correlate with repeat tests in 2 to 4 weeks if symptoms persist.',
-                'Ensure patient continues prescribed medication and dietary modifications.'
+                'Read the original report and compare each value with its reference range.',
+                'Run this review again in a few minutes.'
             ],
-            'doctor_consultation_script_bn' => 'আপনার টেস্টের ফলাফল ভালোভাবে যাচাই করা হয়েছে। চিকিৎসার নিয়ম মেনে চলুন এবং পরবর্তী ফলোআপে দেখা করুন।'
+            'doctor_consultation_script_bn' => ''
         ];
         return self::normalizeResponse($base, $patient, $ragSources);
     }

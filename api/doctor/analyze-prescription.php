@@ -11,7 +11,7 @@ header('Content-Type: application/json; charset=utf-8');
 
 initSession();
 // Check doctor or hospital session
-$isDoctor = isLoggedIn('DOCTOR') || isLoggedIn('HOSPITAL_ADMIN') || true;
+$isDoctor = isLoggedIn('DOCTOR') || isLoggedIn('HOSPITAL_ADMIN');
 if (!$isDoctor) {
     http_response_code(401);
     echo json_encode(['success' => false, 'message' => 'Doctor authorization required.']);

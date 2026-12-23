@@ -25,7 +25,7 @@ $plSecondaryLabel = 'Book serial';
 $plDemo = 'Demo: <code>rahat@example.com</code> · <code>Demo123!</code> · OTP <code>1234</code>';
 $plHighlights = [
     ['icon' => 'bi-shield-lock-fill', 'title' => 'Consent-first', 'body' => 'OTP ছাড়া কেউ রেকর্ড খুলতে পারে না'],
-    ['icon' => 'bi-shield-heart-fill', 'title' => 'Sidekick AI', 'body' => 'রেকর্ড → টেক্সট → সহজ বাংলা ব্যাখ্যা'],
+    ['icon' => 'bi-chat-heart-fill', 'title' => 'Sidekick AI', 'body' => 'রেকর্ড → টেক্সট → সহজ বাংলা ব্যাখ্যা'],
     ['icon' => 'bi-heart-pulse-fill', 'title' => 'ICE card', 'body' => 'জরুরি তথ্য লগইন ছাড়াই শেয়ার'],
 ];
 $plFeaturesTitle = 'What patients can do';

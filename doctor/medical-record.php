@@ -146,6 +146,17 @@ $stmtLabs = $db->prepare("
 $stmtLabs->execute([$patientId]);
 $labReports = $stmtLabs->fetchAll();
 
+// 7.0 Fetch hospital imaging and diagnostics
+$stmtDiag = $db->prepare("
+    SELECT pd.*, h.name AS hospital_name
+    FROM patient_diagnostics pd
+    LEFT JOIN hospitals h ON pd.hospital_id = h.id
+    WHERE pd.patient_id = ?
+    ORDER BY pd.test_date DESC, pd.id DESC
+");
+$stmtDiag->execute([$patientId]);
+$diagnostics = $stmtDiag->fetchAll();
+
 // 7.1 Fetch Prescription Lab Orders & Tokens
 $stmtPatientLabOrders = $db->prepare("
     SELECT plo.*, l.name AS lab_name, h.name AS hospital_name, d.full_name AS doctor_name,
@@ -291,6 +302,7 @@ require __DIR__ . '/../app/views/layout/portal_shell_start.php';
   <button type="button" class="mc-tab" onclick="switchTab('tab-medications', this)"><i class="bi bi-capsule-pill"></i> Medications <span class="mc-tab-count"><?= count($medications) ?></span></button>
   <button type="button" class="mc-tab" onclick="switchTab('tab-prescriptions', this)"><i class="bi bi-prescription2"></i> Prescriptions <span class="mc-tab-count"><?= count($prescriptions) ?></span></button>
   <button type="button" class="mc-tab" onclick="switchTab('tab-labs', this)"><i class="bi bi-file-earmark-medical"></i> Lab reports <span class="mc-tab-count"><?= count($labReports) ?></span></button>
+  <button type="button" class="mc-tab" onclick="switchTab('tab-imaging', this)"><i class="bi bi-image"></i> Imaging <span class="mc-tab-count"><?= count($diagnostics) ?></span></button>
   <button type="button" class="mc-tab" onclick="switchTab('tab-consultations', this)"><i class="bi bi-journal-medical"></i> Consultations <span class="mc-tab-count"><?= count($consultations) ?></span></button>
 </div>
 
@@ -317,7 +329,7 @@ require __DIR__ . '/../app/views/layout/portal_shell_start.php';
                 <td class="mc-mono"><?= htmlspecialchars($cond['icd_code'] ?? 'N/A') ?></td>
                 <td><span class="lab-status <?= in_array($cond['status'], ['ACTIVE','CHRONIC']) ? 'warn' : 'ok' ?>"><?= htmlspecialchars($cond['status']) ?></span></td>
                 <td><?= $cond['diagnosed_date'] ? date('d M Y', strtotime($cond['diagnosed_date'])) : 'Undated' ?></td>
-                <td><?= htmlspecialchars($cond['doctor_name'] ? 'Dr. ' . $cond['doctor_name'] : 'System') ?></td>
+                <td><?= htmlspecialchars($cond['doctor_name'] ? mc_dr($cond['doctor_name']) : 'System') ?></td>
                 <td><?= htmlspecialchars($cond['notes'] ?? '—') ?></td>
               </tr>
             <?php endforeach; ?>
@@ -380,7 +392,7 @@ require __DIR__ . '/../app/views/layout/portal_shell_start.php';
                 <td><?= htmlspecialchars($med['route']) ?></td>
                 <td><span class="lab-status <?= $med['status'] === 'ACTIVE' ? 'ok' : ($med['status'] === 'COMPLETED' ? '' : 'danger') ?>"><?= htmlspecialchars($med['status']) ?></span></td>
                 <td><?= $med['started_at'] ? date('d M Y', strtotime($med['started_at'])) : '—' ?></td>
-                <td><?= $med['prescribed_by'] == $doctorId ? '<strong>Dr. ' . htmlspecialchars($med['doctor_name']) . '</strong> (You)' : 'Attending Physician' ?></td>
+                <td><?= $med['prescribed_by'] == $doctorId ? '<strong>' . htmlspecialchars(mc_dr($med['doctor_name'])) . '</strong> (You)' : 'Attending Physician' ?></td>
               </tr>
             <?php endforeach; ?>
           </tbody>
@@ -407,7 +419,7 @@ require __DIR__ . '/../app/views/layout/portal_shell_start.php';
               <tr>
                 <td class="mc-mono" style="color:var(--accent)"><?= htmlspecialchars($rx['prescription_uid']) ?></td>
                 <td><?= date('d M Y, h:i A', strtotime($rx['created_at'])) ?></td>
-                <td><?= $rx['doctor_id'] == $doctorId ? '<strong>Dr. ' . htmlspecialchars($rx['doctor_name']) . '</strong>' : 'Licensed Physician' ?></td>
+                <td><?= $rx['doctor_id'] == $doctorId ? '<strong>' . htmlspecialchars(mc_dr($rx['doctor_name'])) . '</strong>' : 'Licensed Physician' ?></td>
                 <td><?= htmlspecialchars($rx['hospital_name']) ?></td>
                 <td><?= htmlspecialchars($rx['diagnosis'] ?? 'Clinical Evaluation') ?></td>
                 <td><span class="lab-status info"><?= (int)$rx['medicine_count'] ?> items</span></td>
@@ -435,7 +447,7 @@ require __DIR__ . '/../app/views/layout/portal_shell_start.php';
               <tr>
                 <td class="mc-mono" style="color:var(--accent)"><?= htmlspecialchars($plo['lab_token']) ?></td>
                 <td><?= date('d M Y', strtotime($plo['created_at'])) ?></td>
-                <td><strong>Dr. <?= htmlspecialchars($plo['doctor_name']) ?></strong><div style="font-size:.8rem;color:var(--muted)"><?= htmlspecialchars($plo['hospital_name']) ?></div></td>
+                <td><strong><?= htmlspecialchars(mc_dr($plo['doctor_name'])) ?></strong><div style="font-size:.8rem;color:var(--muted)"><?= htmlspecialchars($plo['hospital_name']) ?></div></td>
                 <td><?= (int)$plo['done_tests'] ?> / <?= (int)$plo['total_tests'] ?> done</td>
                 <td><?= htmlspecialchars($plo['lab_name'] ?: 'Any accredited lab') ?></td>
                 <td><span class="lab-status <?= $oCls ?>"><?= htmlspecialchars(str_replace('_', ' ', $plo['status'])) ?></span></td>
@@ -465,7 +477,12 @@ require __DIR__ . '/../app/views/layout/portal_shell_start.php';
           <tbody>
             <?php foreach ($labReports as $lab): ?>
               <tr>
-                <td><strong><?= htmlspecialchars($lab['report_name']) ?></strong></td>
+                <td>
+                  <strong><?= htmlspecialchars($lab['report_name']) ?></strong>
+                  <?php if (!empty($lab['file_path'])): ?>
+                    <div><a class="mc-link" target="_blank" rel="noopener" href="<?= htmlspecialchars(mc_file_url('report_id', (int)$lab['id'])) ?>"><i class="bi bi-file-earmark-arrow-down"></i> Open file</a></div>
+                  <?php endif; ?>
+                </td>
                 <td><?= $lab['test_date'] ? date('d M Y', strtotime($lab['test_date'])) : '—' ?></td>
                 <td><?= htmlspecialchars($lab['laboratory_name'] ?? 'Diagnostic Center') ?></td>
                 <td><?= htmlspecialchars($lab['result_summary'] ?? 'Attached document') ?></td>
@@ -474,6 +491,43 @@ require __DIR__ . '/../app/views/layout/portal_shell_start.php';
                   <button type="button" class="mc-btn mc-btn-soft mc-btn-sm" onclick="analyzeSingleReport(<?= (int)$lab['id'] ?>, '<?= htmlspecialchars(addslashes($lab['report_name'])) ?>')">
                     <i class="bi bi-file-medical"></i> Clinical Review
                   </button>
+                </td>
+              </tr>
+            <?php endforeach; ?>
+          </tbody>
+        </table>
+      </div>
+    <?php endif; ?>
+  </div>
+</div>
+
+<div id="tab-imaging" class="tab-pane">
+  <div class="mc-panel">
+    <div class="mc-panel-h"><h2>Imaging and hospital diagnostics (<?= count($diagnostics) ?>)</h2></div>
+    <?php if (empty($diagnostics)): ?>
+      <p style="margin:0;color:var(--muted)">No imaging or hospital diagnostics recorded for this patient.</p>
+    <?php else: ?>
+      <div style="overflow-x:auto">
+        <table class="lab-table">
+          <thead><tr><th>Study and findings</th><th>Type</th><th>Hospital</th><th>Date</th><th>File</th></tr></thead>
+          <tbody>
+            <?php foreach ($diagnostics as $dg): ?>
+              <tr>
+                <td>
+                  <strong><?= htmlspecialchars($dg['title']) ?></strong>
+                  <?php foreach (['findings' => 'Findings', 'impression' => 'Impression'] as $k => $lbl): if (!empty($dg[$k])): ?>
+                    <div class="mc-cell-sub"><b><?= $lbl ?>:</b> <?= nl2br(htmlspecialchars($dg[$k])) ?></div>
+                  <?php endif; endforeach; ?>
+                </td>
+                <td><?= htmlspecialchars(str_replace('_', ' ', $dg['modality'])) ?></td>
+                <td><?= htmlspecialchars($dg['hospital_name'] ?? '—') ?></td>
+                <td><?= $dg['test_date'] ? date('d M Y', strtotime($dg['test_date'])) : '—' ?></td>
+                <td>
+                  <?php if (!empty($dg['file_path'])): ?>
+                    <a class="mc-btn mc-btn-secondary mc-btn-sm" target="_blank" rel="noopener" href="<?= htmlspecialchars(mc_file_url('diag_id', (int)$dg['id'])) ?>">Open</a>
+                  <?php elseif (!empty($dg['drive_url']) && preg_match('#^https?://#i', $dg['drive_url'])): ?>
+                    <a class="mc-btn mc-btn-secondary mc-btn-sm" target="_blank" rel="noopener noreferrer" href="<?= htmlspecialchars($dg['drive_url']) ?>">Open link</a>
+                  <?php else: ?>—<?php endif; ?>
                 </td>
               </tr>
             <?php endforeach; ?>
@@ -525,7 +579,7 @@ require __DIR__ . '/../app/views/layout/portal_shell_start.php';
               <tr>
                 <td class="mc-mono"><?= htmlspecialchars($cons['consultation_uid']) ?></td>
                 <td><?= date('d M Y', strtotime($cons['consultation_date'])) ?></td>
-                <td>Dr. <?= htmlspecialchars($cons['doctor_name']) ?></td>
+                <td><?= htmlspecialchars(mc_dr($cons['doctor_name'])) ?></td>
                 <td><?= htmlspecialchars($cons['hospital_name']) ?> · <?= htmlspecialchars($cons['department_name'] ?? 'OPD') ?></td>
                 <td><?= htmlspecialchars($cons['chief_complaint'] ?? 'General checkup') ?></td>
                 <td><?= htmlspecialchars($cons['advice'] ?? '—') ?></td>

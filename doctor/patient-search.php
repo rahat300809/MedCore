@@ -124,13 +124,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['send_request'])) {
         $newReqId = (int)$db->lastInsertId();
 
         // Create notification for patient
-        $doctorName = $_SESSION['name'] ?? 'Doctor';
+        $doctorName = mc_dr($_SESSION['name'] ?? '');
         $hospitalName = $_SESSION['hospital_name'] ?? 'Hospital';
         $notifStmt = $db->prepare("
             INSERT INTO notifications (user_id, type, title, message, reference_type, reference_id, action_url)
             SELECT u.id, 'ACCESS_REQUEST',
-                   CONCAT('Access Request from Dr. ', :dname),
-                   CONCAT('Dr. ', :dname2, ' from ', :hname, ' requests access to your medical record.'),
+                   CONCAT('Access Request from ', :dname),
+                   CONCAT(:dname2, ' from ', :hname, ' requests access to your medical record.'),
                    'access_request',
                    :ref_id,
                    :action_url
@@ -178,7 +178,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['verify_verbal_otp']))
     }
 
     // Accept demo code 1234 or verify against database
-    $isValid = ($otpCode === '1234');
+    $isValid = (OTP_DEV_MODE && $otpCode === '1234');
 
     if (!$isValid) {
         $stmtOtp = $db->prepare("
@@ -283,12 +283,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['emergency_break_glass
                 INSERT INTO notifications (user_id, type, title, message, reference_type, reference_id, action_url)
                 SELECT u.id, 'ACCESS_GRANTED',
                        'EMERGENCY ACCESS OVERRIDE ALERT',
-                       CONCAT('Emergency access initiated by Dr. ', :dname, ' at ', :hname, '. Reason: ', :emgreason),
+                       CONCAT('Emergency access initiated by ', :dname, ' at ', :hname, '. Reason: ', :emgreason),
                        'access_session', :req_id, :action_url
                 FROM patients p JOIN users u ON u.id = p.user_id
                 WHERE p.id = :pid
             ")->execute([
-                ':dname'      => $_SESSION['name'] ?? 'Doctor',
+                ':dname'      => mc_dr($_SESSION['name'] ?? ''),
                 ':hname'      => $_SESSION['hospital_name'] ?? 'Hospital',
                 ':emgreason'  => $emgReason,
                 ':req_id'     => $newReqId,

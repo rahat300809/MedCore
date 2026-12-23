@@ -55,8 +55,7 @@ usort($timeline, function ($a, $b) {
 });
 
 $doctorLabel = static function (string $name): string {
-    $clean = preg_replace('/^\s*Dr\.?\s+/i', '', trim($name)) ?: $name;
-    return 'Dr. ' . $clean;
+    return mc_dr($name);
 };
 
 $portalRole = 'Patient';
@@ -96,7 +95,7 @@ require __DIR__ . '/../app/views/layout/portal_shell_start.php';
     <?php foreach ($timeline as $item):
       $type = $item['event_type'];
       $cls = $type === 'PRESCRIPTION' ? 'is-rx' : ($type === 'LAB_ORDER' ? 'is-lab' : '');
-      $icon = $type === 'PRESCRIPTION' ? 'bi-prescription2' : ($type === 'LAB_ORDER' ? 'bi-eyedropper' : 'bi-stethoscope');
+      $icon = $type === 'PRESCRIPTION' ? 'bi-prescription2' : ($type === 'LAB_ORDER' ? 'bi-eyedropper' : 'bi-heart-pulse');
       $label = str_replace('_', ' ', $type);
     ?>
       <article class="mc-tl-item <?= $cls ?>">

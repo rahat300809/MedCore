@@ -10,6 +10,11 @@ function medcore_ensure_demo_day(PDO $pdo): void {
     }
     $done = true;
 
+    // Sample patients belong to demo mode only, never to a real clinic's queue
+    if (!defined('OTP_DEV_MODE') || !OTP_DEV_MODE) {
+        return;
+    }
+
     try {
         $today = date('Y-m-d');
         // Skip if today's appointments already seeded
@@ -31,11 +36,17 @@ function medcore_ensure_demo_day(PDO $pdo): void {
         $h = (int)$h;
         $dept = (int)($pdo->query("SELECT id FROM departments WHERE hospital_id = {$h} ORDER BY id ASC LIMIT 1")->fetchColumn() ?: 1);
 
+        $others = $pdo->query("SELECT id FROM patients WHERE patient_uid IN ('PT-000002', 'PT-000003') ORDER BY id ASC")->fetchAll(PDO::FETCH_COLUMN);
+        $p2 = (int)($others[0] ?? $p);
+        $p3 = (int)($others[1] ?? $p);
+
+        // IDs carry the date: they are unique, so fixed ones only ever worked on the first day
+        $day = date('ymd');
         $apts = [
-            ['APT-DEMO-001', 1, 'WAITING', 'ROUTINE', 'Fever follow-up and sugar check'],
-            ['APT-DEMO-002', 2, 'IN_CONSULTATION', 'URGENT', 'Chest discomfort walk-in'],
-            ['APT-DEMO-003', 3, 'CONFIRMED', 'ROUTINE', 'Acidity / GERD review'],
-            ['APT-DEMO-004', 4, 'WAITING', 'ROUTINE', 'Blood pressure review'],
+            ["APT-DEMO-{$day}-1", 1, 'WAITING', 'ROUTINE', 'Fever follow-up and sugar check'],
+            ["APT-DEMO-{$day}-2", 2, 'WAITING', 'URGENT', 'Chest discomfort walk-in'],
+            ["APT-DEMO-{$day}-3", 3, 'CONFIRMED', 'ROUTINE', 'Acidity / GERD review'],
+            ["APT-DEMO-{$day}-4", 4, 'WAITING', 'ROUTINE', 'Blood pressure review'],
         ];
         $ins = $pdo->prepare("
             INSERT INTO appointments
@@ -43,9 +54,10 @@ function medcore_ensure_demo_day(PDO $pdo): void {
                appointment_date, time_slot, priority, problem_description, consultation_fee, payment_status, status)
             VALUES (?, ?, ?, ?, ?, ?, ?, '05:00 PM - 09:00 PM', ?, ?, 800.00, 'PAID', ?)
         ");
-        foreach ($apts as $a) {
+        foreach ($apts as $i => $a) {
+            $who = [$p, $p2, $p3, $p2][$i];
             try {
-                $ins->execute([$a[0], $a[1], $p, $d, $h, $dept, $today, $a[3], $a[4], $a[2]]);
+                $ins->execute([$a[0], $a[1], $who, $d, $h, $dept, $today, $a[3], $a[4], $a[2]]);
             } catch (\Throwable $e) {
                 // unique / schema variance — ignore
             }
@@ -67,10 +79,22 @@ function medcore_ensure_demo_day(PDO $pdo): void {
                 $pdo->prepare("
                     INSERT INTO prescription_lab_orders
                       (lab_token, prescription_id, patient_id, doctor_id, hospital_id, laboratory_id, test_notes, status, expires_at)
-                    VALUES ('LT-DEMO1', 3, ?, ?, ?, 1, 'FBS + Lipid Profile (demo judge token)', 'PENDING', datetime('now', '+30 day'))
+                    VALUES ('LT-DEMO1', 3, ?, ?, ?, 1, 'FBS + Lipid Profile (demo judge token)', 'PENDING', datetime('now', 'localtime', '+30 day'))
                 ")->execute([$p, $d, $h]);
             } catch (\Throwable $e2) {
             }
+        }
+
+        // Keep the demo token usable however old the bundled database is
+        $pdo->prepare("UPDATE prescription_lab_orders SET expires_at = ?, status = CASE WHEN status = 'EXPIRED' THEN 'PENDING' ELSE status END WHERE lab_token = 'LT-DEMO1' AND (expires_at < ? OR status = 'EXPIRED')")
+            ->execute([date('Y-m-d H:i:s', time() + 30 * 86400), date('Y-m-d H:i:s')]);
+
+        // An order without tests cannot be opened by the lab, so give the demo token its two tests
+        $orderId = (int)$pdo->query("SELECT id FROM prescription_lab_orders WHERE lab_token = 'LT-DEMO1' LIMIT 1")->fetchColumn();
+        if ($orderId > 0 && (int)$pdo->query("SELECT COUNT(*) FROM lab_order_tests WHERE lab_order_id = {$orderId}")->fetchColumn() === 0) {
+            $t = $pdo->prepare("INSERT INTO lab_order_tests (lab_order_id, test_name, test_category, urgency, instructions) VALUES (?, ?, 'Biochemistry', 'ROUTINE', ?)");
+            $t->execute([$orderId, 'Fasting Blood Sugar (FBS)', '8 hours fasting']);
+            $t->execute([$orderId, 'Lipid Profile', '12 hours fasting']);
         }
     } catch (\Throwable $e) {
         // Never break app boot for demo helpers

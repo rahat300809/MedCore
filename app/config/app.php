@@ -57,8 +57,13 @@ if (!is_dir(UPLOAD_PATH)) {
     @mkdir(UPLOAD_PATH, 0755, true);
 }
 
-// Timezone
+// Timezone — PHP, SQLite ('localtime') and MySQL (see getDB) must all agree, or consent sessions expire at the wrong time
 date_default_timezone_set('Asia/Dhaka');
+if (DIRECTORY_SEPARATOR === '/') {
+    putenv('TZ=BDT-6');
+}
+
+require_once dirname(__DIR__) . '/helpers/format.php';
 
 // Polyfills for environments without mbstring
 if (!function_exists('mb_strimwidth')) {

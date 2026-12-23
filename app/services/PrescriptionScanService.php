@@ -84,7 +84,6 @@ PROMPT;
                     'X-Title: MedCore Prescription Scanner',
                 ],
                 CURLOPT_TIMEOUT => 16,
-                CURLOPT_SSL_VERIFYPEER => false,
             ]);
             $resp = curl_exec($ch);
             $curlErr = curl_error($ch);
@@ -159,11 +158,7 @@ Return raw JSON only. Do not invent medicines that are not in the text.
 PROMPT;
 
         $model = defined('GROQ_MODEL') ? GROQ_MODEL : 'qwen/qwen3.8-27b';
-        $ch = curl_init(GROQ_API_URL);
-        curl_setopt_array($ch, [
-            CURLOPT_RETURNTRANSFER => true,
-            CURLOPT_POST => true,
-            CURLOPT_POSTFIELDS => json_encode([
+        [$httpCode, $resp] = mc_groq_post([
                 'model' => $model,
                 'messages' => [
                     ['role' => 'system', 'content' => $prompt],
@@ -171,17 +166,7 @@ PROMPT;
                 ],
                 'temperature' => 0.1,
                 'max_tokens' => 1100,
-            ]),
-            CURLOPT_HTTPHEADER => [
-                'Authorization: Bearer ' . GROQ_API_KEY,
-                'Content-Type: application/json'
-            ],
-            CURLOPT_TIMEOUT => 14,
-            CURLOPT_SSL_VERIFYPEER => false,
-        ]);
-        $resp = curl_exec($ch);
-        $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-        curl_close($ch);
+            ], 14);
 
         if ($httpCode === 200 && $resp) {
             $data = json_decode($resp, true);

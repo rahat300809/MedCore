@@ -1,0 +1,18 @@
+/* Registration and notice pages that use medcore.css: same look as the rest of the app */
+:root { --mc-primary: #0f6f68; }
+body { background: #f5f7f9; }
+.logo-icon { background: #0f6f68 !important; box-shadow: none !important; }
+.form-label { font-size: .9rem; }
+.form-control, .form-input, .form-select, input.form-control, select.form-control { min-height: 46px; font-size: 1rem; }
+.form-hint { display: block; margin-top: .3rem; font-size: .84rem; line-height: 1.45; color: #5b6b78; }
+.input-with-icon { position: relative; }
+.input-with-icon > i:first-child { position: absolute; left: .9rem; top: 50%; transform: translateY(-50%); color: #5b6b78; pointer-events: none; }
+.input-with-icon > i:first-child ~ input { padding-left: 2.5rem; }
+.register-header { background: #fff !important; border-bottom: 1px solid #dde4e9; }
+.register-header a, .register-header span { color: #14262f !important; }
+:focus-visible { outline: 3px solid rgba(15, 111, 104, .35); outline-offset: 2px; }
+@media (max-width: 600px) { .form-row, .form-grid, .form-grid-2 { grid-template-columns: 1fr !important; } }
+@media (max-width: 700px) {
+  .register-header-inner { flex-wrap: wrap; gap: .5rem; }
+  .flow-steps { flex-wrap: wrap; justify-content: flex-start; }
+}

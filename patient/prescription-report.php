@@ -47,7 +47,7 @@ if (!$rx) {
 
 // Authorization check
 $userRole  = $_SESSION['role'];
-$patientId = $rx['patient_db_id'];
+$patientId = (int)$rx['patient_db_id'];
 
 if ($userRole === 'PATIENT') {
     if ((int)$_SESSION['patient_id'] !== $patientId) {
@@ -191,7 +191,7 @@ $backUrl = 'javascript:history.back()';
           <span>
             <strong style="font-family:JetBrains Mono,monospace;color:#0b6e6a"><?= htmlspecialchars($prx['prescription_uid']) ?></strong>
             · <?= date('d M Y', strtotime($prx['created_at'])) ?>
-            · Dr. <?= htmlspecialchars($prx['doc_name']) ?>
+            · <?= htmlspecialchars(mc_dr($prx['doc_name'])) ?>
           </span>
           <span style="color:#64748b;font-size:.85rem"><?= (int)$prx['med_cnt'] ?> meds</span>
         </a>

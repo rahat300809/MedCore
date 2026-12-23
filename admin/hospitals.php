@@ -132,8 +132,8 @@ $portalRoleBn = 'Central Administration';
 $portalAccent = '#1e40af';
 $portalUser = $_SESSION['name'] ?? 'System Admin';
 $portalMeta = $_SESSION['email'] ?? 'admin@medcore.local';
-$portalTitle = 'Hospital Network Oversight';
-$portalSubtitle = 'Accreditation applications, institutional verification & roster monitoring';
+$portalTitle = 'Hospitals';
+$portalSubtitle = 'Approve hospitals and follow their activity';
 $portalNav = mc_admin_nav('hospitals', 0, count($pendingHospitals));
 $bodyClass = 'lab-desk';
 require __DIR__ . '/../app/views/layout/portal_shell_start.php';
@@ -219,7 +219,7 @@ require __DIR__ . '/../app/views/layout/portal_shell_start.php';
 <section class="mc-panel">
   <div class="mc-panel-h">
     <div>
-      <h2>Ecosystem Hospital Nodes</h2>
+      <h2>All hospitals</h2>
       <div style="font-size:.82rem;color:var(--muted);">Verified doctors can practice across any of these authorized hospital centers</div>
     </div>
     <div style="display:flex;gap:.4rem;align-items:center;">

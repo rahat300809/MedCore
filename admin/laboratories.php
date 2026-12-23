@@ -154,8 +154,8 @@ $portalRoleBn = 'Central Administration';
 $portalAccent = '#1e40af';
 $portalUser = $_SESSION['name'] ?? 'System Admin';
 $portalMeta = $_SESSION['email'] ?? 'admin@medcore.local';
-$portalTitle = 'Diagnostic Laboratories';
-$portalSubtitle = 'Verify licensed diagnostic facilities, hospital affiliations, and pathology reporting';
+$portalTitle = 'Laboratories';
+$portalSubtitle = 'Approve laboratories and see who they work with';
 $portalNav = mc_admin_nav('laboratories');
 $bodyClass = 'lab-desk';
 require __DIR__ . '/../app/views/layout/portal_shell_start.php';
@@ -234,7 +234,7 @@ require __DIR__ . '/../app/views/layout/portal_shell_start.php';
         <?php if (empty($laboratories)): ?>
           <tr>
             <td colspan="7" style="text-align:center;padding:2.5rem 1rem;color:var(--muted);">
-              <i class="bi bi-flask" style="font-size:2rem;display:block;margin-bottom:.4rem;"></i>
+              <i class="bi bi-droplet-half" style="font-size:2rem;display:block;margin-bottom:.4rem;"></i>
               <strong>No laboratories found</strong><br>
               No laboratory records match the specified search filters.
             </td>

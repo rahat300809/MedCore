@@ -1,4 +1,4 @@
-﻿<?php
+<?php
 /**
  * API: Get active departments for a hospital
  * Returns JSON array of {id, name}

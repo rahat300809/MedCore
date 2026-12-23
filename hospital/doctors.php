@@ -43,7 +43,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['add_doctor'])) {
             $error = 'No doctor found matching "' . htmlspecialchars($identifier) . '". The doctor must register on MedCore first.';
         } elseif ($doc['verification_status'] !== 'VERIFIED') {
             $statusName = $doc['verification_status'];
-            $error = 'Cannot affiliate Dr. ' . htmlspecialchars($doc['full_name']) . ' (' . htmlspecialchars($doc['medical_registration_id']) . '): Global status is ' . htmlspecialchars($statusName) . '. Doctors must be approved by the website Main Admin before any hospital can add them to their roster.';
+            $error = 'Cannot affiliate ' . htmlspecialchars(mc_dr($doc['full_name'])) . ' (' . htmlspecialchars($doc['medical_registration_id']) . '): Global status is ' . htmlspecialchars($statusName) . '. Doctors must be approved by the website Main Admin before any hospital can add them to their roster.';
         } else {
             // Check if already affiliated with this hospital
             $stmtCheck = $db->prepare("SELECT * FROM doctor_hospitals WHERE doctor_id = ? AND hospital_id = ?");
@@ -52,7 +52,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['add_doctor'])) {
 
             if ($existing) {
                 if ($existing['status'] === 'APPROVED') {
-                    $error = 'Dr. ' . htmlspecialchars($doc['full_name']) . ' is already an active affiliated doctor at this hospital.';
+                    $error = htmlspecialchars(mc_dr($doc['full_name'])) . ' is already an active affiliated doctor at this hospital.';
                 } else {
                     // Reactivate / update existing affiliation
                     $stmtUpdate = $db->prepare("
@@ -70,7 +70,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['add_doctor'])) {
                         'metadata'   => ['doctor_name' => $doc['full_name'], 'designation' => $desig, 'type' => $empType],
                     ]);
 
-                    $success = 'Dr. ' . $doc['full_name'] . ' has been re-affiliated to ' . $hospital['name'] . ' successfully!';
+                    $success = mc_dr($doc['full_name']) . ' has been re-affiliated to ' . $hospital['name'] . ' successfully!';
                 }
             } else {
                 $stmtInsert = $db->prepare("
@@ -89,7 +89,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['add_doctor'])) {
                     'metadata'   => ['doctor_name' => $doc['full_name'], 'designation' => $desig, 'type' => $empType],
                 ]);
 
-                $success = 'Dr. ' . $doc['full_name'] . ' has been successfully added to ' . $hospital['name'] . ' (' . $empType . ')!';
+                $success = mc_dr($doc['full_name']) . ' has been successfully added to ' . $hospital['name'] . ' (' . $empType . ')!';
             }
         }
     }
@@ -122,11 +122,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['update_status'])) {
             ]);
 
             if ($newStatus === 'REMOVED') {
-                $success = 'Dr. ' . $targetAff['full_name'] . ' has been removed from this hospital. (Their affiliations with other hospitals and central verified status remain intact).';
+                $success = mc_dr($targetAff['full_name']) . ' has been removed from this hospital. (Their affiliations with other hospitals and central verified status remain intact).';
             } elseif ($newStatus === 'SUSPENDED') {
-                $success = 'Dr. ' . $targetAff['full_name'] . ' has been temporarily suspended from practicing at this hospital.';
+                $success = mc_dr($targetAff['full_name']) . ' has been temporarily suspended from practicing at this hospital.';
             } else {
-                $success = 'Dr. ' . $targetAff['full_name'] . ' has been set to ACTIVE at this hospital.';
+                $success = mc_dr($targetAff['full_name']) . ' has been set to ACTIVE at this hospital.';
             }
         }
     }
@@ -148,11 +148,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['handle_request'])) {
             if ($action === 'approve') {
                 $db->prepare("UPDATE doctor_hospitals SET status = 'APPROVED', joined_at = CURDATE(), approved_by = ?, approved_at = NOW(), rejection_reason = NULL WHERE id = ?")->execute([$_SESSION['user_id'], $dhId]);
                 AuditService::log(AuditService::AFFILIATION_APPROVED, ['user_id'=>$_SESSION['user_id'],'hospital_id'=>$hospitalId,'doctor_id'=>$req['doctor_id'],'metadata'=>['doctor_name'=>$req['full_name'],'source'=>'doctor_request']]);
-                $success = 'Dr. ' . $req['full_name'] . ' has been approved and is now an active affiliated doctor.';
+                $success = mc_dr($req['full_name']) . ' has been approved and is now an active affiliated doctor.';
             } else {
                 $db->prepare("UPDATE doctor_hospitals SET status = 'REJECTED', rejection_reason = ? WHERE id = ?")->execute([$rejectMsg ?: 'Request declined by hospital.', $dhId]);
                 AuditService::log(AuditService::AFFILIATION_REJECTED, ['user_id'=>$_SESSION['user_id'],'hospital_id'=>$hospitalId,'doctor_id'=>$req['doctor_id'],'metadata'=>['doctor_name'=>$req['full_name'],'reason'=>$rejectMsg]]);
-                $success = 'Request from Dr. ' . $req['full_name'] . ' has been declined.';
+                $success = 'Request from ' . mc_dr($req['full_name']) . ' has been declined.';
             }
         }
     }
@@ -259,14 +259,14 @@ require __DIR__ . '/../app/views/layout/portal_shell_start.php';
 <?php if (!empty($pendingRequests)): ?>
   <div class="mc-panel" style="border-color:#fedf89;background:#fffbeb">
     <div class="mc-panel-h">
-      <h2><i class="bi bi-person-exclamation-fill" style="color:var(--warn)"></i> Doctor join requests (<?= count($pendingRequests) ?>)</h2>
+      <h2><i class="bi bi-person-exclamation" style="color:var(--warn)"></i> Doctor join requests (<?= count($pendingRequests) ?>)</h2>
       <span class="lab-status warn"><?= count($pendingRequests) ?> pending</span>
     </div>
     <div class="mc-list">
       <?php foreach ($pendingRequests as $req): ?>
         <div class="mc-list-item" style="background:#fff;align-items:flex-start;flex-wrap:wrap;gap:.85rem">
           <div style="flex:1;min-width:220px">
-            <strong>Dr. <?= htmlspecialchars($req['full_name']) ?></strong>
+            <strong><?= htmlspecialchars(mc_dr($req['full_name'])) ?></strong>
             <div style="font-size:.84rem;color:var(--muted);margin-top:.15rem">
               <?= htmlspecialchars($req['specialization'] ?? 'General') ?>
               · <span class="mc-mono"><?= htmlspecialchars($req['medical_registration_id']) ?></span>
@@ -396,14 +396,14 @@ require __DIR__ . '/../app/views/layout/portal_shell_start.php';
                 <div style="display:flex;gap:.35rem;justify-content:flex-end;flex-wrap:wrap">
                   <a href="<?= APP_URL ?>/hospital/doctor-profile.php?id=<?= (int)$d['doctor_id'] ?>" class="mc-btn mc-btn-secondary mc-btn-sm">Details</a>
                   <?php if ($st === 'APPROVED'): ?>
-                    <form method="POST" style="display:inline;margin:0" onsubmit="return confirm('Suspend Dr. <?= addslashes($d['full_name']) ?> from practicing at this hospital?');">
+                    <form method="POST" style="display:inline;margin:0" onsubmit="return confirm('Suspend <?= htmlspecialchars(addslashes(mc_dr($d['full_name']))) ?> from practicing at this hospital?');">
                       <input type="hidden" name="csrf_token" value="<?= $csrf ?>">
                       <input type="hidden" name="dh_id" value="<?= (int)$d['id'] ?>">
                       <input type="hidden" name="new_status" value="SUSPENDED">
                       <input type="hidden" name="update_status" value="1">
                       <button type="submit" class="mc-btn mc-btn-secondary mc-btn-sm">Suspend</button>
                     </form>
-                    <form method="POST" style="display:inline;margin:0" onsubmit="return confirm('Remove Dr. <?= addslashes($d['full_name']) ?> from staff roster?');">
+                    <form method="POST" style="display:inline;margin:0" onsubmit="return confirm('Remove <?= htmlspecialchars(addslashes(mc_dr($d['full_name']))) ?> from staff roster?');">
                       <input type="hidden" name="csrf_token" value="<?= $csrf ?>">
                       <input type="hidden" name="dh_id" value="<?= (int)$d['id'] ?>">
                       <input type="hidden" name="new_status" value="REMOVED">
@@ -411,7 +411,7 @@ require __DIR__ . '/../app/views/layout/portal_shell_start.php';
                       <button type="submit" class="mc-btn mc-btn-danger mc-btn-sm">Remove</button>
                     </form>
                   <?php elseif ($st === 'SUSPENDED' || $st === 'REMOVED'): ?>
-                    <form method="POST" style="display:inline;margin:0" onsubmit="return confirm('Re-activate Dr. <?= addslashes($d['full_name']) ?> at this hospital?');">
+                    <form method="POST" style="display:inline;margin:0" onsubmit="return confirm('Re-activate <?= htmlspecialchars(addslashes(mc_dr($d['full_name']))) ?> at this hospital?');">
                       <input type="hidden" name="csrf_token" value="<?= $csrf ?>">
                       <input type="hidden" name="dh_id" value="<?= (int)$d['id'] ?>">
                       <input type="hidden" name="new_status" value="APPROVED">

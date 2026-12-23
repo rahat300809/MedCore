@@ -7,6 +7,7 @@ $userStr = trim((string)($portalUser ?? 'M'));
 $initials = strtoupper(mb_substr(preg_replace('/^(Dr\.?\s+)/i', '', $userStr) ?: $userStr, 0, 1));
 require __DIR__ . '/head.php';
 ?>
+<a class="mc-skip" href="#mc-content">Skip to content</a>
 <div class="mc-app"<?= $accentStyle ? ' style="' . $accentStyle . '"' : '' ?>>
   <aside class="mc-rail" id="mcRail">
     <?php
@@ -19,13 +20,18 @@ require __DIR__ . '/head.php';
       <a class="mc-brand" href="<?= htmlspecialchars($portalHome) ?>">
         <span class="mc-brand-mark"><i class="bi bi-heart-pulse-fill"></i></span>
         <span>
-          <span class="mc-brand-name" style="font-size:1.1rem;color:#0f172a;font-weight:800">Med<span style="color:#0f766e">Core</span></span>
-          <span class="mc-brand-sub" style="color:#0284c7;font-weight:800"><?= htmlspecialchars($portalRoleBn ?? $portalRole ?? 'Portal') ?></span>
+          <span class="mc-brand-name">Med<span>Core</span></span>
+          <span class="mc-brand-sub"><?= htmlspecialchars($portalRoleBn ?? $portalRole ?? 'Portal') ?></span>
         </span>
       </a>
-      <button type="button" class="mc-rail-toggle" id="mcRailToggle" aria-label="Toggle portal menu" aria-expanded="false">
-        <i class="bi bi-list"></i>
-      </button>
+      <div class="mc-rail-icons">
+        <?php foreach (($portalNav ?? []) as $item): if (($item['key'] ?? '') === 'notifications'): ?>
+          <a class="mc-rail-toggle" href="<?= htmlspecialchars($item['href']) ?>" aria-label="Notifications"><i class="bi bi-bell"></i><?php if (!empty($item['badge'])): ?><span class="mc-dot"><?= (int)$item['badge'] ?></span><?php endif; ?></a>
+        <?php endif; endforeach; ?>
+        <button type="button" class="mc-rail-toggle" id="mcRailToggle" aria-label="Open menu" aria-controls="mcRailBody" aria-expanded="false">
+          <i class="bi bi-list"></i>
+        </button>
+      </div>
     </div>
 
     <div class="mc-rail-body" id="mcRailBody">
@@ -40,12 +46,17 @@ require __DIR__ . '/head.php';
       <?php if (!empty($portalRailContext)) echo $portalRailContext; ?>
 
       <nav aria-label="Portal">
-        <?php foreach (($portalNav ?? []) as $item):
+        <?php $navGroup = null; foreach (($portalNav ?? []) as $item):
           $active = !empty($item['active']);
+          if (($item['group'] ?? '') !== $navGroup):
+            $navGroup = $item['group'] ?? '';
+            if ($navGroup !== ''): ?><div class="mc-nav-group"><?= htmlspecialchars($navGroup) ?></div><?php endif;
+          endif;
         ?>
           <a href="<?= htmlspecialchars($item['href']) ?>" class="<?= $active ? 'active' : '' ?>"<?= $active ? ' aria-current="page"' : '' ?>>
             <i class="bi <?= htmlspecialchars($item['icon']) ?>"></i>
-            <span style="flex:1;min-width:0"><?= htmlspecialchars($item['label']) ?></span>
+            <span><?= htmlspecialchars($item['label']) ?></span>
+            <?php if (!empty($item['bn'])): ?><span class="mc-nav-bn" lang="bn"><?= htmlspecialchars($item['bn']) ?></span><?php endif; ?>
             <?php if (!empty($item['badge'])): ?>
               <span class="mc-nav-badge"><?= htmlspecialchars((string)$item['badge']) ?></span>
             <?php endif; ?>
@@ -53,13 +64,13 @@ require __DIR__ . '/head.php';
         <?php endforeach; ?>
       </nav>
 
-      <a href="<?= APP_URL ?>/app/helpers/logout.php" class="mc-btn mc-btn-sm mc-btn-block" style="margin-top:1.25rem;background:#fef2f2;color:#b91c1c;border:1px solid #fecaca;border-radius:10px">
+      <a href="<?= APP_URL ?>/app/helpers/logout.php" class="mc-rail-signout">
         <i class="bi bi-box-arrow-right"></i> Sign out
       </a>
     </div>
   </aside>
 
-  <div class="mc-app-main">
+  <main class="mc-app-main" id="mc-content">
     <?php if (!empty($portalTopBanner)) echo $portalTopBanner; ?>
 
     <div class="mc-app-top">
@@ -73,3 +84,13 @@ require __DIR__ . '/head.php';
         <div class="mc-app-top-actions"><?= $portalTopAction ?></div>
       <?php endif; ?>
     </div>
+
+    <?php
+    // Messages a previous page left behind, for pages that do not print their own
+    if (!empty($_SESSION['flash']) && is_array($_SESSION['flash'])):
+        $shellFlash = $_SESSION['flash'];
+        unset($_SESSION['flash']);
+        $shellTone = ['success' => 'ok', 'info' => 'info', 'warning' => 'warn'][$shellFlash['type'] ?? ''] ?? 'danger';
+    ?>
+      <div class="mc-alert mc-alert-<?= $shellTone ?>" role="status"><?= htmlspecialchars($shellFlash['msg'] ?? '') ?></div>
+    <?php endif; ?>

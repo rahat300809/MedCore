@@ -138,13 +138,14 @@ $showPendingNote = ($reason === 'no_affiliation' && ($existingStatus === 'PENDIN
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
   <link rel="stylesheet" href="<?= APP_URL ?>/assets/css/medcore.css">
+  <link rel="stylesheet" href="<?= APP_URL ?>/assets/css/medcore-forms.css?v=1">
 </head>
 <body style="background:var(--mc-bg);min-height:100vh;display:flex;flex-direction:column;">
 
 <div class="auth-flow-container" style="flex-direction:column;gap:var(--space-8);padding:40px 16px;">
   <div style="text-align:center;">
     <a href="<?= APP_URL ?>/" class="navbar-logo" style="justify-content:center;">
-      <div class="logo-icon" style="width:36px;height:36px;font-size:18px;">M</div>
+      <div class="logo-icon" style="width:36px;height:36px;font-size:18px;"><i class="bi bi-heart-pulse-fill"></i></div>
       <span>MedCore</span>
     </a>
   </div>

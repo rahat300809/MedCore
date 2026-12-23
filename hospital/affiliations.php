@@ -117,7 +117,7 @@ require __DIR__ . '/../app/views/layout/portal_shell_start.php';
           <?php foreach ($pending as $p): ?>
             <tr>
               <td>
-                <strong>Dr. <?= htmlspecialchars($p['full_name']) ?></strong>
+                <strong><?= htmlspecialchars(mc_dr($p['full_name'])) ?></strong>
                 <div style="font-size:.8rem;color:var(--muted)"><?= htmlspecialchars($p['email']) ?></div>
               </td>
               <td class="mc-mono" style="color:var(--accent)"><?= htmlspecialchars($p['medical_registration_id']) ?></td>
@@ -170,7 +170,7 @@ require __DIR__ . '/../app/views/layout/portal_shell_start.php';
             $sCls = $h['status'] === 'APPROVED' ? 'ok' : ($h['status'] === 'REJECTED' ? 'danger' : '');
           ?>
             <tr>
-              <td><strong>Dr. <?= htmlspecialchars($h['full_name']) ?></strong></td>
+              <td><strong><?= htmlspecialchars(mc_dr($h['full_name'])) ?></strong></td>
               <td class="mc-mono"><?= htmlspecialchars($h['medical_registration_id']) ?></td>
               <td><?= htmlspecialchars($h['department_name'] ?? 'General') ?></td>
               <td><span class="lab-status <?= $sCls ?>"><?= htmlspecialchars($h['status']) ?></span></td>

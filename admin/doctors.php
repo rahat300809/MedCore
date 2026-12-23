@@ -26,15 +26,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $flashError = "Doctor record not found.";
         } else {
             if ($action === 'approve') {
-                $db->prepare("
-                    UPDATE doctors d
-                    JOIN users u ON d.user_id = u.id
-                    SET d.verification_status = 'VERIFIED',
-                        d.verified_by = ?,
-                        d.verified_at = NOW(),
-                        u.status = 'ACTIVE'
-                    WHERE d.id = ?
-                ")->execute([$_SESSION['user_id'], $doctorId]);
+                $db->prepare("UPDATE doctors SET verification_status = 'VERIFIED', verified_by = ?, verified_at = NOW() WHERE id = ?")->execute([$_SESSION['user_id'], $doctorId]);
+                $db->prepare("UPDATE users SET status = 'ACTIVE' WHERE id = (SELECT user_id FROM doctors WHERE id = ?)")->execute([$doctorId]);
 
                 AuditService::log(AuditService::DOCTOR_VERIFIED, [
                     'user_id'   => $_SESSION['user_id'],
@@ -46,16 +39,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     ]
                 ]);
 
-                $flashSuccess = "Dr. " . htmlspecialchars($targetDoc['full_name']) . " ({$targetDoc['medical_registration_id']}) has been officially APPROVED & VERIFIED. Hospitals can now affiliate this doctor to their practice rosters.";
+                $flashSuccess = htmlspecialchars(mc_dr($targetDoc['full_name'])) . " ({$targetDoc['medical_registration_id']}) has been officially APPROVED & VERIFIED. Hospitals can now affiliate this doctor to their practice rosters.";
             } elseif ($action === 'reject') {
                 $reason = trim($_POST['rejection_reason'] ?? 'Medical credentials could not be verified with the regulatory board.');
-                $db->prepare("
-                    UPDATE doctors d
-                    SET d.verification_status = 'REJECTED',
-                        d.verified_by = ?,
-                        d.verified_at = NOW()
-                    WHERE d.id = ?
-                ")->execute([$_SESSION['user_id'], $doctorId]);
+                $db->prepare("UPDATE doctors SET verification_status = 'REJECTED', verified_by = ?, verified_at = NOW() WHERE id = ?")->execute([$_SESSION['user_id'], $doctorId]);
 
                 AuditService::log('DOCTOR_REJECTED', [
                     'user_id'   => $_SESSION['user_id'],
@@ -63,37 +50,27 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     'metadata'  => ['reason' => $reason]
                 ]);
 
-                $flashSuccess = "Dr. " . htmlspecialchars($targetDoc['full_name']) . " has been REJECTED.";
+                $flashSuccess = htmlspecialchars(mc_dr($targetDoc['full_name'])) . " has been REJECTED.";
             } elseif ($action === 'suspend') {
-                $db->prepare("
-                    UPDATE doctors d
-                    JOIN users u ON d.user_id = u.id
-                    SET d.verification_status = 'SUSPENDED',
-                        u.status = 'SUSPENDED'
-                    WHERE d.id = ?
-                ")->execute([$doctorId]);
+                $db->prepare("UPDATE doctors SET verification_status = 'SUSPENDED' WHERE id = ?")->execute([$doctorId]);
+                $db->prepare("UPDATE users SET status = 'SUSPENDED' WHERE id = (SELECT user_id FROM doctors WHERE id = ?)")->execute([$doctorId]);
 
                 AuditService::log('DOCTOR_SUSPENDED', [
                     'user_id'   => $_SESSION['user_id'],
                     'doctor_id' => $doctorId,
                 ]);
 
-                $flashSuccess = "Dr. " . htmlspecialchars($targetDoc['full_name']) . " has been temporarily SUSPENDED from the network.";
+                $flashSuccess = htmlspecialchars(mc_dr($targetDoc['full_name'])) . " has been temporarily SUSPENDED from the network.";
             } elseif ($action === 'reactivate') {
-                $db->prepare("
-                    UPDATE doctors d
-                    JOIN users u ON d.user_id = u.id
-                    SET d.verification_status = 'VERIFIED',
-                        u.status = 'ACTIVE'
-                    WHERE d.id = ?
-                ")->execute([$doctorId]);
+                $db->prepare("UPDATE doctors SET verification_status = 'VERIFIED' WHERE id = ?")->execute([$doctorId]);
+                $db->prepare("UPDATE users SET status = 'ACTIVE' WHERE id = (SELECT user_id FROM doctors WHERE id = ?)")->execute([$doctorId]);
 
                 AuditService::log('DOCTOR_REACTIVATED', [
                     'user_id'   => $_SESSION['user_id'],
                     'doctor_id' => $doctorId,
                 ]);
 
-                $flashSuccess = "Dr. " . htmlspecialchars($targetDoc['full_name']) . " has been REACTIVATED and VERIFIED.";
+                $flashSuccess = htmlspecialchars(mc_dr($targetDoc['full_name'])) . " has been REACTIVATED and VERIFIED.";
             }
         }
     }
@@ -153,8 +130,8 @@ $portalRoleBn = 'Central Administration';
 $portalAccent = '#1e40af';
 $portalUser = $_SESSION['name'] ?? 'System Admin';
 $portalMeta = $_SESSION['email'] ?? 'admin@medcore.local';
-$portalTitle = 'Doctor Credential Review & Registry';
-$portalSubtitle = 'BMDC verification authority and nationwide licensing registry';
+$portalTitle = 'Doctors';
+$portalSubtitle = 'Check BMDC registrations and approve doctors';
 $portalNav = mc_admin_nav('doctors', (int)$countPending);
 $portalTopAction = '<a href="' . APP_URL . '/admin/doctor-create.php" class="mc-btn mc-btn-primary mc-btn-sm"><i class="bi bi-person-plus-fill"></i> Add &amp; Verify Doctor</a>';
 $bodyClass = 'lab-desk';
@@ -195,7 +172,7 @@ require __DIR__ . '/../app/views/layout/portal_shell_start.php';
 
     <form method="GET" class="lab-token-form" style="flex:1;max-width:380px;">
       <input type="hidden" name="tab" value="<?= htmlspecialchars($currentTab) ?>">
-      <input type="text" name="q" placeholder="Search BMDC Reg, Name, UID..." value="<?= htmlspecialchars($search) ?>">
+      <input type="text" name="q" placeholder="Name, BMDC number or ID" aria-label="Search doctors" value="<?= htmlspecialchars($search) ?>">
       <?php if ($search): ?>
         <a href="<?= APP_URL ?>/admin/doctors.php?tab=<?= htmlspecialchars($currentTab) ?>" class="mc-btn mc-btn-secondary mc-btn-sm" title="Clear search"><i class="bi bi-x-lg"></i></a>
       <?php endif; ?>
@@ -204,7 +181,7 @@ require __DIR__ . '/../app/views/layout/portal_shell_start.php';
   </div>
   <div style="font-size:.82rem;color:var(--muted);">
     <i class="bi bi-info-circle"></i>
-    <strong>Governance Rule:</strong> Approving a doctor here marks them <code>VERIFIED</code> nationwide so hospitals can affiliate them independently.
+    Once you approve a doctor, any hospital can add them.
   </div>
 </section>
 
@@ -216,17 +193,15 @@ require __DIR__ . '/../app/views/layout/portal_shell_start.php';
           <th>Doctor</th>
           <th>BMDC / Reg ID</th>
           <th>Specialization</th>
-          <th>Experience</th>
           <th>Affiliations</th>
           <th>Status</th>
-          <th>Dates</th>
           <th style="text-align:right;">Action</th>
         </tr>
       </thead>
       <tbody>
         <?php if (empty($doctors)): ?>
           <tr>
-            <td colspan="8" style="text-align:center;padding:2.5rem 1rem;color:var(--muted);">
+            <td colspan="6" style="text-align:center;padding:2.5rem 1rem;color:var(--muted);">
               <i class="bi bi-person-x" style="font-size:1.8rem;display:block;margin-bottom:.5rem;"></i>
               <strong>No doctors found</strong><br>
               <?= $search ? 'No results matching "' . htmlspecialchars($search) . '".' : 'There are no doctors in this category.' ?>
@@ -247,15 +222,14 @@ require __DIR__ . '/../app/views/layout/portal_shell_start.php';
             <td class="mc-mono" style="color:#1e40af;"><?= htmlspecialchars($doc['medical_registration_id']) ?></td>
             <td>
               <div style="font-weight:600;"><?= htmlspecialchars($doc['specialization'] ?? 'General Practitioner') ?></div>
-              <div style="font-size:.76rem;color:var(--muted);max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
-                <?= htmlspecialchars($doc['qualification'] ?? '-') ?>
+              <div style="font-size:.76rem;color:var(--muted);max-width:170px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
+                <?= htmlspecialchars($doc['qualification'] ?? '') ?><?= !empty($doc['qualification']) ? ' · ' : '' ?><?= (int)$doc['experience_years'] ?> years
               </div>
             </td>
-            <td><?= (int)$doc['experience_years'] ?> yrs</td>
             <td>
               <?php if ($doc['active_hospital_count'] > 0): ?>
                 <span class="lab-status info"><i class="bi bi-hospital"></i> <?= $doc['active_hospital_count'] ?> Hospital<?= $doc['active_hospital_count'] > 1 ? 's' : '' ?></span>
-                <div style="font-size:.75rem;color:var(--muted);max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:.2rem;" title="<?= htmlspecialchars($doc['affiliated_hospitals_list'] ?? '') ?>">
+                <div style="font-size:.75rem;color:var(--muted);max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:.2rem;" title="<?= htmlspecialchars($doc['affiliated_hospitals_list'] ?? '') ?>">
                   <?= htmlspecialchars($doc['affiliated_hospitals_list'] ?? '') ?>
                 </div>
               <?php else: ?>
@@ -272,17 +246,12 @@ require __DIR__ . '/../app/views/layout/portal_shell_start.php';
               <?php else: ?>
                 <span class="lab-status"><i class="bi bi-pause-circle-fill"></i> SUSPENDED</span>
               <?php endif; ?>
-            </td>
-            <td style="font-size:.75rem;color:var(--muted);">
-              <div>Reg: <?= date('M d, Y', strtotime($doc['registered_at'])) ?></div>
-              <?php if ($doc['verified_at']): ?>
-                <div style="color:#027a48;">Ver: <?= date('M d, Y', strtotime($doc['verified_at'])) ?></div>
-              <?php endif; ?>
+              <div style="font-size:.78rem;color:var(--muted);margin-top:.2rem;white-space:nowrap;"><?= $doc['verified_at'] ? 'Since ' . date('d M Y', strtotime($doc['verified_at'])) : 'Applied ' . date('d M Y', strtotime($doc['registered_at'])) ?></div>
             </td>
             <td style="text-align:right;white-space:nowrap;">
               <div style="display:inline-flex;gap:.35rem;align-items:center;">
                 <?php if ($doc['verification_status'] === 'PENDING'): ?>
-                  <form method="POST" style="display:inline;" onsubmit="return confirm('Approve Dr. <?= addslashes($doc['full_name']) ?> globally? Hospitals will be able to affiliate this doctor.');">
+                  <form method="POST" style="display:inline;" onsubmit="return confirm('Approve <?= htmlspecialchars(addslashes(mc_dr($doc['full_name']))) ?> globally? Hospitals will be able to affiliate this doctor.');">
                     <input type="hidden" name="csrf_token" value="<?= $csrf ?>">
                     <input type="hidden" name="doctor_id" value="<?= $doc['id'] ?>">
                     <input type="hidden" name="action" value="approve">
@@ -292,14 +261,14 @@ require __DIR__ . '/../app/views/layout/portal_shell_start.php';
                     <i class="bi bi-x-lg"></i> Reject
                   </button>
                 <?php elseif ($doc['verification_status'] === 'VERIFIED'): ?>
-                  <form method="POST" style="display:inline;" onsubmit="return confirm('Suspend Dr. <?= addslashes($doc['full_name']) ?> from practicing across all hospitals?');">
+                  <form method="POST" style="display:inline;" onsubmit="return confirm('Suspend <?= htmlspecialchars(addslashes(mc_dr($doc['full_name']))) ?> from practicing across all hospitals?');">
                     <input type="hidden" name="csrf_token" value="<?= $csrf ?>">
                     <input type="hidden" name="doctor_id" value="<?= $doc['id'] ?>">
                     <input type="hidden" name="action" value="suspend">
                     <button type="submit" class="mc-btn mc-btn-secondary mc-btn-sm" style="color:var(--danger);"><i class="bi bi-pause-circle"></i> Suspend</button>
                   </form>
                 <?php elseif ($doc['verification_status'] === 'SUSPENDED' || $doc['verification_status'] === 'REJECTED'): ?>
-                  <form method="POST" style="display:inline;" onsubmit="return confirm('Reactivate & Verify Dr. <?= addslashes($doc['full_name']) ?>?');">
+                  <form method="POST" style="display:inline;" onsubmit="return confirm('Reactivate & Verify <?= htmlspecialchars(addslashes(mc_dr($doc['full_name']))) ?>?');">
                     <input type="hidden" name="csrf_token" value="<?= $csrf ?>">
                     <input type="hidden" name="doctor_id" value="<?= $doc['id'] ?>">
                     <input type="hidden" name="action" value="reactivate">

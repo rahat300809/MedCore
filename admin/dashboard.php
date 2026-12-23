@@ -135,8 +135,8 @@ $portalRoleBn = 'Central Administration';
 $portalAccent = '#1e40af';
 $portalUser = $_SESSION['name'] ?? 'System Admin';
 $portalMeta = $_SESSION['email'] ?? 'admin@medcore.local';
-$portalTitle = 'Platform Overview & Verification Hub';
-$portalSubtitle = 'Central governance, BMDC credential review, hospital network & audit trail';
+$portalTitle = 'Platform overview';
+$portalSubtitle = 'Approvals, hospitals and activity across MedCore';
 $portalNav = mc_admin_nav('dashboard', (int)($stats['pending_doctors'] ?? 0));
 $portalTopAction = '<a href="' . APP_URL . '/admin/doctor-create.php" class="mc-btn mc-btn-primary mc-btn-sm"><i class="bi bi-plus-circle"></i> Register Doctor</a> '
     . '<a href="' . APP_URL . '/admin/doctors.php?tab=pending" class="mc-btn mc-btn-secondary mc-btn-sm"><i class="bi bi-patch-check"></i> Pending (' . (int)$stats['pending_doctors'] . ')</a>';
@@ -170,8 +170,8 @@ require __DIR__ . '/../app/views/layout/portal_shell_start.php';
     <div class="l">Total Doctors</div>
     <div class="v"><?= $stats['total_doctors'] ?></div>
     <div style="font-size:.78rem;color:var(--muted);margin-top:.25rem;">
-      <span style="color:#027a48;font-weight:700;">✓ <?= $stats['verified_doctors'] ?> Verified</span> ·
-      <span style="color:#b54708;font-weight:700;">⏳ <?= $stats['pending_doctors'] ?> Pending</span>
+      <span style="color:#027a48;font-weight:700;"><?= $stats['verified_doctors'] ?> Verified</span> ·
+      <span style="color:#b54708;font-weight:700;"><?= $stats['pending_doctors'] ?> Pending</span>
     </div>
   </div>
   <div class="mc-stat">
@@ -193,8 +193,8 @@ require __DIR__ . '/../app/views/layout/portal_shell_start.php';
     <div class="l">Diagnostic Labs</div>
     <div class="v"><?= $stats['total_labs'] ?></div>
     <div style="font-size:.78rem;color:var(--muted);margin-top:.25rem;">
-      <span style="color:#027a48;font-weight:700;">✓ <?= $stats['verified_labs'] ?> Verified</span> ·
-      <span style="color:#b54708;font-weight:700;">⏳ <?= $stats['pending_labs'] ?> Pending</span>
+      <span style="color:#027a48;font-weight:700;"><?= $stats['verified_labs'] ?> Verified</span> ·
+      <span style="color:#b54708;font-weight:700;"><?= $stats['pending_labs'] ?> Pending</span>
     </div>
   </a>
 </section>

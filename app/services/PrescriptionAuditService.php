@@ -145,26 +145,12 @@ Return raw JSON only.
 PROMPT;
 
         $model = defined('GROQ_MODEL') ? GROQ_MODEL : 'qwen/qwen3.8-27b';
-        $ch = curl_init(GROQ_API_URL);
-        curl_setopt_array($ch, [
-            CURLOPT_RETURNTRANSFER => true,
-            CURLOPT_POST => true,
-            CURLOPT_POSTFIELDS => json_encode([
+        [$httpCode, $resp] = mc_groq_post([
                 'model' => $model,
                 'messages' => [['role' => 'user', 'content' => $prompt]],
                 'temperature' => 0.15,
                 'max_tokens' => 1400,
-            ]),
-            CURLOPT_HTTPHEADER => [
-                'Authorization: Bearer ' . GROQ_API_KEY,
-                'Content-Type: application/json'
-            ],
-            CURLOPT_TIMEOUT => 16,
-            CURLOPT_SSL_VERIFYPEER => false,
-        ]);
-        $resp = curl_exec($ch);
-        $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-        curl_close($ch);
+            ], 16);
 
         if ($httpCode === 200 && $resp) {
             $data = json_decode($resp, true);
@@ -189,10 +175,10 @@ PROMPT;
         foreach ($medicines as $m) {
             $name = trim((string)($m['name'] ?? $m['medicine_name'] ?? 'Medicine'));
             $low = strtolower($name);
-            $status = 'MATCHED';
+            $status = 'UNCERTAIN';
             $ev = !empty($labReports) ? ($labReports[0]['report_name'] . ': ' . ($labReports[0]['result_summary'] ?? 'Reviewed')) : 'Patient clinical history';
-            $noteEn = 'Consistent with documented treatment plan.';
-            $noteBn = 'আপনার চিকিৎসা ও ইতিহাসের সাথে সামঞ্জস্যপূর্ণ।';
+            $noteEn = 'Not compared with your reports yet. No recorded allergy to this medicine was found.';
+            $noteBn = 'রিপোর্টের সাথে এখনো মেলানো হয়নি। এই ওষুধে আপনার কোনো অ্যালার্জির রেকর্ড পাওয়া যায়নি।';
 
             foreach ($algNames as $an) {
                 if ($an !== '' && (str_contains($low, $an) || (str_contains($an, 'penicillin') && str_contains($low, 'amox')))) {
@@ -219,17 +205,17 @@ PROMPT;
             'success' => true,
             'patient_name' => $patient['full_name'],
             'has_warning' => $hasWarn,
-            'overall_verdict' => $hasWarn ? 'SAFETY_ALERT' : 'ALIGNED',
-            'warning_headline_bn' => $hasWarn ? 'সতর্কতা: প্রেসক্রিপশনে অসংগতি পাওয়া গেছে' : 'প্রেসক্রিপশন ও রিপোর্ট সামঞ্জস্যপূর্ণ',
-            'warning_headline_en' => $hasWarn ? 'Warning: Potential mismatch found' : 'Prescription aligns with records',
+            'overall_verdict' => $hasWarn ? 'SAFETY_ALERT' : 'NOT_CHECKED',
+            'warning_headline_bn' => $hasWarn ? 'সতর্কতা: প্রেসক্রিপশনে অসংগতি পাওয়া গেছে' : 'সম্পূর্ণ যাচাই করা যায়নি',
+            'warning_headline_en' => $hasWarn ? 'Warning: Potential mismatch found' : 'The full check could not be completed',
             'comparisons' => $comparisons,
             'out_of_need_medicines' => $outOfNeed,
             'explanation_bn' => $hasWarn
                 ? 'আপনার অ্যালার্জি বা রিপোর্টের সাথে কিছু ওষুধের অসংগতি দেখা যাচ্ছে। ওষুধ গ্রহণের আগে আপনার ডাক্তারের সাথে পরামর্শ করুন।'
-                : 'বর্তমান রিপোর্ট ও ইতিহাসের সাথে প্রেসক্রিপশনের ওষুধগুলো সামঞ্জস্যপূর্ণ রয়েছে।',
+                : 'এখন শুধু অ্যালার্জি যাচাই করা হয়েছে, AI যাচাই সম্ভব হয়নি। কিছুক্ষণ পর আবার চেষ্টা করুন অথবা ডাক্তার বা ফার্মাসিস্টের সাথে কথা বলুন।',
             'explanation_en' => $hasWarn
                 ? 'A potential conflict with your documented allergies or reports was detected. Please consult your doctor before taking.'
-                : 'Your prescribed medicines appear aligned with your documented history and reports.',
+                : 'Only your recorded allergies were checked, because the AI review is unavailable right now. Try again in a few minutes, or ask your doctor or pharmacist.',
         ];
     }
 }

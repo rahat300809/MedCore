@@ -52,3 +52,5 @@ function saveChatbotCustomSystemPrompt(string $prompt): bool {
     $customPromptFile = __DIR__ . '/chatbot_custom_prompt.txt';
     return (file_put_contents($customPromptFile, trim($prompt)) !== false);
 }
+
+require_once __DIR__ . '/../services/AiClient.php';

@@ -105,7 +105,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
                 } catch (\Throwable $e) {
                     $db->rollBack();
-                    $error = 'System error during registration. Please try again. (' . htmlspecialchars($e->getMessage()) . ')';
+                    error_log('Hospital registration failed: ' . $e->getMessage());
+                    $error = 'Registration could not be completed. Please try again.';
                 }
             }
         }
@@ -376,6 +377,7 @@ $districts = [
       flex-shrink: 0;
     }
   </style>
+  <link rel="stylesheet" href="<?= APP_URL ?>/assets/css/medcore-forms.css?v=1">
 </head>
 <body>
 
@@ -383,7 +385,7 @@ $districts = [
 <header class="register-header">
   <div class="register-header-inner">
     <a href="<?= APP_URL ?>/" style="display: flex; align-items: center; gap: 10px; text-decoration: none;">
-      <div class="logo-icon" style="background: linear-gradient(135deg, #3B82F6, #1D4ED8); width: 34px; height: 34px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 16px; color: white;">M</div>
+      <div class="logo-icon" style="background: linear-gradient(135deg, #3B82F6, #1D4ED8); width: 34px; height: 34px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 16px; color: white;"><i class="bi bi-heart-pulse-fill"></i></div>
       <span style="font-weight: 800; font-size: 1.1rem; color: white;">MedCore</span>
       <span style="font-size: 11px; color: #94A3B8; margin-left: 4px; font-weight: 600;">Central Network</span>
     </a>
@@ -466,7 +468,7 @@ $districts = [
       <i class="bi bi-hospital-fill"></i>
       Hospital Network Application
     </div>
-    <h1>Join the MedCore Ecosystem</h1>
+    <h1>Register your hospital</h1>
     <p>
       Register your hospital or clinic to access verified doctors, digital records management, and nationwide interoperability through the MedCore central health network.
     </p>

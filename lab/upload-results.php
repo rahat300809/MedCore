@@ -90,6 +90,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['upload_result'])) {
         $resultStatus = 'PENDING_REVIEW';
     }
 
+    // Refuse a bad file before anything is saved, so a result is never marked complete without its report
+    $uploadError = null;
+    foreach ((array)($_FILES['result_files']['name'] ?? []) as $i => $n) {
+        if ($_FILES['result_files']['error'][$i] === UPLOAD_ERR_NO_FILE) continue;
+        $uploadError = mc_upload_problem($n, (int)$_FILES['result_files']['error'][$i], (int)$_FILES['result_files']['size'][$i]);
+        if ($uploadError) break;
+    }
+    if (!$uploadError && $resultSummary === '' && $resultValue === '' && empty($_FILES['result_files']['name'][0])) {
+        $uploadError = 'Enter a result value or summary, or attach the report file.';
+    }
+
+    if ($uploadError) {
+        $error = $uploadError;
+    } else {
     $db->beginTransaction();
     try {
         // Upsert result
@@ -135,7 +149,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['upload_result'])) {
                 if (!in_array($ext, ALLOWED_DOC_EXTENSIONS)) continue;
 
                 $fType = ($ext === 'pdf') ? 'PDF' : (in_array($ext, ['jpg','jpeg','png','webp']) ? 'IMAGE' : 'OTHER');
-                $fname = 'res_' . $labId . '_' . $testId . '_' . time() . '_' . $i . '.' . $ext;
+                $fname = 'res_' . $labId . '_' . $testId . '_' . bin2hex(random_bytes(8)) . '.' . $ext;
                 $fpath = $dir . '/' . $fname;
 
                 if (move_uploaded_file($_FILES['result_files']['tmp_name'][$i], $fpath)) {
@@ -261,7 +275,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['upload_result'])) {
         if ($db->inTransaction()) {
             $db->rollBack();
         }
-        $error = 'Upload failed: ' . $e->getMessage();
+        error_log('Lab result upload failed: ' . $e->getMessage());
+        $error = 'The result could not be saved. Please try again.';
+    }
     }
 }
 

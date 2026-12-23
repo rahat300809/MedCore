@@ -89,7 +89,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
                 } catch (Exception $e) {
                     $db->rollBack();
-                    $error = 'Registration failed: ' . $e->getMessage();
+                    error_log('Doctor registration failed: ' . $e->getMessage());
+                    $error = 'Registration could not be completed. Please try again.';
                 }
             }
         }
@@ -103,7 +104,7 @@ $csrf = generateCsrfToken();
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Doctor Registration & Verification — MedCore</title>
+  <title>Doctor registration — MedCore</title>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
   <link rel="stylesheet" href="<?= APP_URL ?>/assets/css/medcore.css">
@@ -131,6 +132,7 @@ $csrf = generateCsrfToken();
       max-width: 620px;
     }
   </style>
+  <link rel="stylesheet" href="<?= APP_URL ?>/assets/css/medcore-forms.css?v=1">
 </head>
 <body>
 
@@ -138,7 +140,7 @@ $csrf = generateCsrfToken();
   <div class="reg-card">
     <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--space-6);">
       <a href="<?= APP_URL ?>/" style="display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--mc-text);">
-        <div class="logo-icon">M</div>
+        <div class="logo-icon"><i class="bi bi-heart-pulse-fill"></i></div>
         <span style="font-weight: 800; font-size: 1.1rem;">MedCore</span>
       </a>
       <span class="badge" style="background: #EFF6FF; color: #1E40AF; font-weight: 700;">
@@ -156,7 +158,7 @@ $csrf = generateCsrfToken();
           Application Submitted Successfully!
         </h2>
         <p style="font-size: 14px; color: var(--mc-text-secondary); max-width: 480px; margin: 0 auto 20px;">
-          Welcome, <strong>Dr. <?= htmlspecialchars($registeredDoc['name']) ?></strong>. Your credentials have been received and sent to the <strong>MedCore Central Medical Board</strong> for verification.
+          Welcome, <strong><?= htmlspecialchars(mc_dr($registeredDoc['name'])) ?></strong>. Your credentials have been received and sent to the <strong>MedCore Central Medical Board</strong> for verification.
         </p>
 
         <div style="background: #F8FAFC; border: 1px solid var(--mc-border); border-radius: var(--radius-lg); padding: 16px; text-align: left; margin-bottom: 24px;">
@@ -189,9 +191,9 @@ $csrf = generateCsrfToken();
     <?php else: ?>
       <!-- REGISTRATION FORM -->
       <div style="margin-bottom: var(--space-6);">
-        <h1 style="font-size: 1.4rem; font-weight: 800; margin: 0 0 6px 0;">Doctor Registration & Verification</h1>
+        <h1 style="font-size: 1.4rem; font-weight: 800; margin: 0 0 6px 0;">Doctor registration</h1>
         <p style="font-size: 13px; color: var(--mc-text-secondary); margin: 0;">
-          Join the centralized hospitalization ecosystem. Practice across multiple hospitals with a single verified BMDC identity.
+          One verified BMDC identity for every hospital you work at. An administrator checks your registration first.
         </p>
       </div>
 
@@ -259,7 +261,7 @@ $csrf = generateCsrfToken();
         </div>
 
         <button type="submit" class="btn btn-primary w-100 btn-lg" style="font-weight: 700;">
-          <i class="bi bi-send-check"></i> Submit for Main Admin Verification
+          <i class="bi bi-send-check"></i> Send for approval
         </button>
       </form>
 

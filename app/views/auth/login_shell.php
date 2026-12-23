@@ -9,19 +9,17 @@ require dirname(__DIR__) . '/layout/head.php';
   <div class="mc-auth-veil" aria-hidden="true"></div>
   <div class="mc-auth-card mc-reveal is-in">
     <a class="mc-auth-back" href="<?= htmlspecialchars($backUrl ?? (APP_URL . '/')) ?>"><?= htmlspecialchars($backLabel ?? '← Back to portal') ?></a>
-    <p class="mc-brand-hero mc-brand-hero-sm" style="color:var(--ink);margin:.85rem 0 .35rem">Med<span style="color:var(--accent)">Core</span></p>
-    <h1><?= htmlspecialchars($loginTitleBn ?? ($loginTitle ?? 'Login')) ?></h1>
-    <p class="sub"><?= htmlspecialchars($loginTitle ?? 'Portal login') ?></p>
+    <h1 style="margin-top:.85rem"><?= htmlspecialchars($loginTitle ?? 'Sign in') ?></h1>
+    <?php if (!empty($loginTitleBn)): ?><p class="sub" lang="bn"><?= htmlspecialchars($loginTitleBn) ?></p><?php endif; ?>
 
-    <?php if (!empty($error)): ?><div class="mc-error"><?= htmlspecialchars($error) ?></div><?php endif; ?>
+    <?php if (!empty($error)): ?><div class="mc-error" role="alert"><?= htmlspecialchars($error) ?></div><?php endif; ?>
     <?php if (!empty($success)): ?><div class="mc-alert mc-alert-ok" style="margin-top:.85rem"><?= htmlspecialchars($success) ?></div><?php endif; ?>
 
     <?= $loginFormHtml ?>
 
     <div class="mc-demo">
-      <strong>Demo credentials</strong><br>
-      <?= htmlspecialchars($demoEmail) ?><br>
-      <?= htmlspecialchars($demoPass) ?>
+      <strong>Demo account</strong><br>
+      <?= htmlspecialchars($demoEmail) ?> · <?= htmlspecialchars($demoPass) ?>
       <?php if (!empty($demoNote)): ?><br><?= htmlspecialchars($demoNote) ?><?php endif; ?>
     </div>
 
@@ -39,10 +37,25 @@ function mcFillDemo(email, pass) {
   if (e) e.value = email;
   if (p) p.value = pass;
 }
-function mcTogglePass() {
+(function () {
   const p = document.getElementById('password');
-  if (p) p.type = p.type === 'password' ? 'text' : 'password';
-}
+  if (!p) return;
+  const wrap = document.createElement('div');
+  wrap.className = 'mc-pass';
+  p.parentNode.insertBefore(wrap, p);
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.textContent = 'Show';
+  b.setAttribute('aria-label', 'Show password');
+  wrap.append(p, b);
+  b.addEventListener('click', function (e) {
+    e.preventDefault();
+    const show = p.type === 'password';
+    p.type = show ? 'text' : 'password';
+    b.textContent = show ? 'Hide' : 'Show';
+    b.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+  });
+})();
 </script>
 </body>
 </html>

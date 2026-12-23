@@ -53,7 +53,7 @@ require dirname(__DIR__) . '/layout/portal_shell_start.php';
       <a class="mc-list-item" href="<?= APP_URL ?>/patient/prescriptions.php?rx=<?= urlencode($rxItem['prescription_uid']) ?>" style="background:#fff">
         <div>
           <div class="mc-mono" style="color:var(--accent);font-size:.8rem"><?= htmlspecialchars($rxItem['prescription_uid']) ?></div>
-          <strong>Dr. <?= htmlspecialchars($rxItem['doctor_name']) ?></strong>
+          <strong><?= htmlspecialchars(mc_dr($rxItem['doctor_name'])) ?></strong>
           <div style="font-size:.86rem;color:var(--muted)"><?= htmlspecialchars($rxItem['hospital_name']) ?> · <?= htmlspecialchars(substr((string)$rxItem['created_at'], 0, 10)) ?></div>
         </div>
         <div style="display:flex;gap:.4rem;align-items:center;flex-wrap:wrap">

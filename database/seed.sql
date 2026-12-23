@@ -225,3 +225,7 @@ INSERT INTO `prescription_lab_orders`
 VALUES
 ('LT-DEMO1', 3, 1, 1, 1, 1, 'FBS + Lipid Profile — judge demo token', 'PENDING', DATE_ADD(NOW(), INTERVAL 30 DAY));
 
+INSERT INTO `lab_order_tests` (`lab_order_id`, `test_name`, `test_category`, `urgency`, `instructions`)
+SELECT `id`, 'Fasting Blood Sugar (FBS)', 'Biochemistry', 'ROUTINE', '8 hours fasting' FROM `prescription_lab_orders` WHERE `lab_token` = 'LT-DEMO1'
+UNION ALL
+SELECT `id`, 'Lipid Profile', 'Biochemistry', 'ROUTINE', '12 hours fasting' FROM `prescription_lab_orders` WHERE `lab_token` = 'LT-DEMO1';

@@ -43,8 +43,7 @@ $consultations = $stmt->fetchAll();
 
 $doctorLabel = static function (?string $name): string {
     if (!$name) return '—';
-    $clean = preg_replace('/^\s*Dr\.?\s+/i', '', trim($name)) ?: $name;
-    return 'Dr. ' . $clean;
+    return mc_dr($name);
 };
 
 require_once __DIR__ . '/../app/views/portal/navs.php';

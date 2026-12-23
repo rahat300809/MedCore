@@ -464,7 +464,7 @@ if (!function_exists('renderExecutiveClinicalSummary')) {
                         <h4 class="disease-name"><?= htmlspecialchars($rx['diagnosis'] ?: 'General Consultation / Clinical Follow-up') ?></h4>
                         <div class="doctor-badge">
                           <i class="bi bi-person-check-fill"></i>
-                          <span>Dr. <?= htmlspecialchars($rx['doctor_name'] ?? 'Attending Physician') ?></span>
+                          <span><?= htmlspecialchars(mc_dr($rx['doctor_name'] ?? 'Attending Physician')) ?></span>
                           <span class="text-muted">·</span>
                           <span><?= htmlspecialchars($rx['hospital_name'] ?? 'MedCore Affiliated Center') ?></span>
                         </div>

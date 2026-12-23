@@ -82,22 +82,7 @@ PROMPT;
             'response_format' => ['type' => 'json_object']
         ];
 
-        $ch = curl_init(GROQ_API_URL);
-        curl_setopt_array($ch, [
-            CURLOPT_RETURNTRANSFER => true,
-            CURLOPT_POST           => true,
-            CURLOPT_POSTFIELDS     => json_encode($postData),
-            CURLOPT_HTTPHEADER     => [
-                'Authorization: Bearer ' . $apiKey,
-                'Content-Type: application/json'
-            ],
-            CURLOPT_TIMEOUT        => 12,
-            CURLOPT_SSL_VERIFYPEER => false,
-        ]);
-
-        $response = curl_exec($ch);
-        $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-        curl_close($ch);
+        [$httpCode, $response] = mc_groq_post($postData, 12);
 
         if ($httpCode === 200 && $response) {
             $data = json_decode($response, true);
@@ -164,22 +149,7 @@ PROMPT;
                 'max_tokens' => 1500
             ];
 
-            $ch = curl_init(GROQ_API_URL);
-            curl_setopt_array($ch, [
-                CURLOPT_RETURNTRANSFER => true,
-                CURLOPT_POST           => true,
-                CURLOPT_POSTFIELDS     => json_encode($postData),
-                CURLOPT_HTTPHEADER     => [
-                    'Authorization: Bearer ' . $apiKey,
-                    'Content-Type: application/json'
-                ],
-                CURLOPT_TIMEOUT        => 12,
-                CURLOPT_SSL_VERIFYPEER => false,
-            ]);
-
-            $response = curl_exec($ch);
-            $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-            curl_close($ch);
+            [$httpCode, $response] = mc_groq_post($postData, 12);
 
             if ($httpCode === 200 && $response) {
                 $data = json_decode($response, true);
@@ -286,20 +256,7 @@ PROMPT;
                 'max_tokens' => 900,
                 'response_format' => ['type' => 'json_object'],
             ];
-            $ch = curl_init(GROQ_API_URL);
-            curl_setopt_array($ch, [
-                CURLOPT_RETURNTRANSFER => true,
-                CURLOPT_POST => true,
-                CURLOPT_POSTFIELDS => json_encode($postData),
-                CURLOPT_HTTPHEADER => [
-                    'Authorization: Bearer ' . $apiKey,
-                    'Content-Type: application/json',
-                ],
-                CURLOPT_TIMEOUT => 12,
-            ]);
-            $response = curl_exec($ch);
-            $httpCode = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
-            curl_close($ch);
+            [$httpCode, $response] = mc_groq_post($postData, 12);
             if ($httpCode === 200 && $response) {
                 $data = json_decode($response, true);
                 $content = $data['choices'][0]['message']['content'] ?? '';
@@ -370,7 +327,24 @@ PROMPT;
      * Explain prescribed medicines for the patient portal (what each drug is for).
      * @param array $meds list of {generic_name, brand_name, dosage, frequency, strength, dosage_form, drug_class?}
      */
-    public static function explainMedicines(array $meds): array {
+    /** Explanations are the same for every patient on the same medicine, so each is kept for 30 days. */
+    private static function medicineCacheFile(array $item): string {
+        $dir = sys_get_temp_dir() . '/medcore_medicine_notes';
+        if (!is_dir($dir)) @mkdir($dir, 0700, true);
+        return $dir . '/' . hash('sha256', 'v1|' . json_encode($item, JSON_UNESCAPED_UNICODE)) . '.json';
+    }
+
+    /** The model sometimes repeats the instructions instead of answering. */
+    private static function isRealExplanation($e): bool {
+        return is_array($e) && !empty($e['name']) && !empty($e['purpose_bn'])
+            && !str_contains((string)($e['purpose_en'] ?? ''), 'Why prescribed')
+            && !preg_match('/[১1]\s*[–-]\s*[২2]/u', (string)$e['purpose_bn']);
+    }
+
+    /**
+     * @param bool $askAi When false, only saved or built-in explanations are used, so the page never waits.
+     */
+    public static function explainMedicines(array $meds, bool $askAi = true): array {
         if (empty($meds)) {
             return ['success' => true, 'explanations' => []];
         }
@@ -387,10 +361,23 @@ PROMPT;
             ];
         }, $meds);
 
-        if (!empty($apiKey)) {
+        $known = [];
+        $missing = [];
+        foreach ($payload as $item) {
+            $file = self::medicineCacheFile($item);
+            $saved = is_file($file) && filemtime($file) > time() - 30 * 86400 ? json_decode((string)file_get_contents($file), true) : null;
+            if (self::isRealExplanation($saved)) $known[] = $saved; else $missing[] = $item;
+        }
+        if (!$missing) {
+            return ['success' => true, 'explanations' => $known, 'source' => 'saved'];
+        }
+
+        if ($askAi && !empty($apiKey)) {
             $systemPrompt = <<<PROMPT
 You are MedCore Sidekick — a patient advocate pharmacist educator for Bangladesh.
 For each medicine, explain in simple language WHY the doctor prescribed it and HOW to take it safely.
+Write real content for every field. Never copy the field descriptions below into your answer.
+If you do not recognise a medicine, say so plainly and tell the patient to ask the doctor.
 Return ONLY valid JSON:
 {
   "explanations": [
@@ -409,37 +396,35 @@ PROMPT;
                 'model' => GROQ_MODEL,
                 'messages' => [
                     ['role' => 'system', 'content' => $systemPrompt],
-                    ['role' => 'user', 'content' => json_encode(['medicines' => $payload], JSON_UNESCAPED_UNICODE)],
+                    ['role' => 'user', 'content' => json_encode(['medicines' => $missing], JSON_UNESCAPED_UNICODE)],
                 ],
                 'temperature' => 0.2,
                 'max_tokens' => 1400,
                 'response_format' => ['type' => 'json_object'],
             ];
-            $ch = curl_init(GROQ_API_URL);
-            curl_setopt_array($ch, [
-                CURLOPT_RETURNTRANSFER => true,
-                CURLOPT_POST => true,
-                CURLOPT_POSTFIELDS => json_encode($postData),
-                CURLOPT_HTTPHEADER => [
-                    'Authorization: Bearer ' . $apiKey,
-                    'Content-Type: application/json',
-                ],
-                CURLOPT_TIMEOUT => 14,
-            ]);
-            $response = curl_exec($ch);
-            $httpCode = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
-            curl_close($ch);
+            [$httpCode, $response] = mc_groq_post($postData, 14);
             if ($httpCode === 200 && $response) {
                 $data = json_decode($response, true);
                 $content = $data['choices'][0]['message']['content'] ?? '';
                 $parsed = json_decode($content, true);
                 if (is_array($parsed) && isset($parsed['explanations'])) {
-                    return ['success' => true, 'explanations' => $parsed['explanations'], 'source' => 'groq'];
+                    $fresh = [];
+                    foreach ($missing as $item) {
+                        foreach ((array)$parsed['explanations'] as $e) {
+                            if (self::isRealExplanation($e) && strcasecmp(trim((string)$e['name']), $item['name']) === 0) {
+                                @file_put_contents(self::medicineCacheFile($item), json_encode($e, JSON_UNESCAPED_UNICODE), LOCK_EX);
+                                $fresh[] = $e;
+                                continue 2;
+                            }
+                        }
+                        array_push($fresh, ...self::fallbackMedicineExplanations([$item]));
+                    }
+                    return ['success' => true, 'explanations' => array_merge($known, $fresh), 'source' => 'groq'];
                 }
             }
         }
 
-        return ['success' => true, 'explanations' => self::fallbackMedicineExplanations($payload), 'source' => 'fallback'];
+        return ['success' => true, 'explanations' => array_merge($known, self::fallbackMedicineExplanations($missing)), 'source' => 'fallback'];
     }
 
     private static function fallbackMedicineExplanations(array $payload): array {
@@ -450,7 +435,7 @@ PROMPT;
             $purposeBn = 'ডাক্তার আপনার চিকিৎসার জন্য এই ওষুধটি নির্ধারণ করেছেন।';
             $purposeEn = 'Your doctor prescribed this as part of your treatment plan.';
             $hint = 'other';
-            if (preg_match('/amlo|losartan|atenolol|bisoprolol|pressure|hypertens|ace|arb|beta/', $g)) {
+            if (preg_match('/amlodipine|sartan|ramipril|enalapril|lisinopril|atenolol|bisoprolol|metoprolol|blood pressure|hypertens|\bace inhib|\barb\b|beta.?blocker/', $g)) {
                 $purposeBn = 'এটি রক্তচাপ নিয়ন্ত্রণে সাহায্য করে — হৃদপিণ্ড ও রক্তনালীর চাপ কমায়।';
                 $purposeEn = 'Helps control blood pressure and protect the heart.';
                 $hint = 'heart';
@@ -458,7 +443,7 @@ PROMPT;
                 $purposeBn = 'এটি রক্তের শর্করা (সুগার) নিয়ন্ত্রণে সাহায্য করে।';
                 $purposeEn = 'Helps control blood sugar levels.';
                 $hint = 'sugar';
-            } elseif (preg_match('/amox|azithro|cipro|cef|antibiotic|moxiflox/', $g)) {
+            } elseif (preg_match('/amox|moxacil|moxaclav|azithro|cipro|\bcef|antibiotic|moxiflox/', $g)) {
                 $purposeBn = 'এটি ব্যাকটেরিয়া সংক্রমণ প্রতিরোধ/চিকিৎসার অ্যান্টিবায়োটিক।';
                 $purposeEn = 'Antibiotic to treat bacterial infection.';
                 $hint = 'infection';
@@ -466,7 +451,7 @@ PROMPT;
                 $purposeBn = 'এটি পেটের অ্যাসিড কমায় — গ্যাস্ট্রিক/আলসার সুরক্ষায়।';
                 $purposeEn = 'Reduces stomach acid for gastric protection.';
                 $hint = 'stomach';
-            } elseif (preg_match('/paracetamol|ibuprofen|naproxen|diclofenac|tramadol|pain/', $g)) {
+            } elseif (preg_match('/paracetamol|\bnapa\b|\bace\b|aceclofenac|ibuprofen|naproxen|diclofenac|tramadol|pain/', $g)) {
                 $purposeBn = 'এটি ব্যথা ও জ্বর কমাতে সাহায্য করে।';
                 $purposeEn = 'Helps relieve pain and/or fever.';
                 $hint = 'pain';

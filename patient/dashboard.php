@@ -1,4 +1,4 @@
-﻿<?php
+<?php
 require_once __DIR__ . '/../app/config/app.php';
 require_once __DIR__ . '/../app/config/database.php';
 require_once __DIR__ . '/../app/middleware/AuthMiddleware.php';
@@ -76,7 +76,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $_SESSION['flash'] = [
                         'type' => 'success',
                         'title' => 'Access granted',
-                        'msg' => 'You approved Dr. ' . $request['doctor_name'] . ' (' . $request['hospital_name'] . '). 30-minute secure clinical access is now active.'
+                        'msg' => 'You approved ' . mc_dr($request['doctor_name']) . ' (' . $request['hospital_name'] . '). 30-minute secure clinical access is now active.'
                     ];
                 } catch (Exception $e) {
                     $db->rollBack();
@@ -96,7 +96,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $_SESSION['flash'] = [
                     'type' => 'info',
                     'title' => 'Request Declined',
-                    'msg' => 'Access request from Dr. ' . $request['doctor_name'] . ' has been declined.'
+                    'msg' => 'Access request from ' . mc_dr($request['doctor_name']) . ' has been declined.'
                 ];
             }
         }
@@ -127,7 +127,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $_SESSION['flash'] = [
                 'type' => 'info',
                 'title' => 'Access Revoked',
-                'msg' => 'Clinical access for Dr. ' . $session['doctor_name'] . ' was terminated immediately.'
+                'msg' => 'Clinical access for ' . mc_dr($session['doctor_name']) . ' was terminated immediately.'
             ];
         }
     }
@@ -287,7 +287,7 @@ $stmtDashMeds->execute([$patientId]);
 $dashMedications = $stmtDashMeds->fetchAll() ?: [];
 $dashMedExplanations = [];
 if (!empty($dashMedications)) {
-    $exResult = SidekickService::explainMedicines($dashMedications);
+    $exResult = SidekickService::explainMedicines($dashMedications, false);
     foreach (($exResult['explanations'] ?? []) as $ex) {
         $k = strtolower(trim($ex['name'] ?? ''));
         if ($k !== '') $dashMedExplanations[$k] = $ex;

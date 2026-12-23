@@ -90,7 +90,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_prescription']))
     $labTestNotes   = trim($_POST['lab_test_notes'] ?? '');
     $hasLabTests    = !empty($labTestNames);
 
-    $hasMedicines   = !empty($medNames) && !empty(trim($medNames[0] ?? ''));
+    $hasMedicines   = !empty(array_filter(array_map('trim', $medNames)));
 
     if (empty($diagnosis)) {
         $error = 'Please provide a clinical diagnosis or observation.';
@@ -161,6 +161,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_prescription']))
                 $stmtMedInsert->execute([
                     $prescriptionId, $name, $strength, "{$dosage} {$form}", $freq, $dur, $inst
                 ]);
+                mc_sync_patient_medication(
+                    $db,
+                    ['patient_id' => $patientId, 'doctor_id' => $doctorId, 'prescription_id' => (int)$prescriptionId],
+                    ['name' => $name, 'form' => $form, 'strength' => $strength, 'dosage' => "{$dosage} {$form}", 'frequency' => $freq]
+                );
             }
 
             // E. Generate Lab Token & Create Lab Order (if lab tests prescribed)
@@ -212,15 +217,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_prescription']))
             }
 
             // F. Notify Patient
-            $doctorName = $_SESSION['name'] ?? 'Doctor';
+            $doctorName = mc_dr($_SESSION['name'] ?? '');
             $hospitalName = $_SESSION['hospital_name'] ?? 'Hospital';
             $labTokenMsg = $labToken ? " Lab Token: {$labToken}" : '';
             $db->prepare("
                 INSERT INTO notifications
                     (user_id, type, title, message, reference_type, reference_id, action_url)
                 SELECT u.id, 'NEW_PRESCRIPTION',
-                       CONCAT('New Prescription from Dr. ', :dname),
-                       CONCAT('Dr. ', :dname2, ' at ', :hname, ' has issued prescription #', :rx_uid, :lab_msg),
+                       CONCAT('New Prescription from ', :dname),
+                       CONCAT(:dname2, ' at ', :hname, ' has issued prescription #', :rx_uid, :lab_msg),
                        'prescription', :rx_id, :action_url
                 FROM patients p JOIN users u ON u.id = p.user_id
                 WHERE p.id = :pid

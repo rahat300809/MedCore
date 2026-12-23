@@ -4,6 +4,7 @@
  * Supports:
  * 1. Cloud / Remote MySQL via DB_HOST, DB_PORT, DB_NAME, DB_USER, DB_PASS
  * 2. Automatic Embedded SQLite fallback on Vercel / serverless when no MySQL is reachable
+ * Set DB_CONNECTION=sqlite to use the embedded database without trying MySQL first.
  */
 
 define('DB_HOST', getenv('DB_HOST') ?: 'localhost');
@@ -13,7 +14,18 @@ define('DB_USER', getenv('DB_USER') ?: 'root');
 define('DB_PASS', getenv('DB_PASS') !== false ? getenv('DB_PASS') : '');
 define('DB_CHARSET', 'utf8mb4');
 
-require_once __DIR__ . '/embedded_db.php';
+/** A MySQL server that just refused us is skipped for this long, so pages do not each wait on it. */
+const MC_MYSQL_RETRY_SECONDS = 30;
+
+function mc_mysql_down_marker(string $host): string {
+    return sys_get_temp_dir() . '/medcore-mysql-down-' . md5($host . ':' . DB_PORT . ':' . DB_NAME);
+}
+
+/** The base64 copy of the database is large, so load it only when no .sqlite file is available. */
+function mc_load_embedded_db(): bool {
+    require_once __DIR__ . '/embedded_db.php';
+    return function_exists('getEmbeddedDbBinary');
+}
 
 function getDB(): PDO {
     static $pdo = null;
@@ -39,8 +51,17 @@ function getDB(): PDO {
     // On Vercel, only attempt MySQL if a real remote host (e.g. Aiven, TiDB, Railway) is provided
     $shouldTryMySql = (!$isVercel) || (!empty($dbHost) && $dbHost !== 'localhost' && $dbHost !== '127.0.0.1');
 
+    if (strtolower((string)getenv('DB_CONNECTION')) === 'sqlite') {
+        $shouldTryMySql = false;
+    }
+    $host = $dbHost ?: DB_HOST;
+    $downMarker = mc_mysql_down_marker($host);
+    if ($shouldTryMySql && is_file($downMarker) && time() - (int)@filemtime($downMarker) < MC_MYSQL_RETRY_SECONDS) {
+        $shouldTryMySql = false;
+        $lastError = 'MySQL (' . $host . '): unreachable a moment ago';
+    }
+
     if ($shouldTryMySql) {
-        $host = $dbHost ?: DB_HOST;
         $dsn = 'mysql:host=' . $host . ';port=' . DB_PORT . ';dbname=' . DB_NAME . ';charset=' . DB_CHARSET;
         $options = [
             PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION,
@@ -55,11 +76,18 @@ function getDB(): PDO {
 
         try {
             $pdo = new PDO($dsn, DB_USER, DB_PASS, $options);
+            $pdo->exec("SET time_zone = '+06:00'");
+            if (is_file($downMarker)) {
+                @unlink($downMarker);
+            }
             require_once __DIR__ . '/../helpers/ensure_demo_day.php';
             medcore_ensure_demo_day($pdo);
             return $pdo;
         } catch (\Throwable $e) {
+            $pdo = null;
             $lastError = 'MySQL (' . $host . '): ' . $e->getMessage();
+            error_log('MedCore: ' . $lastError . ' — using the embedded SQLite database.');
+            @touch($downMarker);
             // Silently fall through to embedded SQLite so the live site never breaks
         }
     }
@@ -87,17 +115,14 @@ function getDB(): PDO {
     // In serverless environments like Vercel Lambda, the deployment directory is read-only.
     // We ensure /tmp/medcore.sqlite exists and is populated with zero external dependencies.
     $tmpDb = sys_get_temp_dir() . '/medcore.sqlite';
-    $needRefresh = !file_exists($tmpDb) || filesize($tmpDb) < 250000;
-    if ($bundleDb && file_exists($bundleDb) && file_exists($tmpDb)) {
-        if (filesize($bundleDb) !== filesize($tmpDb) || @filemtime($bundleDb) > @filemtime($tmpDb)) {
-            $needRefresh = true;
-        }
-    }
+    // Only (re)create the working copy when it is missing or truncated. It grows as people use
+    // the app, so comparing it with the bundled file would wipe their data.
+    $needRefresh = !file_exists($tmpDb) || filesize($tmpDb) < 50000;
     if ($needRefresh) {
         if ($bundleDb && file_exists($bundleDb) && filesize($bundleDb) >= 50000) {
             @copy($bundleDb, $tmpDb);
         }
-        if ((!file_exists($tmpDb) || filesize($tmpDb) < 250000) && function_exists('getEmbeddedDbBinary')) {
+        if ((!file_exists($tmpDb) || filesize($tmpDb) < 50000) && mc_load_embedded_db()) {
             $bin = getEmbeddedDbBinary();
             if ($bin && strlen($bin) >= 50000) {
                 @file_put_contents($tmpDb, $bin);
@@ -105,7 +130,7 @@ function getDB(): PDO {
         }
     }
     $sqliteFile = (file_exists($tmpDb) && filesize($tmpDb) >= 50000) ? $tmpDb : $bundleDb;
-    if ((!$sqliteFile || (file_exists($sqliteFile) && filesize($sqliteFile) < 50000)) && function_exists('getEmbeddedDbBinary')) {
+    if ((!$sqliteFile || (file_exists($sqliteFile) && filesize($sqliteFile) < 50000)) && mc_load_embedded_db()) {
         $bin = getEmbeddedDbBinary();
         if ($bin && strlen($bin) >= 50000) {
             @file_put_contents($tmpDb, $bin);
@@ -134,10 +159,10 @@ function getDB(): PDO {
                     // In SQLite, DISTINCT aggregates cannot have a second separator argument
                     $sql = preg_replace('/GROUP_CONCAT\(\s*DISTINCT\s+(.*?)\s+SEPARATOR\s+([\'"].*?[\'"])\s*\)/is', 'GROUP_CONCAT(DISTINCT $1)', $sql);
                     $sql = preg_replace('/GROUP_CONCAT\(\s*(.*?)\s+SEPARATOR\s+([\'"].*?[\'"])\s*\)/is', 'GROUP_CONCAT($1, $2)', $sql);
-                    $sql = preg_replace('/DATE_ADD\(\s*NOW\(\)\s*,\s*INTERVAL\s+(\d+)\s+MINUTE\s*\)/i', "datetime('now', '+$1 minutes')", $sql);
-                    $sql = preg_replace('/DATE_ADD\(\s*NOW\(\)\s*,\s*INTERVAL\s+(\d+)\s+DAY\s*\)/i', "datetime('now', '+$1 days')", $sql);
-                    $sql = preg_replace('/DATE_ADD\(\s*NOW\(\)\s*,\s*INTERVAL\s+(\d+)\s+HOUR\s*\)/i', "datetime('now', '+$1 hours')", $sql);
-                    $sql = preg_replace('/TIMESTAMPDIFF\(\s*SECOND\s*,\s*NOW\(\)\s*,\s*([a-zA-Z0-9_\.]+)\s*\)/i', "(strftime('%s', $1) - strftime('%s', 'now'))", $sql);
+                    $sql = preg_replace('/DATE_ADD\(\s*NOW\(\)\s*,\s*INTERVAL\s+(\d+)\s+MINUTE\s*\)/i', "datetime('now', 'localtime', '+$1 minutes')", $sql);
+                    $sql = preg_replace('/DATE_ADD\(\s*NOW\(\)\s*,\s*INTERVAL\s+(\d+)\s+DAY\s*\)/i', "datetime('now', 'localtime', '+$1 days')", $sql);
+                    $sql = preg_replace('/DATE_ADD\(\s*NOW\(\)\s*,\s*INTERVAL\s+(\d+)\s+HOUR\s*\)/i', "datetime('now', 'localtime', '+$1 hours')", $sql);
+                    $sql = preg_replace('/TIMESTAMPDIFF\(\s*SECOND\s*,\s*NOW\(\)\s*,\s*([a-zA-Z0-9_\.]+)\s*\)/i', "(strftime('%s', $1) - strftime('%s', 'now', 'localtime'))", $sql);
                     return $sql;
                 }
             }
@@ -149,6 +174,8 @@ function getDB(): PDO {
                 PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
                 PDO::ATTR_EMULATE_PREPARES   => false,
             ]);
+
+            $pdo->exec('PRAGMA busy_timeout = 5000');
 
             // Register MySQL-compatible SQL functions in SQLite safely without PHP 8.5 deprecation warnings
             $reg = function($name, $fn, $numArgs = -1) use ($pdo) {
@@ -165,6 +192,8 @@ function getDB(): PDO {
             $reg('NOW', fn() => date('Y-m-d H:i:s'), 0);
             $reg('DATE', fn($d) => substr((string)$d, 0, 10), 1);
             $reg('CONCAT', fn(...$args) => implode('', $args), -1);
+            $substr = fn($s, $start, $len = null) => mb_substr((string)$s, $start > 0 ? $start - 1 : (int)$start, $len === null ? null : (int)$len);
+            $reg('SUBSTRING', $substr, -1);
             $reg('SHA2', fn($val, $bits = 256) => hash('sha256', (string)$val), -1);
             $reg('IF', fn($cond, $t, $f) => $cond ? $t : $f, 3);
             $reg('DATEDIFF', function($d1, $d2) {
@@ -212,7 +241,7 @@ function getDB(): PDO {
 
 function renderDbError(string $errorMsg): void {
     if (php_sapi_name() !== 'cli' && !headers_sent()) {
-        http_response_code(200);
+        http_response_code(503);
         echo '<!DOCTYPE html>
 <html lang="en">
 <head>

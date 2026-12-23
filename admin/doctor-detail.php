@@ -23,15 +23,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $action = $_POST['action'] ?? '';
 
     if ($action === 'approve') {
-        $db->prepare("
-            UPDATE doctors d
-            JOIN users u ON d.user_id = u.id
-            SET d.verification_status = 'VERIFIED',
-                d.verified_by = ?,
-                d.verified_at = NOW(),
-                u.status = 'ACTIVE'
-            WHERE d.id = ?
-        ")->execute([$_SESSION['user_id'], $doctorId]);
+        $db->prepare("UPDATE doctors SET verification_status = 'VERIFIED', verified_by = ?, verified_at = NOW() WHERE id = ?")->execute([$_SESSION['user_id'], $doctorId]);
+        $db->prepare("UPDATE users SET status = 'ACTIVE' WHERE id = (SELECT user_id FROM doctors WHERE id = ?)")->execute([$doctorId]);
 
         AuditService::log(AuditService::DOCTOR_VERIFIED, [
             'user_id'   => $_SESSION['user_id'],
@@ -40,13 +33,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $flashSuccess = "Doctor credentials officially VERIFIED and APPROVED globally.";
     } elseif ($action === 'reject') {
         $reason = trim($_POST['rejection_reason'] ?? 'Credentials failed verification');
-        $db->prepare("
-            UPDATE doctors d
-            SET d.verification_status = 'REJECTED',
-                d.verified_by = ?,
-                d.verified_at = NOW()
-            WHERE d.id = ?
-        ")->execute([$_SESSION['user_id'], $doctorId]);
+        $db->prepare("UPDATE doctors SET verification_status = 'REJECTED', verified_by = ?, verified_at = NOW() WHERE id = ?")->execute([$_SESSION['user_id'], $doctorId]);
 
         AuditService::log('DOCTOR_REJECTED', [
             'user_id'   => $_SESSION['user_id'],
@@ -55,22 +42,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         ]);
         $flashSuccess = "Doctor status changed to REJECTED.";
     } elseif ($action === 'suspend') {
-        $db->prepare("
-            UPDATE doctors d
-            JOIN users u ON d.user_id = u.id
-            SET d.verification_status = 'SUSPENDED',
-                u.status = 'SUSPENDED'
-            WHERE d.id = ?
-        ")->execute([$doctorId]);
+        $db->prepare("UPDATE doctors SET verification_status = 'SUSPENDED' WHERE id = ?")->execute([$doctorId]);
+        $db->prepare("UPDATE users SET status = 'SUSPENDED' WHERE id = (SELECT user_id FROM doctors WHERE id = ?)")->execute([$doctorId]);
         $flashSuccess = "Doctor account SUSPENDED.";
     } elseif ($action === 'reactivate') {
-        $db->prepare("
-            UPDATE doctors d
-            JOIN users u ON d.user_id = u.id
-            SET d.verification_status = 'VERIFIED',
-                u.status = 'ACTIVE'
-            WHERE d.id = ?
-        ")->execute([$doctorId]);
+        $db->prepare("UPDATE doctors SET verification_status = 'VERIFIED' WHERE id = ?")->execute([$doctorId]);
+        $db->prepare("UPDATE users SET status = 'ACTIVE' WHERE id = (SELECT user_id FROM doctors WHERE id = ?)")->execute([$doctorId]);
         $flashSuccess = "Doctor account REACTIVATED and VERIFIED.";
     }
 }
@@ -128,7 +105,7 @@ $portalRoleBn = 'Central Administration';
 $portalAccent = '#1e40af';
 $portalUser = $_SESSION['name'] ?? 'System Admin';
 $portalMeta = $_SESSION['email'] ?? 'admin@medcore.local';
-$portalTitle = 'Doctor Credential Dossier';
+$portalTitle = 'Doctor details';
 $portalSubtitle = $doctor['full_name'] . ' · ' . ($doctor['medical_registration_id'] ?? '');
 $portalNav = mc_admin_nav('doctors');
 $topActions = '<a href="' . APP_URL . '/admin/doctors.php" class="mc-btn mc-btn-secondary mc-btn-sm">← Back to Doctors</a>';

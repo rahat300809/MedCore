@@ -185,6 +185,7 @@ $csrf = generateCsrfToken();
     .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-4); }
     @media (max-width: 480px) { .form-row { grid-template-columns: 1fr; } }
   </style>
+  <link rel="stylesheet" href="<?= APP_URL ?>/assets/css/medcore-forms.css?v=1">
 </head>
 <body>
 <div class="register-container">
@@ -192,7 +193,7 @@ $csrf = generateCsrfToken();
     <!-- Header -->
     <div class="auth-logo">
       <a href="<?= APP_URL ?>/" style="display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--mc-text);">
-        <div class="logo-icon">M</div>
+        <div class="logo-icon"><i class="bi bi-heart-pulse-fill"></i></div>
         <span style="font-weight:800;">MedCore</span>
       </a>
     </div>
@@ -260,7 +261,7 @@ $csrf = generateCsrfToken();
 
     <?php else: ?>
     <!-- ===== REGISTRATION FORM ===== -->
-    <h1 style="font-size:1.5rem;font-weight:800;margin-bottom:var(--space-2);">Create Your Health Account</h1>
+    <h1 style="font-size:1.5rem;font-weight:800;margin-bottom:var(--space-2);">Create your health account</h1>
     <p style="font-size:14px;color:var(--mc-text-secondary);margin-bottom:var(--space-6);">Free for patients. Lifelong medical record ownership.</p>
 
     <?php if (isset($errors['general'])): ?>

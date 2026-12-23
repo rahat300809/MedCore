@@ -11,17 +11,58 @@
         menu.setAttribute('hidden', '');
         menu.classList.remove('open');
       }
+      btn.setAttribute('aria-expanded', open ? 'true' : 'false');
     });
   }
 
   const railToggle = document.getElementById('mcRailToggle');
   const railBody = document.getElementById('mcRailBody');
+  const tabMore = document.getElementById('mcTabMore');
   if (railToggle && railBody) {
-    railToggle.addEventListener('click', function () {
-      const isOpen = railBody.classList.toggle('open');
-      railToggle.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+    const setMenu = function (open) {
+      railBody.classList.toggle('open', open);
+      [railToggle, tabMore].forEach(function (b) { if (b) b.setAttribute('aria-expanded', open ? 'true' : 'false'); });
+    };
+    const toggle = function () { setMenu(!railBody.classList.contains('open')); };
+    railToggle.addEventListener('click', toggle);
+    if (tabMore) tabMore.addEventListener('click', toggle);
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && railBody.classList.contains('open')) { setMenu(false); railToggle.focus(); }
+    });
+    document.addEventListener('click', function (e) {
+      if (!railBody.classList.contains('open')) return;
+      if (!e.target.closest('.mc-rail') && !e.target.closest('#mcTabMore')) setMenu(false);
     });
   }
+
+  // On phones each table row becomes a card, so every cell needs its column name
+  document.querySelectorAll('.mc-app-main table.lab-table, .mc-app-main table.mc-table').forEach(function (table) {
+    const heads = Array.from(table.querySelectorAll('thead th')).map(function (th) { return th.textContent.trim(); });
+    if (!heads.length) return;
+    table.querySelectorAll('tbody tr').forEach(function (tr) {
+      Array.from(tr.children).forEach(function (td, i) { if (!td.hasAttribute('data-label')) td.setAttribute('data-label', heads[i] || ''); });
+    });
+    heads.forEach(function (h, i) {
+      if (/^actions?$/i.test(h)) table.querySelectorAll('tr > :nth-child(' + (i + 1) + '):not([colspan])').forEach(function (c) { c.classList.add('is-actions'); });
+    });
+    table.classList.add('is-stacked');
+  });
+
+  // Status codes such as IN_PROGRESS read better as ordinary words
+  document.querySelectorAll('.lab-status, .mc-badge').forEach(function (el) {
+    el.childNodes.forEach(function (n) {
+      if (n.nodeType !== 3) return;
+      const t = n.textContent.trim();
+      if (t.length > 3 && /^[A-Z][A-Z_ ]+$/.test(t)) n.textContent = ' ' + t.charAt(0) + t.slice(1).toLowerCase().replace(/_/g, ' ');
+    });
+  });
+
+  // Stop double submissions of saved forms
+  document.addEventListener('submit', function (e) {
+    if (e.defaultPrevented || (e.target.method || '').toLowerCase() !== 'post') return;
+    const b = e.submitter;
+    if (b) setTimeout(function () { b.setAttribute('aria-busy', 'true'); setTimeout(function () { b.removeAttribute('aria-busy'); }, 8000); }, 0);
+  });
 
   // Scroll reveal — calm entrance for public sections
   const nodes = document.querySelectorAll('.mc-reveal');

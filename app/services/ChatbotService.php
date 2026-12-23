@@ -288,55 +288,14 @@ CONTEXT;
             'max_tokens'  => 1024
         ];
 
-        // Send HTTP Request using cURL or file_get_contents fallback
-        $jsonPayload = json_encode($payload);
-        $responseBody = null;
-        $httpCode = 0;
-
-        if (function_exists('curl_init')) {
-            $ch = curl_init(GROQ_API_URL);
-            curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-            curl_setopt($ch, CURLOPT_POST, true);
-            curl_setopt($ch, CURLOPT_POSTFIELDS, $jsonPayload);
-            curl_setopt($ch, CURLOPT_HTTPHEADER, [
-                'Authorization: Bearer ' . $apiKey,
-                'Content-Type: application/json',
-                'User-Agent: MedCore-AI-Agent/2.0'
-            ]);
-            curl_setopt($ch, CURLOPT_TIMEOUT, 20);
-            curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
-            $responseBody = curl_exec($ch);
-            $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-            curl_close($ch);
-        } else {
-            $context = stream_context_create([
-                'http' => [
-                    'method'  => 'POST',
-                    'header'  => "Authorization: Bearer {$apiKey}\r\n" .
-                                 "Content-Type: application/json\r\n" .
-                                 "User-Agent: MedCore-AI-Agent/2.0\r\n",
-                    'content' => $jsonPayload,
-                    'timeout' => 20,
-                    'ignore_errors' => true
-                ],
-                'ssl' => [
-                    'verify_peer' => false,
-                    'verify_peer_name' => false
-                ]
-            ]);
-            $responseBody = @file_get_contents(GROQ_API_URL, false, $context);
-            if (isset($http_response_header) && preg_match('#HTTP/\S+\s+(\d+)#', $http_response_header[0] ?? '', $m)) {
-                $httpCode = (int)$m[1];
-            }
-        }
+        [$httpCode, $responseBody] = mc_groq_post($payload, 20);
 
         if (!$responseBody || $httpCode < 200 || $httpCode >= 300) {
-            if ($httpCode === 404 || $httpCode === 429 || $httpCode === 400) {
-                return self::chatFallback($apiMessages, $apiKey, $userContext, $ragOut);
-            }
             return [
                 'success' => false,
-                'message' => 'Groq API communication failed (HTTP ' . $httpCode . ').'
+                'message' => in_array($httpCode, [413, 429], true)
+                    ? 'The assistant has reached its usage limit for now. Please try again in a few minutes.'
+                    : 'The assistant is not available right now. Please try again shortly.'
             ];
         }
 
@@ -345,8 +304,8 @@ CONTEXT;
         $replyText = preg_replace('/<think>[\s\S]*?<\/think>/i', '', $replyText);
         $replyText = trim($replyText);
 
-        if (empty($replyText)) {
-            return self::chatFallback($apiMessages, $apiKey, $userContext, $ragOut);
+        if ($replyText === '') {
+            return ['success' => false, 'message' => 'The assistant could not answer that. Please try asking in another way.'];
         }
 
         return [
@@ -357,49 +316,4 @@ CONTEXT;
         ];
     }
 
-    /**
-     * Fallback to secondary Groq model if primary model fails
-     */
-    private static function chatFallback(array $apiMessages, string $apiKey, ?array $userContext = null, array $ragOut = []): array {
-        $payload = [
-            'model'       => defined('GROQ_FALLBACK_MODEL') ? GROQ_FALLBACK_MODEL : 'openai/gpt-oss-20b',
-            'messages'    => $apiMessages,
-            'temperature' => 0.3,
-            'max_tokens'  => 900
-        ];
-        $jsonPayload = json_encode($payload);
-
-        $ch = curl_init(GROQ_API_URL);
-        curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-        curl_setopt($ch, CURLOPT_POST, true);
-        curl_setopt($ch, CURLOPT_POSTFIELDS, $jsonPayload);
-        curl_setopt($ch, CURLOPT_HTTPHEADER, [
-            'Authorization: Bearer ' . $apiKey,
-            'Content-Type: application/json',
-            'User-Agent: MedCore-AI-Agent/2.0'
-        ]);
-        curl_setopt($ch, CURLOPT_TIMEOUT, 20);
-        curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
-        $responseBody = curl_exec($ch);
-        curl_close($ch);
-
-        $decoded = json_decode((string)$responseBody, true);
-        $replyText = trim((string)($decoded['choices'][0]['message']['content'] ?? ''));
-        $replyText = preg_replace('/<think>[\s\S]*?<\/think>/i', '', $replyText);
-        $replyText = trim($replyText);
-
-        if (!empty($replyText)) {
-            return [
-                'success'     => true,
-                'reply'       => $replyText,
-                'patient'     => self::getLiveContext($userContext)['patient'],
-                'rag_sources' => $ragOut['sources'] ?? []
-            ];
-        }
-
-        return [
-            'success' => false,
-            'message' => 'Chatbot service is temporarily unavailable.'
-        ];
-    }
 }

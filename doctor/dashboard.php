@@ -148,6 +148,7 @@ $stmtTodayQueue = $db->prepare("
     JOIN patients p ON a.patient_id = p.id
     WHERE a.doctor_id = ? AND a.hospital_id = ? AND a.appointment_date = ?
     ORDER BY
+        CASE WHEN a.status IN ('COMPLETED', 'CANCELLED') THEN 1 ELSE 0 END ASC,
         CASE WHEN a.priority = 'EMERGENCY' THEN 1 WHEN a.priority = 'URGENT' THEN 2 ELSE 3 END ASC,
         a.serial_number ASC
     LIMIT 6
@@ -199,13 +200,13 @@ $portalRoleBn = 'Clinical portal';
 $portalAccent = '#0f766e';
 $portalUser = $doctor['full_name'] ?? ($_SESSION['name'] ?? 'Doctor');
 $portalMeta = ($doctor['department_name'] ?? $doctor['specialization'] ?? 'Physician') . ' · BMDC Verified';
-$portalTitle = 'Chamber overview';
+$portalTitle = 'Today';
 $portalSubtitle = ($doctor['hospital_name'] ?? '') . ' · ' . date('D, d M Y');
 $portalNav = mc_doctor_nav('dashboard', $waitingQueueCount);
 $portalTopAction = (count($affiliatedHospitals) > 1
     ? '<button type="button" class="mc-btn mc-btn-secondary mc-btn-sm" onclick="openHospitalModal()"><i class="bi bi-arrow-left-right"></i> Switch hospital</button>'
     : '')
-    . '<a class="mc-btn mc-btn-primary mc-btn-sm" href="' . APP_URL . '/doctor/patient-search.php"><i class="bi bi-search-heart-fill"></i> Find patient</a>';
+    . ' <a class="mc-btn mc-btn-danger mc-btn-sm" href="' . APP_URL . '/doctor/code-blue.php"><i class="bi bi-lightning-charge-fill"></i> Code Blue</a>';
 require __DIR__ . '/../app/views/layout/portal_shell_start.php';
 ?>
 
@@ -218,50 +219,25 @@ require __DIR__ . '/../app/views/layout/portal_shell_start.php';
     <?php renderExecutiveClinicalSummary($activeClinicalSummary, true); ?>
   </div>
 <?php else: ?>
-  <div class="mc-panel mc-panel-ready">
-    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:1rem">
-      <div>
-        <p class="mc-kicker" style="margin:0 0 .35rem"><i class="bi bi-person-bounding-box"></i> Chamber ready</p>
-        <h2 style="font-size:1.28rem;margin:0">Next consultation</h2>
-        <p style="margin:.35rem 0 0;font-size:.9rem;color:var(--muted);max-width:36rem">
-          Search by Patient UID, phone, or NID — OTP unlocks the clinical summary.
-        </p>
-      </div>
-      <div style="display:flex;gap:.5rem;flex-wrap:wrap">
-        <a href="<?= APP_URL ?>/doctor/queue.php" class="mc-btn mc-btn-secondary mc-btn-sm">
-          <i class="bi bi-people-fill"></i> Live queue (<?= $waitingQueueCount ?>)
-        </a>
-        <a href="<?= APP_URL ?>/doctor/code-blue.php" class="mc-btn mc-btn-danger mc-btn-sm">
-          <i class="bi bi-lightning-charge-fill"></i> Code Blue
-        </a>
-        <a href="<?= APP_URL ?>/doctor/patient-search.php" class="mc-btn mc-btn-primary mc-btn-sm">
-          <i class="bi bi-search-heart-fill"></i> Find patient
-        </a>
-      </div>
-    </div>
-  </div>
+<div class="lab-token-bar">
+  <label for="quick-patient-q">Find a patient</label>
+  <form method="GET" action="<?= APP_URL ?>/doctor/patient-search.php" class="lab-token-form">
+    <input id="quick-patient-q" type="text" name="q" required autocomplete="off" placeholder="Phone number, patient ID (PT-000001) or NID">
+    <button type="submit" class="mc-btn mc-btn-primary"><i class="bi bi-search"></i> Find patient</button>
+  </form>
+  <p class="mc-hint">The patient approves access or gives you an OTP before the record opens. Every search is logged.</p>
+</div>
+
 <?php endif; ?>
 
 <div class="mc-stats">
-  <div class="mc-stat"><div class="l">Today consults</div><div class="v"><?= (int)($stats['today_consultations'] ?? 0) ?></div></div>
-  <div class="mc-stat"><div class="l">Hospital total</div><div class="v"><?= (int)($stats['total_consultations'] ?? 0) ?></div></div>
-  <div class="mc-stat"><div class="l">Active Rx</div><div class="v"><?= (int)($stats['active_prescriptions'] ?? 0) ?></div></div>
+  <a class="mc-stat" href="<?= APP_URL ?>/doctor/queue.php"><div class="l">Waiting now</div><div class="v"><?= (int)$waitingQueueCount ?></div></a>
+  <a class="mc-stat" href="<?= APP_URL ?>/doctor/consultations.php"><div class="l">Seen today</div><div class="v"><?= (int)($stats['today_consultations'] ?? 0) ?></div></a>
+  <div class="mc-stat"><div class="l">Consultations here</div><div class="v"><?= (int)($stats['total_consultations'] ?? 0) ?></div></div>
+  <a class="mc-stat" href="<?= APP_URL ?>/doctor/prescriptions.php"><div class="l">Active prescriptions</div><div class="v"><?= (int)($stats['active_prescriptions'] ?? 0) ?></div></a>
   <div class="mc-stat"><div class="l">Hospitals</div><div class="v"><?= count($affiliatedHospitals) ?></div></div>
 </div>
 
-<?php
-$overviewTitle = 'Doctor workspace';
-$overviewLede = 'চেম্বারের আজকের কিউ, রোগীর রেকর্ড, প্রেসক্রিপশন ও Code Blue এখান থেকেই।';
-$overviewCards = [
-  ['href' => APP_URL.'/doctor/code-blue.php', 'icon' => 'bi-lightning-charge-fill', 'title' => 'Code Blue ACLS', 'desc' => 'Record → Whisper → intervention ledger', 'tone' => 'danger'],
-  ['href' => APP_URL.'/doctor/queue.php', 'icon' => 'bi-people-fill', 'title' => 'Live queue', 'desc' => 'Chamber waiting list', 'tone' => 'amber'],
-  ['href' => APP_URL.'/doctor/patient-search.php', 'icon' => 'bi-search', 'title' => 'Find patient', 'desc' => 'UID / phone / NID + OTP consent', 'tone' => 'blue'],
-  ['href' => APP_URL.'/doctor/consultations.php', 'icon' => 'bi-clipboard2-pulse-fill', 'title' => 'Consultations', 'desc' => 'Visit history', 'tone' => 'teal'],
-  ['href' => APP_URL.'/doctor/prescriptions.php', 'icon' => 'bi-file-earmark-plus-fill', 'title' => 'Prescriptions', 'desc' => 'Write & review Rx', 'tone' => 'teal'],
-  ['href' => APP_URL.'/doctor/reports.php', 'icon' => 'bi-graph-up-arrow', 'title' => 'Practice reports', 'desc' => 'Analytics overview', 'tone' => 'blue'],
-];
-require __DIR__ . '/../app/views/partials/portal_overview.php';
-?>
 
 <?php if (!empty($activeSessions)): ?>
   <div class="mc-panel">
@@ -287,19 +263,9 @@ require __DIR__ . '/../app/views/partials/portal_overview.php';
   </div>
 <?php endif; ?>
 
-<div class="lab-token-bar">
-  <label for="quick-patient-q">Quick patient lookup (all searches are audit-logged)</label>
-  <form method="GET" action="<?= APP_URL ?>/doctor/patient-search.php" class="lab-token-form">
-    <input id="quick-patient-q" type="text" name="q" required autocomplete="off"
-           style="text-transform:none;letter-spacing:normal;font-family:inherit;font-size:.95rem"
-           placeholder="Enter Phone (017...), Patient UID (PT-000001), or NID...">
-    <button type="submit" class="mc-btn mc-btn-primary"><i class="bi bi-search"></i> Find patient</button>
-  </form>
-</div>
-
 <div class="mc-panel">
   <div class="mc-panel-h">
-    <h2>Today's consultation queue (আজকের রোগী সিরিয়াল)</h2>
+    <h2>Today's consultation queue</h2>
     <div style="display:flex;gap:.5rem;align-items:center">
       <span class="lab-status info"><?= $waitingQueueCount ?> waiting</span>
       <a href="<?= APP_URL ?>/doctor/queue.php" class="mc-btn mc-btn-secondary mc-btn-sm">Open full queue</a>
@@ -332,7 +298,9 @@ require __DIR__ . '/../app/views/partials/portal_overview.php';
               <td><span class="lab-status <?= $pCls ?>"><?= htmlspecialchars($q['priority']) ?></span></td>
               <td><span class="lab-status <?= $sCls ?>"><?= htmlspecialchars(str_replace('_', ' ', $q['status'])) ?></span></td>
               <td style="text-align:right">
-                <a href="<?= APP_URL ?>/doctor/queue.php" class="mc-btn mc-btn-primary mc-btn-sm">Call patient</a>
+                <?php if (!in_array($q['status'], ['COMPLETED', 'CANCELLED'], true)): ?>
+                  <a href="<?= APP_URL ?>/doctor/queue.php" class="mc-btn mc-btn-primary mc-btn-sm"><?= $q['status'] === 'IN_CONSULTATION' ? 'Continue' : 'Call patient' ?></a>
+                <?php endif; ?>
               </td>
             </tr>
           <?php endforeach; ?>

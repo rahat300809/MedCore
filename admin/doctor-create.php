@@ -16,7 +16,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $fullName      = trim($_POST['full_name'] ?? '');
     $email         = trim($_POST['email'] ?? '');
     $phone         = trim($_POST['phone'] ?? '');
-    $password      = $_POST['password'] ?? 'Demo123!';
+    $password      = $_POST['password'] ?? '';
     $regId         = trim($_POST['medical_registration_id'] ?? '');
     $specialization= trim($_POST['specialization'] ?? '');
     $qualification = trim($_POST['qualification'] ?? '');
@@ -28,6 +28,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $error = 'Full Name, Email, and BMDC Medical Registration ID are required.';
     } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
         $error = 'Please enter a valid email address.';
+    } elseif (strlen($password) < 8) {
+        $error = 'The password must be at least 8 characters.';
     } else {
         // Check if email or regId exists
         $stmtCheck = $db->prepare("SELECT id FROM users WHERE email = ?");
@@ -102,8 +104,8 @@ $portalRoleBn = 'Central Administration';
 $portalAccent = '#1e40af';
 $portalUser = $_SESSION['name'] ?? 'System Admin';
 $portalMeta = $_SESSION['email'] ?? 'admin@medcore.local';
-$portalTitle = 'Register & Approve New Doctor';
-$portalSubtitle = 'Doctor registration desk & immediate BMDC verification';
+$portalTitle = 'Add a doctor';
+$portalSubtitle = 'The doctor is verified as soon as you save';
 $portalNav = mc_admin_nav('doctors');
 $portalTopAction = '<a href="' . APP_URL . '/admin/doctors.php" class="mc-btn mc-btn-secondary mc-btn-sm">← Back to Doctors</a>';
 $bodyClass = 'lab-desk';
@@ -169,10 +171,10 @@ require __DIR__ . '/../app/views/layout/portal_shell_start.php';
 
       <label class="mc-field" style="margin-top:0;">
         <span>Initial Password</span>
-        <input type="text" id="password" name="password" value="<?= htmlspecialchars($_POST['password'] ?? 'Demo123!') ?>">
+        <input type="text" id="password" name="password" value="<?= htmlspecialchars($_POST['password'] ?? ('Mc-' . bin2hex(random_bytes(5)))) ?>" minlength="8" required autocomplete="off">
       </label>
     </div>
-    <div style="font-size:.76rem;color:var(--muted);margin-top:.35rem;">Default demo password is <code>Demo123!</code></div>
+    <div style="font-size:.76rem;color:var(--muted);margin-top:.35rem;">A random password is suggested. Share it with the doctor privately.</div>
 
     <div class="mc-alert mc-alert-ok" style="margin-top:1rem;margin-bottom:1.1rem;display:block;">
       <label style="display:flex;align-items:center;gap:.6rem;cursor:pointer;font-weight:700;">

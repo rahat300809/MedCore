@@ -15,13 +15,11 @@ $pageDescription = $pageDescription ?? 'Consent-driven national EHR for Banglade
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
   <link rel="stylesheet" href="<?= APP_URL ?>/assets/css/competition.css?v=71">
   <link rel="stylesheet" href="<?= APP_URL ?>/assets/css/medcore-polish.css?v=1">
+  <link rel="stylesheet" href="<?= APP_URL ?>/assets/css/medcore-ui.css?v=7">
   <script>window.MEDCORE_APP_URL = <?= json_encode(APP_URL) ?>;</script>
   <style>
-    body{margin:0;background:#f4f7fb;color:#0a1628;font-family:"Source Sans 3","Hind Siliguri",sans-serif;-webkit-font-smoothing:antialiased}
+    body{margin:0;-webkit-font-smoothing:antialiased}
     .mc-drawer{display:none}.mc-drawer.open{display:block}
-    .mc-field{display:block;margin-top:1rem}
-    .mc-field span{display:block;margin-bottom:.35rem;font-weight:700}
-    .mc-field input{display:block;width:100%;padding:.8rem;border:1px solid #d5e0db;border-radius:10px}
     @media(min-width:960px){.mc-nav-links{display:flex!important}.mc-menu-btn{display:none!important}.mc-drawer{display:none!important}}
   </style>
   <?php if (!empty($extraHead)) echo $extraHead; ?>

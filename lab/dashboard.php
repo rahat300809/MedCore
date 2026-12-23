@@ -23,8 +23,8 @@ $lab = $stmtLab->fetch();
 
 $stmtStats = $db->prepare("
     SELECT
-        (SELECT COUNT(*) FROM prescription_lab_orders WHERE hospital_id = :h1 AND status = 'PENDING') AS pending_orders,
-        (SELECT COUNT(*) FROM prescription_lab_orders WHERE hospital_id = :h2 AND status IN ('IN_PROGRESS','PARTIAL')) AS in_progress,
+        (SELECT COUNT(*) FROM prescription_lab_orders WHERE hospital_id = :h1 AND status = 'PENDING' AND expires_at > NOW()) AS pending_orders,
+        (SELECT COUNT(*) FROM prescription_lab_orders WHERE hospital_id = :h2 AND status IN ('IN_PROGRESS','PARTIAL') AND expires_at > NOW()) AS in_progress,
         (SELECT COUNT(*) FROM prescription_lab_orders WHERE laboratory_id = :l1 AND status = 'COMPLETED') AS completed_by_lab,
         (SELECT COUNT(*) FROM prescription_lab_orders WHERE hospital_id = :h3 AND DATE(created_at) = CURDATE()) AS today_orders,
         (SELECT COUNT(*) FROM lab_test_results WHERE laboratory_id = :l2 AND DATE(uploaded_at) = CURDATE()) AS today_uploads
@@ -68,13 +68,21 @@ $portalRole = 'Laboratory';
 $portalRoleBn = 'Lab portal';
 $portalUser = $lab['name'] ?? ($_SESSION['lab_name'] ?? 'Lab');
 $portalMeta = ($_SESSION['lab_uid'] ?? '') . ' · ' . ($_SESSION['hospital_name'] ?? '');
-$portalTitle = 'Lab overview';
+$portalTitle = 'Today at the lab';
 $portalSubtitle = 'টোকেন খুঁজুন, টেস্ট দেখুন, রিপোর্ট আপলোড করুন';
 $portalNav = mc_lab_nav('dashboard');
-$portalTopAction = '<a class="mc-btn mc-btn-primary mc-btn-sm" href="' . APP_URL . '/lab/search-token.php">Search token</a>';
 $bodyClass = 'lab-desk';
 require __DIR__ . '/../app/views/layout/portal_shell_start.php';
 ?>
+
+<div class="lab-token-bar">
+  <label for="dash-token">Enter the lab token from the prescription</label>
+  <form method="GET" action="<?= APP_URL ?>/lab/search-token.php" class="lab-token-form">
+    <input id="dash-token" type="text" name="token" required maxlength="12" placeholder="LT-XXXXX">
+    <button class="mc-btn mc-btn-primary" type="submit">Look up</button>
+    <a class="mc-btn mc-btn-secondary" href="<?= APP_URL ?>/lab/reports.php">All orders</a>
+  </form>
+</div>
 
 <div class="mc-stats">
   <div class="mc-stat"><div class="l">Pending</div><div class="v"><?= (int)($stats['pending_orders'] ?? 0) ?></div></div>
@@ -83,19 +91,10 @@ require __DIR__ . '/../app/views/layout/portal_shell_start.php';
   <div class="mc-stat"><div class="l">Uploads today</div><div class="v"><?= (int)($stats['today_uploads'] ?? 0) ?></div></div>
 </div>
 
-<div class="lab-token-bar">
-  <label for="dash-token">Open order by token</label>
-  <form method="GET" action="<?= APP_URL ?>/lab/search-token.php" class="lab-token-form">
-    <input id="dash-token" type="text" name="token" required maxlength="12" placeholder="LT-XXXXX">
-    <button class="mc-btn mc-btn-primary" type="submit">Look up</button>
-    <a class="mc-btn mc-btn-secondary" href="<?= APP_URL ?>/lab/reports.php">All orders</a>
-  </form>
-</div>
-
 <div class="mc-panel">
   <div class="mc-panel-h">
     <h2>Open orders</h2>
-    <a href="<?= APP_URL ?>/lab/reports.php" style="font-weight:800;color:var(--accent);font-size:.88rem">View all</a>
+    <a href="<?= APP_URL ?>/lab/reports.php" class="mc-link">View all</a>
   </div>
   <?php if (empty($pendingOrders)): ?>
     <p style="color:var(--muted);margin:0">No open orders right now.</p>

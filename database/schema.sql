@@ -17,7 +17,7 @@ SET time_zone = "+06:00";
 -- ============================================================
 CREATE TABLE `users` (
   `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
-  `role` ENUM('PATIENT','DOCTOR','HOSPITAL_ADMIN','SYSTEM_ADMIN') NOT NULL,
+  `role` ENUM('PATIENT','DOCTOR','HOSPITAL_ADMIN','SYSTEM_ADMIN','LABORATORY') NOT NULL,
   `email` VARCHAR(255) NOT NULL,
   `phone` VARCHAR(20) DEFAULT NULL,
   `password_hash` VARCHAR(255) NOT NULL,
@@ -585,7 +585,7 @@ CREATE TABLE IF NOT EXISTS `laboratories` (
   `city` VARCHAR(100) DEFAULT NULL,
   `services` TEXT DEFAULT NULL,
   `logo_path` VARCHAR(255) DEFAULT NULL,
-  `verification_status` ENUM('PENDING','VERIFIED','REJECTED') NOT NULL DEFAULT 'PENDING',
+  `verification_status` ENUM('PENDING','VERIFIED','REJECTED','SUSPENDED') NOT NULL DEFAULT 'PENDING',
   `verified_by` INT UNSIGNED DEFAULT NULL,
   `verified_at` DATETIME DEFAULT NULL,
   `rejection_reason` TEXT DEFAULT NULL,
@@ -604,7 +604,7 @@ CREATE TABLE IF NOT EXISTS `hospital_laboratories` (
   `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
   `laboratory_id` INT UNSIGNED NOT NULL,
   `hospital_id` INT UNSIGNED NOT NULL,
-  `status` ENUM('PENDING','APPROVED','REJECTED') NOT NULL DEFAULT 'PENDING',
+  `status` ENUM('PENDING','APPROVED','REJECTED','SUSPENDED','REMOVED') NOT NULL DEFAULT 'PENDING',
   `approved_by` INT UNSIGNED DEFAULT NULL,
   `approved_at` DATETIME DEFAULT NULL,
   `rejection_reason` TEXT DEFAULT NULL,

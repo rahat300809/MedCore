@@ -89,20 +89,7 @@ class AudioToTextService {
             'max_tokens' => 600,
         ];
 
-        $ch = curl_init(GROQ_API_URL);
-        curl_setopt_array($ch, [
-            CURLOPT_RETURNTRANSFER => true,
-            CURLOPT_POST           => true,
-            CURLOPT_POSTFIELDS     => json_encode($postData),
-            CURLOPT_HTTPHEADER     => [
-                'Authorization: Bearer ' . GROQ_API_KEY,
-                'Content-Type: application/json',
-            ],
-            CURLOPT_TIMEOUT => 10,
-        ]);
-        $response = curl_exec($ch);
-        $httpCode = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
-        curl_close($ch);
+        [$httpCode, $response] = mc_groq_post($postData, 10);
 
         if ($httpCode === 200 && $response) {
             $data = json_decode($response, true);

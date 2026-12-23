@@ -88,7 +88,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         'metadata'   => ['request_id' => $requestId, 'doctor_name' => $request['doctor_name']],
                     ]);
 
-                    $_SESSION['flash'] = ['type' => 'success', 'msg' => 'Access granted to Dr. ' . $request['doctor_name'] . ' for 30 minutes.'];
+                    $_SESSION['flash'] = ['type' => 'success', 'msg' => 'Access granted to ' . mc_dr($request['doctor_name']) . ' for 30 minutes.'];
                 } catch (Exception $e) {
                     $db->rollBack();
                     $_SESSION['flash'] = ['type' => 'error', 'msg' => 'Failed to grant access: ' . $e->getMessage()];
@@ -105,7 +105,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     'metadata'   => ['request_id' => $requestId],
                 ]);
 
-                $_SESSION['flash'] = ['type' => 'info', 'msg' => 'Access request from Dr. ' . $request['doctor_name'] . ' has been declined.'];
+                $_SESSION['flash'] = ['type' => 'info', 'msg' => 'Access request from ' . mc_dr($request['doctor_name']) . ' has been declined.'];
             }
         }
 

@@ -126,7 +126,7 @@ require __DIR__ . '/../app/views/layout/portal_shell_start.php';
 <div class="mc-panel" style="background:linear-gradient(135deg,#0b2538,#0f766e);color:#fff;border:0">
   <div style="display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap">
     <div>
-      <h2 style="font-size:1.2rem;color:#fff;margin:0">Dr. <?= htmlspecialchars($doctor['full_name']) ?></h2>
+      <h2 style="font-size:1.2rem;color:#fff;margin:0"><?= htmlspecialchars(mc_dr($doctor['full_name'])) ?></h2>
       <div style="font-size:.88rem;opacity:.88;margin-top:.2rem">
         <?= htmlspecialchars($doctor['specialization'] ?? 'General Practice') ?>
         · <span class="mc-mono"><?= htmlspecialchars($doctor['medical_registration_id']) ?></span>

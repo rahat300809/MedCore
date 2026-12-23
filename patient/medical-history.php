@@ -21,8 +21,7 @@ $conditions = $stmt->fetchAll();
 
 $doctorLabel = static function (?string $name): string {
     if (!$name) return 'Hospital record';
-    $clean = preg_replace('/^\s*Dr\.?\s+/i', '', trim($name)) ?: $name;
-    return 'Dr. ' . $clean;
+    return mc_dr($name);
 };
 
 $portalRole = 'Patient';

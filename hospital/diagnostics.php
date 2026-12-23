@@ -45,15 +45,27 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
     // Resolve patient
     $targetPatientId = 0;
     if (!empty($patientSearch)) {
-        $stmtP = $db->prepare("SELECT id, patient_uid, full_name FROM patients WHERE patient_uid = ? OR id = ? OR full_name LIKE ? LIMIT 1");
-        $stmtP->execute([$patientSearch, (int)$patientSearch, "%{$patientSearch}%"]);
-        $pRow = $stmtP->fetch();
-        if ($pRow) {
-            $targetPatientId = (int)$pRow['id'];
+        $stmtP = $db->prepare("SELECT id FROM patients WHERE patient_uid = ? OR id = ? LIMIT 1");
+        $stmtP->execute([$patientSearch, ctype_digit($patientSearch) ? (int)$patientSearch : 0]);
+        $targetPatientId = (int)$stmtP->fetchColumn();
+        if ($targetPatientId <= 0) {
+            // A name is accepted only when it matches exactly one patient, so a scan never lands on the wrong record
+            $stmtP = $db->prepare("SELECT id FROM patients WHERE full_name LIKE ? LIMIT 2");
+            $stmtP->execute(["%{$patientSearch}%"]);
+            $matches = $stmtP->fetchAll(PDO::FETCH_COLUMN);
+            if (count($matches) === 1) {
+                $targetPatientId = (int)$matches[0];
+            } elseif (count($matches) > 1) {
+                $error = 'More than one patient matches that name. Please enter the Patient UID instead.';
+            }
         }
     }
 
-    if ($targetPatientId <= 0) {
+    if ($error) {
+        // keep the message set above
+    } elseif ($driveUrl !== '' && !preg_match('#^https?://#i', $driveUrl)) {
+        $error = 'The cloud link must start with http:// or https://.';
+    } elseif ($targetPatientId <= 0) {
         $error = 'Patient not found. Please enter a valid Patient UID (e.g. PT-000001) or select an existing patient.';
     } elseif (empty($title)) {
         $error = 'Please enter a diagnostic test or scan title.';
@@ -69,7 +81,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
             $storageType = 'DRIVE_URL';
         }
 
-        if (isset($_FILES['diagnostic_file']) && $_FILES['diagnostic_file']['error'] === UPLOAD_ERR_OK) {
+        $uploadErr = $_FILES['diagnostic_file']['error'] ?? UPLOAD_ERR_NO_FILE;
+        if ($uploadErr !== UPLOAD_ERR_OK && $uploadErr !== UPLOAD_ERR_NO_FILE) {
+            $error = 'The file could not be uploaded. It may be larger than the server allows.';
+        }
+        if ($uploadErr === UPLOAD_ERR_OK) {
             $uploadedTmp = $_FILES['diagnostic_file']['tmp_name'];
             $origName    = $_FILES['diagnostic_file']['name'];
             $fileSize    = (int)$_FILES['diagnostic_file']['size'];
@@ -81,15 +97,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
             } elseif ($fileSize > 35 * 1024 * 1024) {
                 $error = 'File exceeds maximum upload limit of 35MB.';
             } else {
-                $destDir = __DIR__ . "/../public/uploads/diagnostics/{$hospitalId}/{$targetPatientId}";
+                $destDir = UPLOAD_PATH . "/diagnostics/{$hospitalId}/{$targetPatientId}";
                 if (!is_dir($destDir)) {
-                    mkdir($destDir, 0777, true);
+                    mkdir($destDir, 0755, true);
                 }
                 $newFilename = 'DIAG_' . date('Ymd_His') . '_' . bin2hex(random_bytes(4)) . '.' . $fileExt;
                 $destPath    = $destDir . '/' . $newFilename;
 
                 if (move_uploaded_file($uploadedTmp, $destPath)) {
-                    $filePath = "uploads/diagnostics/{$hospitalId}/{$targetPatientId}/{$newFilename}";
+                    $filePath = "diagnostics/{$hospitalId}/{$targetPatientId}/{$newFilename}";
                     $fileName = $origName;
                     $fileType = mime_content_type($destPath) ?: ('application/' . $fileExt);
                     $storageType = !empty($driveUrl) ? 'BOTH' : 'LOCAL_FILE';
@@ -307,7 +323,7 @@ require __DIR__ . '/../app/views/layout/portal_shell_start.php';
                 <?php if ($diag['body_part']): ?><div style="font-size:.8rem;color:var(--muted)"><?= htmlspecialchars($diag['body_part']) ?></div><?php endif; ?>
               </td>
               <td>
-                <?= $diag['doctor_name'] ? 'Dr. ' . htmlspecialchars($diag['doctor_name']) : '<span style="color:var(--muted)">Hospital staff</span>' ?>
+                <?= $diag['doctor_name'] ? htmlspecialchars(mc_dr($diag['doctor_name'])) : '<span style="color:var(--muted)">Hospital staff</span>' ?>
               </td>
               <td style="max-width:220px;font-size:.84rem;color:var(--ink-2)">
                 <?= htmlspecialchars($diag['impression'] ?: $diag['findings'] ?: 'Recorded in patient profile') ?>
@@ -315,7 +331,7 @@ require __DIR__ . '/../app/views/layout/portal_shell_start.php';
               <td>
                 <div style="display:flex;gap:.35rem;flex-wrap:wrap">
                   <?php if ($diag['file_path']): ?>
-                    <a href="<?= APP_URL ?>/<?= htmlspecialchars($diag['file_path']) ?>" target="_blank" class="mc-btn mc-btn-secondary mc-btn-sm">File</a>
+                    <a href="<?= htmlspecialchars(mc_file_url('diag_id', (int)$diag['id'])) ?>" target="_blank" class="mc-btn mc-btn-secondary mc-btn-sm">File</a>
                   <?php endif; ?>
                   <?php if ($diag['drive_url']): ?>
                     <a href="<?= htmlspecialchars($diag['drive_url']) ?>" target="_blank" rel="noopener noreferrer" class="mc-btn mc-btn-primary mc-btn-sm">Drive</a>
@@ -404,7 +420,7 @@ require __DIR__ . '/../app/views/layout/portal_shell_start.php';
           <select name="ordered_by_doctor_id">
             <option value="0">-- In-House / Radiology Team --</option>
             <?php foreach ($affiliatedDoctors as $ad): ?>
-              <option value="<?= (int)$ad['id'] ?>">Dr. <?= htmlspecialchars($ad['full_name']) ?></option>
+              <option value="<?= (int)$ad['id'] ?>"><?= htmlspecialchars(mc_dr($ad['full_name'])) ?></option>
             <?php endforeach; ?>
           </select>
         </label>

@@ -40,7 +40,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $stmtApt->execute([$aptId, $doctorId, $hospitalId]);
         $apt = $stmtApt->fetch();
 
-        if ($apt) {
+        if ($apt && $activePatientSession && (int)$activePatientSession['patient_id'] !== (int)$apt['p_id']) {
+            $error = 'Your session with ' . $activePatientSession['full_name'] . ' is still open. End it before calling the next patient.';
+        } elseif ($apt) {
             $patientId = (int)$apt['p_id'];
 
             // 1. Update appointment status to IN_CONSULTATION
@@ -158,6 +160,7 @@ $stmtQueue = $db->prepare("
     LEFT JOIN departments dept ON a.department_id = dept.id
     WHERE a.doctor_id = ? AND a.hospital_id = ? AND a.appointment_date = ?
     ORDER BY 
+        CASE WHEN a.status IN ('COMPLETED', 'CANCELLED') THEN 1 ELSE 0 END ASC,
         CASE WHEN a.priority = 'EMERGENCY' THEN 1 WHEN a.priority = 'URGENT' THEN 2 ELSE 3 END ASC,
         a.serial_number ASC
 ");

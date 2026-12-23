@@ -74,10 +74,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['register'])) {
                     ]);
 
                     $db->commit();
-                    $success = "Laboratory registered successfully! Your Lab UID is <strong>{$labUid}</strong>. Please wait for admin verification before you can log in.";
+                    $success = "Laboratory registered successfully! Your Lab UID is <strong>{$labUid}</strong>. You can sign in once an administrator has verified it and a partner hospital has added it to its network.";
                 } catch (Exception $e) {
                     $db->rollBack();
-                    $error = 'Registration failed: ' . $e->getMessage();
+                    error_log('Lab registration failed: ' . $e->getMessage());
+                    $error = 'Registration could not be completed. Please try again.';
                 }
             }
         }

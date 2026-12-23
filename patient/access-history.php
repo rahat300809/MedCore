@@ -107,7 +107,7 @@ require __DIR__ . '/../app/views/layout/portal_shell_start.php';
       <?php foreach ($activeSessions as $s): ?>
         <div class="mc-list-item">
           <div>
-            <strong>Dr. <?= htmlspecialchars($s['doctor_name']) ?></strong>
+            <strong><?= htmlspecialchars(mc_dr($s['doctor_name'])) ?></strong>
             <div style="font-size:.86rem;color:var(--muted)">
               <?= htmlspecialchars($s['specialization'] ?? '') ?> · <?= htmlspecialchars($s['hospital_name']) ?>
               · <?= (int)ceil($s['seconds_left'] / 60) ?> min left
@@ -138,7 +138,7 @@ require __DIR__ . '/../app/views/layout/portal_shell_start.php';
         <tbody>
           <?php foreach ($pastSessions as $s): ?>
             <tr>
-              <td>Dr. <?= htmlspecialchars($s['doctor_name']) ?></td>
+              <td><?= htmlspecialchars(mc_dr($s['doctor_name'])) ?></td>
               <td><?= htmlspecialchars($s['hospital_name']) ?></td>
               <td><?= date('d M Y, h:i A', strtotime($s['started_at'])) ?> → <?= date('h:i A', strtotime($s['expires_at'])) ?></td>
               <td><span class="lab-status"><?= $s['status'] === 'REVOKED' ? 'Revoked' : 'Expired' ?></span></td>
@@ -164,7 +164,7 @@ require __DIR__ . '/../app/views/layout/portal_shell_start.php';
           <?php foreach ($allRequests as $req): ?>
             <tr>
               <td><?= date('d M Y, h:i A', strtotime($req['requested_at'])) ?></td>
-              <td>Dr. <?= htmlspecialchars($req['doctor_name']) ?></td>
+              <td><?= htmlspecialchars(mc_dr($req['doctor_name'])) ?></td>
               <td><?= htmlspecialchars($req['hospital_name']) ?></td>
               <td><?= htmlspecialchars($req['patient_message'] ?? $req['doctor_notes'] ?? 'Clinical evaluation') ?></td>
               <td><span class="lab-status"><?= htmlspecialchars($req['status']) ?></span></td>

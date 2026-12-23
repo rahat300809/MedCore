@@ -77,7 +77,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 $csrf = generateCsrfToken();
-$loginTitle = 'Patient Login';
+$loginTitle = 'Patient sign in';
 $loginTitleBn = 'নাগরিক লগইন';
 $loginImage = MC_IMG_PATIENT;
 $demoEmail = 'rahat@example.com';
@@ -105,8 +105,8 @@ ob_start();
     <input id="password" name="password" type="password" required autocomplete="current-password">
   </label>
 
-  <button type="submit" class="mc-btn mc-btn-primary mc-btn-lg mc-btn-block" style="margin-top:1.1rem">Log in securely</button>
-  <button type="button" onclick="mcFillDemo('rahat@example.com','Demo123!')" class="mc-btn mc-btn-secondary mc-btn-lg mc-btn-block" style="margin-top:.55rem">Fill demo credentials</button>
+  <button type="submit" class="mc-btn mc-btn-primary mc-btn-lg mc-btn-block" style="margin-top:1.1rem">Sign in</button>
+  <button type="button" onclick="mcFillDemo('rahat@example.com','Demo123!')" class="mc-btn mc-btn-secondary mc-btn-lg mc-btn-block" style="margin-top:.55rem">Use demo account</button>
 </form>
 <?php
 $loginFormHtml = ob_get_clean();

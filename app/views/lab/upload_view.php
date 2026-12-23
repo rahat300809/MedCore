@@ -92,7 +92,7 @@ $csrf = generateCsrfToken();
                 <div style="font-size:.8rem;color:var(--muted)"><?= round($ef['file_size']/1024, 1) ?> KB</div>
               <?php endif; ?>
             </div>
-            <a class="mc-btn mc-btn-ghost mc-btn-sm" target="_blank" href="<?= APP_URL ?>/storage/uploads/<?= htmlspecialchars($ef['file_path']) ?>">View</a>
+            <a class="mc-btn mc-btn-ghost mc-btn-sm" target="_blank" href="<?= htmlspecialchars(mc_file_url('result_file_id', (int)$ef['id'])) ?>">View</a>
           </div>
         <?php endforeach; ?>
       </div>

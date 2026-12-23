@@ -11,7 +11,7 @@ header('Content-Type: application/json; charset=utf-8');
 
 initSession();
 // Check doctor or hospital session
-$isDoctor = isLoggedIn('DOCTOR') || isLoggedIn('HOSPITAL_ADMIN') || true;
+$isDoctor = isLoggedIn('DOCTOR') || isLoggedIn('HOSPITAL_ADMIN');
 if (!$isDoctor) {
     http_response_code(401);
     echo json_encode(['success' => false, 'message' => 'Doctor authorization required.']);
@@ -39,6 +39,21 @@ if ($patientId <= 0 && $reportId) {
 
 if ($patientId <= 0) {
     echo json_encode(['success' => false, 'message' => 'Valid patient_id required.', 'error' => 'Valid patient_id required.']);
+    exit;
+}
+
+// Record data needs live patient consent (doctor) or a care relationship (hospital)
+$db = getDB();
+if (isLoggedIn('DOCTOR')) {
+    $stmtAccess = $db->prepare("SELECT id FROM access_sessions WHERE doctor_id = ? AND patient_id = ? AND hospital_id = ? AND status = 'ACTIVE' AND expires_at > NOW() LIMIT 1");
+    $stmtAccess->execute([(int)($_SESSION['doctor_id'] ?? 0), $patientId, (int)($_SESSION['hospital_id'] ?? 0)]);
+} else {
+    $stmtAccess = $db->prepare("SELECT id FROM consultations WHERE patient_id = ? AND hospital_id = ? LIMIT 1");
+    $stmtAccess->execute([$patientId, (int)($_SESSION['hospital_id'] ?? 0)]);
+}
+if (!$stmtAccess->fetch()) {
+    http_response_code(403);
+    echo json_encode(['success' => false, 'message' => 'Active patient consent is required to analyse this report.']);
     exit;
 }
 

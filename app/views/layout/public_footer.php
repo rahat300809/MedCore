@@ -124,7 +124,7 @@ $portalScope = $isolatedPortal ?? null;
     </div>
   </div>
 </footer>
-<script src="<?= APP_URL ?>/assets/js/competition.js?v=60" defer></script>
+<script src="<?= APP_URL ?>/assets/js/competition.js?v=65" defer></script>
 <?php
 $shouldShowChatbot = (!$portalScope || $portalScope === 'patient') && (!isset($includeChatbot) || $includeChatbot);
 if ($shouldShowChatbot):

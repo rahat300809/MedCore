@@ -64,7 +64,7 @@ $verifyHash = strtoupper(substr(hash('sha256', ($rx['prescription_uid'] ?? '') .
         </div>
       </div>
       <div class="rx-doc-block">
-        <h2 class="rx-doc-name">Dr. <?= htmlspecialchars($doctorName) ?></h2>
+        <h2 class="rx-doc-name"><?= htmlspecialchars(mc_dr($doctorName)) ?></h2>
         <?php if ($doctorSpec): ?><div class="rx-doc-spec"><?= htmlspecialchars($doctorSpec) ?></div><?php endif; ?>
         <?php if ($doctorQual): ?><div class="rx-hospital-meta"><?= htmlspecialchars($doctorQual) ?></div><?php endif; ?>
         <?php if ($bmdc): ?><div class="rx-bmdc">BMDC: <?= htmlspecialchars($bmdc) ?></div><?php endif; ?>
@@ -249,7 +249,7 @@ $verifyHash = strtoupper(substr(hash('sha256', ($rx['prescription_uid'] ?? '') .
           <?php endif; ?>
         </div>
         <div class="rx-sign">
-          <div class="rx-sign-line">Dr. <?= htmlspecialchars($doctorName) ?></div>
+          <div class="rx-sign-line"><?= htmlspecialchars(mc_dr($doctorName)) ?></div>
           <div class="rx-sign-rule">Digitally signed · MedCore e-Prescription</div>
           <div class="rx-hash">VERIFY: <?= htmlspecialchars($verifyHash) ?></div>
         </div>

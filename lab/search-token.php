@@ -131,7 +131,7 @@ unset($_SESSION['flash']);
       <span>UID <strong><?= htmlspecialchars($order['patient_uid']) ?></strong></span>
       <span><?= htmlspecialchars((string)$age) ?> yrs · <?= htmlspecialchars($order['gender'] ?? '—') ?></span>
       <span>Blood <strong style="color:#b42318"><?= htmlspecialchars($order['blood_group'] ?: '—') ?></strong></span>
-      <span>Dr. <?= htmlspecialchars($doc) ?></span>
+      <span><?= htmlspecialchars(mc_dr($doc)) ?></span>
       <span><?= htmlspecialchars($order['hospital_name']) ?></span>
       <span>Expires <?= date('d M Y', strtotime($order['expires_at'])) ?></span>
       <?php if (!empty($order['prescription_uid'])): ?>

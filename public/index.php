@@ -36,21 +36,13 @@ require __DIR__ . '/../app/views/layout/public_header.php';
   </div>
   <div class="mc-stage-veil" aria-hidden="true"></div>
   <div class="mc-wrap mc-stage-copy mc-hero-clean">
-    <p class="mc-brand-hero">Med<span>Core</span></p>
     <h1>One record. Every care.<br>For Bangladesh.</h1>
     <p class="mc-stage-lede">সব হাসপাতাল, চেম্বার ও ল্যাবের স্বাস্থ্য রেকর্ড এক নিরাপদ প্রোফাইলে — OTP সম্মতি, প্রেসক্রিপশন স্ক্যানার ও Code Blue ডকুমেন্টেশন।</p>
     <div class="mc-stage-cta">
-      <a class="mc-btn mc-btn-primary mc-btn-lg" href="<?= APP_URL ?>/scan-prescription.php"><i class="bi bi-camera"></i> Scan prescription</a>
-      <a class="mc-btn mc-btn-ghost-light mc-btn-lg" href="<?= APP_URL ?>/book-doctor.php"><i class="bi bi-calendar2-check"></i> Book doctor</a>
-      <a class="mc-btn mc-btn-ghost-light mc-btn-lg" href="<?= APP_URL ?>/role-selection.php">Open portals</a>
+      <a class="mc-btn mc-btn-primary mc-btn-lg" href="<?= APP_URL ?>/scan-prescription.php"><i class="bi bi-camera"></i> Scan a prescription</a>
+      <a class="mc-btn mc-btn-ghost-light mc-btn-lg" href="<?= APP_URL ?>/book-doctor.php"><i class="bi bi-calendar2-check"></i> Book a doctor</a>
+      <a class="mc-btn mc-btn-ghost-light mc-btn-lg" href="<?= APP_URL ?>/role-selection.php">Sign in</a>
     </div>
-    <p class="mc-stage-lede mc-hero-portals">
-      Direct portals: <a href="<?= APP_URL ?>/patient">/patient</a>
-      · <a href="<?= APP_URL ?>/doctor">/doctor</a>
-      · <a href="<?= APP_URL ?>/hospital">/hospital</a>
-      · <a href="<?= APP_URL ?>/lab">/lab</a>
-      · <a href="<?= APP_URL ?>/admin">/admin</a>
-    </p>
   </div>
 </section>
 

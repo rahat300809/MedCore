@@ -98,7 +98,7 @@ $statuses = [
           <strong><?= htmlspecialchars($ord['patient_name']) ?></strong>
           <div style="font-size:.86rem;color:var(--muted)">
             <?= htmlspecialchars($ord['patient_uid']) ?>
-            · Dr. <?= htmlspecialchars($doc) ?>
+            · <?= htmlspecialchars(mc_dr($doc)) ?>
             · <?= (int)$ord['done_tests'] ?>/<?= (int)$ord['total_tests'] ?> tests
             · <?= date('d M Y', strtotime($ord['created_at'])) ?>
           </div>

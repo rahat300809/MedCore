@@ -12,8 +12,25 @@ require_once __DIR__ . '/../services/AuditService.php';
  * Stable signing secret for stateless cross-Lambda session continuity on Vercel
  */
 function mc_auth_secret(): string {
-    $envSecret = getenv('MEDCORE_AUTH_SECRET') ?: getenv('GROQ_API_KEY') ?: '';
-    return hash('sha256', 'medcore_ctx_v1|' . SESSION_NAME . '|' . $envSecret . '|' . __DIR__);
+    static $secret = null;
+    if ($secret !== null) return $secret;
+
+    $seed = (string)getenv('MEDCORE_AUTH_SECRET');
+    if ($seed === '' && !getenv('VERCEL')) {
+        // Each installation gets its own random key, kept out of git and blocked from the web
+        $file = dirname(__DIR__, 2) . '/storage/logs/.auth_secret';
+        $seed = is_file($file) ? trim((string)file_get_contents($file)) : '';
+        if (strlen($seed) < 32) {
+            $seed = bin2hex(random_bytes(32));
+            if (!is_dir(dirname($file))) @mkdir(dirname($file), 0755, true);
+            if (@file_put_contents($file, $seed, LOCK_EX) === false) $seed = '';
+        }
+    }
+    if ($seed === '') {
+        $seed = getenv('GROQ_API_KEY') . '|' . getenv('DB_PASS') . '|' . getenv('DB_PASSWORD');
+        error_log('MedCore: set MEDCORE_AUTH_SECRET. Sign-in cookies are signed with a weak key until you do.');
+    }
+    return $secret = hash('sha256', 'medcore_ctx_v1|' . SESSION_NAME . '|' . $seed . '|' . __DIR__);
 }
 
 function mc_is_https(): bool {

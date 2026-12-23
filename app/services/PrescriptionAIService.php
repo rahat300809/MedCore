@@ -140,21 +140,7 @@ PROMPT;
             'max_tokens' => 1100
         ];
 
-        $ch = curl_init(GROQ_API_URL);
-        curl_setopt_array($ch, [
-            CURLOPT_RETURNTRANSFER => true,
-            CURLOPT_POST           => true,
-            CURLOPT_POSTFIELDS     => json_encode($postData),
-            CURLOPT_HTTPHEADER     => [
-                'Authorization: Bearer ' . GROQ_API_KEY,
-                'Content-Type: application/json'
-            ],
-            CURLOPT_TIMEOUT        => 14,
-            CURLOPT_SSL_VERIFYPEER => false,
-        ]);
-        $response = curl_exec($ch);
-        $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-        curl_close($ch);
+        [$httpCode, $response] = mc_groq_post($postData, 14);
 
         if ($httpCode === 200 && $response) {
             $data = json_decode($response, true);
@@ -164,7 +150,7 @@ PROMPT;
             $clean = preg_replace('/\s*```$/', '', $clean);
             $parsed = json_decode($clean, true);
             if (is_array($parsed) && (isset($parsed['safety_score']) || isset($parsed['overall_safety']))) {
-                return self::normalizeResponse($parsed, $rag['sources'] ?? []);
+                return self::normalizeResponse(self::mergeRuleAlerts($parsed, self::ruleAlerts($rxData, $allergies)), $rag['sources'] ?? []);
             }
         }
 
@@ -214,44 +200,176 @@ PROMPT;
         return array_merge(['success' => true, 'analysis' => $normalized], $normalized);
     }
 
-    private static function fallbackPrescriptionAnalysis(array $rxData, array $allergies, array $ragSources = []): array {
-        $alerts = [];
-        $meds = $rxData['medicines'] ?? [];
-        $medNames = [];
-        foreach ($meds as $m) {
-            $name = strtolower(trim((string)($m['name'] ?? $m['med_name'] ?? '')));
-            if ($name !== '') $medNames[] = $name;
+    /** Brand and generic names grouped by class. Used by the fixed checks that run on every prescription. */
+    private const DRUG_CLASSES = [
+        'penicillin'    => ['penicillin', 'amoxicillin', 'amoxycillin', 'amoxiclav', 'moxaclav', 'moxacil', 'ampicillin', 'flucloxacillin', 'co-amoxiclav', 'piperacillin'],
+        'cephalosporin' => ['cefixime', 'cefuroxime', 'ceftriaxone', 'cephradine', 'cefradine', 'cephalexin', 'cefpodoxime', 'cef-3'],
+        'aspirin'       => ['aspirin', 'ecosprin', 'acetylsalicylic'],
+        'nsaid'         => ['ibuprofen', 'diclofenac', 'naproxen', 'ketorolac', 'indomethacin', 'aceclofenac', 'etoricoxib', 'celecoxib', 'voltalin', 'clofenac', 'rolac', 'napro'],
+        'anticoagulant' => ['warfarin', 'rivaroxaban', 'apixaban', 'dabigatran', 'enoxaparin', 'heparin'],
+        'antiplatelet'  => ['clopidogrel', 'ticagrelor', 'prasugrel'],
+        'sulfa'         => ['sulfamethoxazole', 'cotrimoxazole', 'co-trimoxazole', 'cotrim'],
+        'macrolide'     => ['clarithromycin', 'erythromycin'],
+        'statin'        => ['simvastatin', 'atorvastatin', 'lovastatin'],
+        'azole'         => ['fluconazole', 'ketoconazole', 'itraconazole', 'metronidazole'],
+        'raas'          => ['losartan', 'valsartan', 'telmisartan', 'olmesartan', 'ramipril', 'enalapril', 'lisinopril', 'captopril'],
+        'k_sparing'     => ['spironolactone', 'eplerenone', 'amiloride', 'potassium chloride'],
+        'nitrate'       => ['nitroglycerin', 'glyceryl trinitrate', 'isosorbide'],
+        'pde5'          => ['sildenafil', 'tadalafil', 'vardenafil'],
+        'ssri'          => ['sertraline', 'fluoxetine', 'escitalopram', 'citalopram', 'paroxetine'],
+        'tramadol'      => ['tramadol'],
+        'benzo'         => ['diazepam', 'clonazepam', 'alprazolam', 'bromazepam', 'midazolam', 'lorazepam'],
+        'opioid'        => ['morphine', 'pethidine', 'codeine', 'fentanyl', 'tramadol', 'oxycodone'],
+        'methotrexate'  => ['methotrexate'],
+        'digoxin'       => ['digoxin'],
+        'amiodarone'    => ['amiodarone'],
+    ];
+
+    /** Well-established interactions: class A, class B, severity, effect. */
+    private const INTERACTIONS = [
+        ['anticoagulant', 'aspirin', 'SEVERE', 'High bleeding risk when an anticoagulant is combined with aspirin.'],
+        ['anticoagulant', 'nsaid', 'SEVERE', 'High risk of gastrointestinal and other bleeding.'],
+        ['anticoagulant', 'antiplatelet', 'SEVERE', 'Additive bleeding risk.'],
+        ['anticoagulant', 'azole', 'SEVERE', 'The azole can raise anticoagulant levels and cause bleeding. Monitor INR closely or avoid.'],
+        ['anticoagulant', 'macrolide', 'SEVERE', 'The macrolide can raise anticoagulant levels and cause bleeding.'],
+        ['anticoagulant', 'sulfa', 'SEVERE', 'Co-trimoxazole can raise INR sharply with warfarin.'],
+        ['aspirin', 'nsaid', 'MODERATE', 'More gastrointestinal bleeding, and the NSAID can blunt the heart protection of aspirin.'],
+        ['statin', 'macrolide', 'SEVERE', 'Raised statin levels with a risk of muscle damage (rhabdomyolysis).'],
+        ['raas', 'k_sparing', 'SEVERE', 'Risk of dangerous high potassium. Monitor potassium and creatinine.'],
+        ['raas', 'nsaid', 'MODERATE', 'Can reduce kidney function and weaken blood pressure control.'],
+        ['nitrate', 'pde5', 'SEVERE', 'Can cause a severe drop in blood pressure. Do not combine.'],
+        ['ssri', 'tramadol', 'SEVERE', 'Risk of serotonin syndrome and seizures.'],
+        ['ssri', 'nsaid', 'MODERATE', 'Higher risk of gastrointestinal bleeding.'],
+        ['benzo', 'opioid', 'SEVERE', 'Risk of deep sedation and slowed breathing.'],
+        ['methotrexate', 'nsaid', 'SEVERE', 'Can raise methotrexate to toxic levels.'],
+        ['methotrexate', 'sulfa', 'SEVERE', 'Risk of bone marrow suppression.'],
+        ['digoxin', 'amiodarone', 'SEVERE', 'Raises digoxin levels. Reduce the digoxin dose and monitor.'],
+        ['digoxin', 'macrolide', 'SEVERE', 'Raises digoxin levels with a risk of toxicity.'],
+    ];
+
+    private static function drugClasses(string $name): array {
+        $name = strtolower($name);
+        $found = [];
+        foreach (self::DRUG_CLASSES as $class => $terms) {
+            foreach ($terms as $term) {
+                if (str_contains($name, $term)) {
+                    $found[] = $class;
+                    break;
+                }
+            }
+        }
+        return $found;
+    }
+
+    /**
+     * Fixed allergy and interaction checks. They need no AI, so they run on every prescription,
+     * and cover the draft medicines together with the patient's current ones.
+     */
+    private static function ruleAlerts(array $rxData, array $allergies): array {
+        $draft = [];
+        foreach ((array)($rxData['medicines'] ?? []) as $m) {
+            $name = trim((string)(is_array($m) ? ($m['name'] ?? $m['med_name'] ?? '') : $m));
+            if ($name !== '') $draft[] = $name;
         }
 
+        $current = [];
+        if (!empty($rxData['patient_id'])) {
+            $stmt = getDB()->prepare("
+                SELECT m.generic_name, m.brand_name
+                FROM patient_medications pm JOIN medications m ON m.id = pm.medication_id
+                WHERE pm.patient_id = ? AND pm.status = 'ACTIVE'
+            ");
+            $stmt->execute([(int)$rxData['patient_id']]);
+            foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $row) {
+                $current[] = trim($row['generic_name'] . ' ' . $row['brand_name']);
+            }
+        }
+
+        $allergyAlerts = [];
         foreach ($allergies as $alg) {
-            $algName = strtolower((string)$alg['allergy_name']);
-            foreach ($medNames as $mName) {
-                $penicillinCross = (str_contains($algName, 'penicillin') && (str_contains($mName, 'amox') || str_contains($mName, 'moxaclav') || str_contains($mName, 'ampicillin')));
-                if (str_contains($mName, $algName) || str_contains($algName, $mName) || $penicillinCross) {
-                    $msg = "Contraindication alert: Patient has documented allergy to {$alg['allergy_name']}.";
-                    $alerts[] = [
-                        'drug' => ucfirst($mName),
-                        'severity' => 'HIGH',
-                        'message' => $msg,
-                        'reason' => $msg,
-                    ];
+            $algName = strtolower(trim((string)$alg['allergy_name']));
+            if ($algName === '') continue;
+            $algClasses = self::drugClasses($algName);
+            if (str_contains($algName, 'nsaid')) array_push($algClasses, 'nsaid', 'aspirin');
+            if (str_contains($algName, 'sulfa') || str_contains($algName, 'sulpha')) $algClasses[] = 'sulfa';
+            foreach ($draft as $drug) {
+                $low = strtolower($drug);
+                $classes = self::drugClasses($low);
+                $same = str_contains($low, $algName) || (strlen($low) > 3 && str_contains($algName, $low)) || array_intersect($algClasses, $classes);
+                $cross = in_array('penicillin', $algClasses, true) && in_array('cephalosporin', $classes, true);
+                if (!$same && !$cross) continue;
+                $msg = $same
+                    ? "The patient has a recorded allergy to {$alg['allergy_name']}. {$drug} should not be given."
+                    : "The patient is allergic to {$alg['allergy_name']}. {$drug} can cross-react, so confirm it is safe first.";
+                $allergyAlerts[] = ['drug' => $drug, 'severity' => $same ? 'HIGH' : 'MEDIUM', 'message' => $msg, 'reason' => $msg];
+            }
+        }
+
+        $interactions = [];
+        $others = array_merge($draft, $current);
+        foreach ($draft as $i => $a) {
+            $classA = self::drugClasses($a);
+            foreach ($others as $j => $b) {
+                if ($j <= $i) continue;
+                $classB = self::drugClasses($b);
+                foreach (self::INTERACTIONS as [$x, $y, $severity, $effect]) {
+                    if ((in_array($x, $classA, true) && in_array($y, $classB, true)) || (in_array($y, $classA, true) && in_array($x, $classB, true))) {
+                        $pair = $a . ' + ' . $b . ($j >= count($draft) ? ' (already taking)' : '');
+                        $interactions[] = ['drug_pair' => $pair, 'pair' => $pair, 'severity' => $severity, 'effect' => $effect];
+                    }
                 }
             }
         }
 
-        $base = [
-            'safety_score' => empty($alerts) ? 'SAFE' : 'CRITICAL',
-            'overall_safety' => empty($alerts) ? 'LOW_RISK' : 'HIGH_RISK',
-            'score_label' => empty($alerts) ? 'Clinical Safety Verified' : 'Allergy Contraindication',
-            'summary' => empty($alerts) ? 'No allergy contraindications found against documented patient profile.' : 'Critical allergy conflict detected against patient EHR.',
-            'allergy_alerts' => $alerts,
-            'interaction_alerts' => [],
-            'dosage_notes' => ['Verify renal/hepatic dosing against latest lab values before signing.'],
-            'recommendations' => [
-                'Ensure patient completes antibiotic course if prescribed.',
-                'Pair systemic NSAIDs with gastroprotection (PPI) when clinically indicated.'
-            ],
-            'patient_explanation_bn' => 'ওষুধগুলো ডাক্তারের পরামর্শ অনুযায়ী সঠিক সময়ে গ্রহণ করুন। কোনো পার্শ্বপ্রতিক্রিয়া বা অ্যালার্জি দেখা দিলে অবিলম্বে ডাক্তারকে জানান।',
+        return ['allergy_alerts' => $allergyAlerts, 'interaction_alerts' => $interactions];
+    }
+
+    /** Score implied by the fixed checks: 0 clear, 1 warning, 2 critical. */
+    private static function ruleLevel(array $rules): int {
+        $level = 0;
+        foreach ($rules['allergy_alerts'] as $a) $level = max($level, $a['severity'] === 'HIGH' ? 2 : 1);
+        foreach ($rules['interaction_alerts'] as $d) $level = max($level, $d['severity'] === 'SEVERE' ? 2 : 1);
+        return $level;
+    }
+
+    /** Add rule findings the AI missed, and never let the AI score a prescription lower than the rules do. */
+    private static function mergeRuleAlerts(array $parsed, array $rules): array {
+        $text = strtolower((string)json_encode([$parsed['allergy_alerts'] ?? [], $parsed['interaction_alerts'] ?? []], JSON_UNESCAPED_UNICODE));
+        foreach ($rules as $key => $alerts) {
+            $parsed[$key] = is_array($parsed[$key] ?? null) ? $parsed[$key] : [];
+            foreach ($alerts as $alert) {
+                $names = explode(' + ', str_replace(' (already taking)', '', strtolower($alert['drug_pair'] ?? $alert['drug'])));
+                $known = array_filter($names, fn($n) => str_contains($text, explode(' ', $n)[0]));
+                if (count($known) < count($names)) $parsed[$key][] = $alert;
+            }
+        }
+        $scores = ['SAFE', 'WARNING', 'CRITICAL'];
+        $ai = array_search(strtoupper((string)($parsed['safety_score'] ?? 'SAFE')), $scores, true);
+        $level = self::ruleLevel($rules);
+        if ($level > (int)$ai) {
+            $parsed['safety_score'] = $scores[$level];
+            $parsed['overall_safety'] = ['LOW_RISK', 'MODERATE_RISK', 'HIGH_RISK'][$level];
+            $parsed['score_label'] = $level === 2 ? 'Serious safety concern' : 'Check before signing';
+        }
+        return $parsed;
+    }
+
+    /** Used when no AI model answers. It never reports a prescription as safe, because only the fixed rules ran. */
+    private static function fallbackPrescriptionAnalysis(array $rxData, array $allergies, array $ragSources = []): array {
+        $rules = self::ruleAlerts($rxData, $allergies);
+        $level = self::ruleLevel($rules);
+
+        $base = $rules + [
+            'safety_score' => $level === 2 ? 'CRITICAL' : 'WARNING',
+            'overall_safety' => $level === 2 ? 'HIGH_RISK' : 'MODERATE_RISK',
+            'score_label' => $level === 2 ? 'Serious safety concern' : ($level === 1 ? 'Check before signing' : 'Full check not completed'),
+            'summary' => ($level > 0
+                    ? 'The basic allergy and interaction rules found a problem. '
+                    : 'The basic allergy and interaction rules found nothing, but they cover common medicines only. ')
+                . 'The AI review is unavailable right now, so please review this prescription yourself.',
+            'dosage_notes' => ['Dosing was not checked. Verify renal and hepatic dosing against the latest lab values.'],
+            'recommendations' => ['Run the safety check again in a few minutes for a full review.'],
+            'patient_explanation_bn' => 'ওষুধগুলো ডাক্তারের পরামর্শ অনুযায়ী সঠিক সময়ে গ্রহণ করুন। কোনো পার্শ্বপ্রতিক্রিয়া বা অ্যালার্জি দেখা দিলে অবিলম্বে ডাক্তারকে জানান।',
         ];
         return self::normalizeResponse($base, $ragSources);
     }

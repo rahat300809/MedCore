@@ -73,7 +73,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 $csrf = generateCsrfToken();
-$loginTitle = 'Hospital Login';
+$loginTitle = 'Hospital sign in';
 $loginTitleBn = 'হাসপাতাল লগইন';
 $loginImage = MC_IMG_HOSPITAL;
 $demoEmail = 'admin@abc-hospital.com';
@@ -101,8 +101,8 @@ ob_start();
     <input id="password" name="password" type="password" required autocomplete="current-password">
   </label>
 
-  <button type="submit" class="mc-btn mc-btn-primary mc-btn-lg mc-btn-block" style="margin-top:1.1rem">Log in to hospital portal</button>
-  <button type="button" onclick="mcFillDemo('admin@abc-hospital.com','Demo123!')" class="mc-btn mc-btn-secondary mc-btn-lg mc-btn-block" style="margin-top:.55rem">Fill demo credentials</button>
+  <button type="submit" class="mc-btn mc-btn-primary mc-btn-lg mc-btn-block" style="margin-top:1.1rem">Sign in</button>
+  <button type="button" onclick="mcFillDemo('admin@abc-hospital.com','Demo123!')" class="mc-btn mc-btn-secondary mc-btn-lg mc-btn-block" style="margin-top:.55rem">Use demo account</button>
 </form>
 <?php
 $loginFormHtml = ob_get_clean();

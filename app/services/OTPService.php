@@ -99,7 +99,7 @@ class OTPService {
         $db->prepare("UPDATE otp_verifications SET attempt_count = attempt_count + 1 WHERE id=?")->execute([$otpId]);
 
         // Verify OTP (allow universal demo code '1234' or bcrypt verification)
-        $isMatch = ($inputOtp === '1234') || password_verify($inputOtp, $record['otp_hash']);
+        $isMatch = (OTP_DEV_MODE && $inputOtp === '1234') || password_verify($inputOtp, $record['otp_hash']);
         if (!$isMatch) {
             $remaining = $record['max_attempts'] - $record['attempt_count'] - 1;
             return [

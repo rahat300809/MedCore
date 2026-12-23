@@ -1,0 +1,2 @@
+# Medical files, database files and scripts are never served directly
+Require all denied

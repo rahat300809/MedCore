@@ -133,7 +133,7 @@ $iconMap = [
         <?php endif; ?>
 
         <p class="mc-med-meta">
-          <?= $m['doctor_name'] ? 'Dr. ' . htmlspecialchars($m['doctor_name']) : '—' ?>
+          <?= $m['doctor_name'] ? htmlspecialchars(mc_dr($m['doctor_name'])) : '—' ?>
           · <?= $m['started_at'] ? date('d M Y', strtotime($m['started_at'])) : '—' ?>
           <?php if (!empty($m['prescription_uid'])): ?>
             · <span class="mc-mono"><?= htmlspecialchars($m['prescription_uid']) ?></span>

@@ -105,8 +105,8 @@ $portalRoleBn = 'Hospital portal';
 $portalAccent = '#0b4f6c';
 $portalUser = $hospital['name'] ?? ($_SESSION['hospital_name'] ?? 'Hospital');
 $portalMeta = ($hospital['hospital_uid'] ?? '') . ' · ' . ($hospital['city'] ?? '');
-$portalTitle = 'Hospital overview';
-$portalSubtitle = 'রিসেপশন, ডাক্তার রোস্টার ও ল্যাব নেটওয়ার্ক';
+$portalTitle = 'Today at the hospital';
+$portalSubtitle = date('l, d F Y');
 $portalNav = mc_hospital_nav('dashboard', count($pendingAffiliations));
 $portalTopAction = '<a class="mc-btn mc-btn-danger mc-btn-sm" href="' . APP_URL . '/hospital/code-blue.php"><i class="bi bi-lightning-charge-fill"></i> Code Blue ER</a> <a class="mc-btn mc-btn-primary mc-btn-sm" href="' . APP_URL . '/hospital/appointments.php">Open reception</a>';
 $bodyClass = 'lab-desk';
@@ -114,35 +114,30 @@ require __DIR__ . '/../app/views/layout/portal_shell_start.php';
 ?>
 
 <div class="mc-stats">
-  <div class="mc-stat"><div class="l">Doctors</div><div class="v"><?= (int)($stats['affiliated_doctors'] ?? 0) ?></div></div>
-  <div class="mc-stat"><div class="l">Departments</div><div class="v"><?= (int)($stats['active_departments'] ?? 0) ?></div></div>
-  <div class="mc-stat"><div class="l">Today consults</div><div class="v"><?= (int)($stats['today_consultations'] ?? 0) ?></div></div>
-  <div class="mc-stat"><div class="l">Today appointments</div><div class="v"><?= (int)($stats['today_appointments'] ?? 0) ?></div></div>
+  <a class="mc-stat" href="<?= APP_URL ?>/hospital/doctors.php"><div class="l">Doctors</div><div class="v"><?= (int)($stats['affiliated_doctors'] ?? 0) ?></div></a>
+  <a class="mc-stat" href="<?= APP_URL ?>/hospital/departments.php"><div class="l">Departments</div><div class="v"><?= (int)($stats['active_departments'] ?? 0) ?></div></a>
+  <a class="mc-stat" href="<?= APP_URL ?>/hospital/consultations.php"><div class="l">Consultations today</div><div class="v"><?= (int)($stats['today_consultations'] ?? 0) ?></div></a>
+  <a class="mc-stat" href="<?= APP_URL ?>/hospital/appointments.php"><div class="l">Appointments today</div><div class="v"><?= (int)($stats['today_appointments'] ?? 0) ?></div></a>
 </div>
 
 <?php
-$overviewTitle = 'Hospital command center';
-$overviewLede = 'শুধু /hospital — OPD, ER Code Blue, roster ও ল্যাব নেটওয়ার্ক এক ম্যাপে।';
-$overviewCards = [
-  ['href' => APP_URL.'/hospital/appointments.php', 'icon' => 'bi-calendar2-check', 'title' => 'Reception', 'desc' => 'OPD check-in & serial queue', 'tone' => 'amber'],
-  ['href' => APP_URL.'/hospital/code-blue.php', 'icon' => 'bi-lightning-charge-fill', 'title' => 'Code Blue ER', 'desc' => 'ACLS timers · voice log · run sheet', 'tone' => 'danger'],
-  ['href' => APP_URL.'/hospital/doctors.php', 'icon' => 'bi-person-badge-fill', 'title' => 'Doctor roster', 'desc' => 'Affiliations & departments', 'tone' => 'blue'],
-  ['href' => APP_URL.'/hospital/affiliations.php', 'icon' => 'bi-clock-history', 'title' => 'Affiliations', 'desc' => 'Approve doctor requests', 'tone' => 'teal'],
-  ['href' => APP_URL.'/hospital/diagnostics.php', 'icon' => 'bi-file-earmark-medical', 'title' => 'Diagnostics', 'desc' => 'Imaging & reports', 'tone' => 'blue'],
-  ['href' => APP_URL.'/hospital/laboratories.php', 'icon' => 'bi-eyedropper', 'title' => 'Lab network', 'desc' => 'Approved laboratories', 'tone' => 'teal'],
+$quickActions = [
+  ['href' => APP_URL . '/hospital/appointments.php', 'icon' => 'bi-calendar2-check', 'title' => 'Check in a patient', 'desc' => 'Reception and today’s serials'],
+  ['href' => APP_URL . '/hospital/diagnostics.php', 'icon' => 'bi-file-earmark-medical', 'title' => 'Add an imaging report', 'desc' => 'X-ray, CT, MRI, ultrasound'],
+  ['href' => APP_URL . '/hospital/doctors.php', 'icon' => 'bi-person-plus', 'title' => 'Add a doctor', 'desc' => 'By BMDC number or email'],
 ];
-require __DIR__ . '/../app/views/partials/portal_overview.php';
+require __DIR__ . '/../app/views/partials/quick_actions.php';
 ?>
 
 <?php if (!empty($pendingAffiliations)): ?>
-<div class="mc-panel" id="affiliations">
+<div class="mc-panel mc-panel-ask" id="affiliations">
   <div class="mc-panel-h">
-    <h2>Pending doctor affiliations</h2>
+    <h2>Doctors asking to join</h2>
     <span class="lab-status"><?= count($pendingAffiliations) ?> pending</span>
   </div>
   <div class="mc-list">
     <?php foreach ($pendingAffiliations as $aff): ?>
-      <div class="mc-list-item" style="background:#fff">
+      <div class="mc-list-item">
         <div>
           <strong><?= htmlspecialchars($aff['full_name']) ?></strong>
           <div style="font-size:.86rem;color:var(--muted)">
@@ -172,15 +167,15 @@ require __DIR__ . '/../app/views/partials/portal_overview.php';
 
 <div class="mc-panel">
   <div class="mc-panel-h">
-    <h2>Affiliated doctors</h2>
-    <a href="<?= APP_URL ?>/hospital/doctors.php" style="font-weight:800;color:var(--accent);font-size:.88rem">Manage</a>
+    <h2>Doctors</h2>
+    <a href="<?= APP_URL ?>/hospital/doctors.php" class="mc-link">Manage</a>
   </div>
   <?php if (empty($doctors)): ?>
     <p style="color:var(--muted);margin:0">No doctors affiliated yet.</p>
   <?php else: ?>
     <div class="mc-list">
       <?php foreach ($doctors as $doc): ?>
-        <div class="mc-list-item" style="background:#fff">
+        <div class="mc-list-item">
           <div>
             <strong><?= htmlspecialchars($doc['full_name']) ?></strong>
             <div style="font-size:.86rem;color:var(--muted)">
@@ -188,7 +183,7 @@ require __DIR__ . '/../app/views/partials/portal_overview.php';
               <?php if (!empty($doc['department_name'])): ?> · <?= htmlspecialchars($doc['department_name']) ?><?php endif; ?>
             </div>
           </div>
-          <span class="lab-status">Active</span>
+          <span class="lab-status ok">Active</span>
         </div>
       <?php endforeach; ?>
     </div>
@@ -198,14 +193,14 @@ require __DIR__ . '/../app/views/partials/portal_overview.php';
 <div class="mc-panel">
   <div class="mc-panel-h">
     <h2>Recent consultations</h2>
-    <a href="<?= APP_URL ?>/hospital/consultations.php" style="font-weight:800;color:var(--accent);font-size:.88rem">View all</a>
+    <a href="<?= APP_URL ?>/hospital/consultations.php" class="mc-link">View all</a>
   </div>
   <?php if (empty($recentConsultations)): ?>
     <p style="color:var(--muted);margin:0">No consultations yet.</p>
   <?php else: ?>
     <div class="mc-list">
       <?php foreach ($recentConsultations as $cons): ?>
-        <div class="mc-list-item" style="background:#fff">
+        <div class="mc-list-item">
           <div>
             <strong><?= htmlspecialchars($cons['patient_name']) ?></strong>
             <div style="font-size:.86rem;color:var(--muted)">

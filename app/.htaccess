@@ -1,0 +1,5 @@
+# Application internals. Sign-out is the only script linked directly.
+Require all denied
+<Files "logout.php">
+    Require all granted
+</Files>

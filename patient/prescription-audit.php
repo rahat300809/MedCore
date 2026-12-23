@@ -103,7 +103,7 @@ require __DIR__ . '/../app/views/layout/portal_shell_start.php';
           <option value="0">— Select a saved prescription —</option>
           <?php foreach ($myPrescriptions as $rx): ?>
             <option value="<?= (int)$rx['id'] ?>" <?= $preselectRxId === (int)$rx['id'] ? 'selected' : '' ?>>
-              <?= htmlspecialchars($rx['prescription_uid']) ?> · Dr. <?= htmlspecialchars($rx['doctor_name']) ?> (<?= (int)$rx['med_count'] ?> meds)
+              <?= htmlspecialchars($rx['prescription_uid']) ?> · <?= htmlspecialchars(mc_dr($rx['doctor_name'])) ?> (<?= (int)$rx['med_count'] ?> meds)
             </option>
           <?php endforeach; ?>
         </select>
@@ -361,6 +361,9 @@ function renderAuditResult(data) {
   if (data.has_warning) {
     banner.className = 'mc-alert mc-alert-danger';
     banner.innerHTML = `<i class="bi bi-exclamation-triangle-fill"></i> <div><strong>${esc(data.warning_headline_en || 'Warning: Mismatch detected')}</strong><div style="font-size:.88rem;margin-top:2px">${esc(data.warning_headline_bn || '')}</div></div>`;
+  } else if (data.overall_verdict === 'NOT_CHECKED') {
+    banner.className = 'mc-alert mc-alert-warn';
+    banner.innerHTML = `<i class="bi bi-info-circle-fill"></i> <div><strong>${esc(data.warning_headline_en)}</strong><div style="font-size:.88rem;margin-top:2px">${esc(data.warning_headline_bn || '')}</div></div>`;
   } else {
     banner.className = 'mc-alert mc-alert-ok';
     banner.innerHTML = `<i class="bi bi-check-circle-fill"></i> <div><strong>${esc(data.warning_headline_en || 'Prescription matches your reports')}</strong><div style="font-size:.88rem;margin-top:2px">${esc(data.warning_headline_bn || '')}</div></div>`;
@@ -370,7 +373,9 @@ function renderAuditResult(data) {
 
   const outWrap = document.getElementById('out-of-need-chips');
   const outList = Array.isArray(data.out_of_need_medicines) ? data.out_of_need_medicines : [];
-  if (outList.length > 0) {
+  if (data.overall_verdict === 'NOT_CHECKED' && outList.length === 0) {
+    outWrap.innerHTML = '';
+  } else if (outList.length > 0) {
     outWrap.innerHTML = `<div style="font-size:.82rem;font-weight:700;color:#b42318;margin-bottom:4px">Medicines flagged as potentially out of need:</div>` +
       outList.map(m => `<span class="out-chip"><i class="bi bi-exclamation-circle-fill"></i> ${esc(m)}</span>`).join('');
   } else {
@@ -385,8 +390,8 @@ function renderComparisonRows(rows) {
   const tbody = document.getElementById('audit-table-body');
   tbody.innerHTML = rows.map(r => {
     const st = (r.match_status || 'MATCHED').toUpperCase();
-    const cls = st === 'WARNING' ? 'danger' : (st === 'OUT_OF_NEED' ? 'warn' : 'ok');
-    const lbl = st === 'OUT_OF_NEED' ? 'Out of need' : (st === 'WARNING' ? 'Warning' : 'Matched');
+    const cls = st === 'WARNING' ? 'danger' : (st === 'MATCHED' ? 'ok' : 'warn');
+    const lbl = st === 'OUT_OF_NEED' ? 'Out of need' : (st === 'WARNING' ? 'Warning' : (st === 'MATCHED' ? 'Matched' : 'Not compared'));
 
     let taskHtml = '';
     if (currentLang === 'bn') taskHtml = esc(r.medicine_task_bn || r.medicine_task_en);

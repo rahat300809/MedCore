@@ -15,8 +15,12 @@ if (file_exists(__DIR__ . '/../app/middleware/AuthMiddleware.php')) {
 header('Content-Type: application/json; charset=utf-8');
 
 initSession();
-// Allow logged-in clinical roles as well as authenticated demo evaluation
-$allowed = isLoggedIn('DOCTOR') || isLoggedIn('HOSPITAL_ADMIN') || isLoggedIn('PATIENT') || true;
+// Signed-in clinical roles, plus the public Sidekick demo while demo mode is on
+if (!isLoggedIn('DOCTOR') && !isLoggedIn('HOSPITAL_ADMIN') && !isLoggedIn('PATIENT') && !OTP_DEV_MODE) {
+    http_response_code(401);
+    echo json_encode(['success' => false, 'message' => 'Please sign in to use voice input.']);
+    exit;
+}
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     echo json_encode(['success' => false, 'message' => 'Only POST supported.']);

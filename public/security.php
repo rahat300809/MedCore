@@ -78,7 +78,7 @@ require __DIR__ . '/../app/views/layout/public_header.php';
     <div class="mc-section-head">
       <p class="mc-kicker"><i class="bi bi-shield-shaded"></i> What we actually enforce</p>
       <h2>চারটি ব্যবহারযোগ্য নিরাপত্তা স্তম্ভ</h2>
-      <p>Competition prototype honesty — judges can verify each control in the live demo.</p>
+      <p>You can check each of these controls yourself in the demo.</p>
     </div>
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:1.5rem;margin-top:1.5rem">
       <div class="mc-pillar-card" style="padding:1.75rem">
@@ -115,7 +115,7 @@ require __DIR__ . '/../app/views/layout/public_header.php';
       <div style="max-width:580px">
         <h3 style="font-size:1.25rem;margin:0 0 0.35rem">Regulatory posture (honest)</h3>
         <p style="font-size:0.88rem;color:#64748b;margin:0;line-height:1.6">
-          Product model is <strong>DGHS-aligned</strong> and BMDC-style verification for providers — a competition prototype, not a certified ISO 27001 deployment claim.
+          Product model is <strong>DGHS-aligned</strong> and BMDC-style verification for providers — a prototype, not a certified ISO 27001 deployment claim.
         </p>
       </div>
       <div style="display:flex;gap:0.75rem;flex-wrap:wrap">

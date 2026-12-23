@@ -125,7 +125,7 @@ require __DIR__ . '/../app/views/layout/portal_shell_start.php';
                 <div class="mc-mono" style="font-size:.78rem;color:var(--muted)"><?= htmlspecialchars($rx['patient_uid']) ?></div>
               </td>
               <td><?= htmlspecialchars($rx['hospital_name']) ?></td>
-              <td><span class="lab-status info"><?= (int)$rx['medicine_count'] ?> items</span></td>
+              <td><span class="lab-status info"><?= (int)$rx['medicine_count'] ?></span></td>
               <td><span class="lab-status <?= $rx['status'] === 'ACTIVE' ? 'ok' : '' ?>"><?= htmlspecialchars($rx['status']) ?></span></td>
               <td style="text-align:right">
                 <a href="<?= APP_URL ?>/patient/prescription-report.php?id=<?= (int)$rx['id'] ?>" class="mc-btn mc-btn-primary mc-btn-sm" target="_blank">

@@ -42,7 +42,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 'metadata'   => ['session_id' => $sessionId, 'doctor_name' => $session['doctor_name']],
             ]);
 
-            $_SESSION['flash'] = ['type' => 'info', 'msg' => 'Clinical access for Dr. ' . $session['doctor_name'] . ' has been immediately revoked.'];
+            $_SESSION['flash'] = ['type' => 'info', 'msg' => 'Clinical access for ' . mc_dr($session['doctor_name']) . ' has been immediately revoked.'];
         }
     } else {
         // 2. Handling pending request approval or denial
@@ -100,7 +100,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         'metadata'   => ['request_id' => $requestId, 'doctor_name' => $request['doctor_name']],
                     ]);
 
-                    $_SESSION['flash'] = ['type' => 'success', 'msg' => 'Access granted to Dr. ' . $request['doctor_name'] . ' for 30 minutes. The doctor can now view your record.'];
+                    $_SESSION['flash'] = ['type' => 'success', 'msg' => 'Access granted to ' . mc_dr($request['doctor_name']) . ' for 30 minutes. The doctor can now view your record.'];
                 } catch (Exception $e) {
                     $db->rollBack();
                     $_SESSION['flash'] = ['type' => 'error', 'msg' => 'Failed to grant access: ' . $e->getMessage()];
@@ -118,7 +118,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     'metadata'   => ['request_id' => $requestId],
                 ]);
 
-                $_SESSION['flash'] = ['type' => 'info', 'msg' => 'Access request from Dr. ' . $request['doctor_name'] . ' has been declined.'];
+                $_SESSION['flash'] = ['type' => 'info', 'msg' => 'Access request from ' . mc_dr($request['doctor_name']) . ' has been declined.'];
             }
         }
     }
@@ -205,7 +205,7 @@ require __DIR__ . '/../app/views/layout/portal_shell_start.php';
       <?php $mins = max(0, (int)ceil($s['secs_remaining'] / 60)); ?>
       <div class="mc-list-item">
         <div>
-          <strong>Dr. <?= htmlspecialchars($s['doctor_name']) ?></strong>
+          <strong><?= htmlspecialchars(mc_dr($s['doctor_name'])) ?></strong>
           <div style="font-size:.86rem;color:var(--muted)">
             <?= htmlspecialchars($s['specialization'] ?? '') ?> · <?= htmlspecialchars($s['hospital_name']) ?>
             · <?= $mins ?> min left
@@ -215,7 +215,7 @@ require __DIR__ . '/../app/views/layout/portal_shell_start.php';
           <input type="hidden" name="csrf_token" value="<?= $csrf ?>">
           <input type="hidden" name="action" value="revoke">
           <input type="hidden" name="session_id" value="<?= (int)$s['id'] ?>">
-          <button type="submit" class="mc-btn mc-btn-ghost mc-btn-sm" onclick="return confirm('Revoke access for Dr. <?= htmlspecialchars(addslashes($s['doctor_name'])) ?>?')">Revoke</button>
+          <button type="submit" class="mc-btn mc-btn-ghost mc-btn-sm" onclick="return confirm('Revoke access for <?= htmlspecialchars(mc_dr(addslashes($s['doctor_name']))) ?>?')">Revoke</button>
         </form>
       </div>
     <?php endforeach; ?>
@@ -237,7 +237,7 @@ require __DIR__ . '/../app/views/layout/portal_shell_start.php';
       <?php foreach ($pending as $req): ?>
         <div class="mc-list-item" style="align-items:flex-start;flex-wrap:wrap;gap:.75rem">
           <div style="flex:1;min-width:220px">
-            <strong>Dr. <?= htmlspecialchars($req['doctor_name']) ?></strong>
+            <strong><?= htmlspecialchars(mc_dr($req['doctor_name'])) ?></strong>
             <div style="font-size:.86rem;color:var(--muted);margin-top:.2rem">
               <?= htmlspecialchars($req['specialization'] ?? 'Physician') ?>
               · <?= htmlspecialchars($req['medical_registration_id']) ?>
@@ -257,7 +257,7 @@ require __DIR__ . '/../app/views/layout/portal_shell_start.php';
               <input type="hidden" name="action" value="approve">
               <button type="submit" class="mc-btn mc-btn-primary mc-btn-sm">Approve 30m</button>
             </form>
-            <form method="POST" onsubmit="return confirm('Decline Dr. <?= htmlspecialchars(addslashes($req['doctor_name'])) ?>?');">
+            <form method="POST" onsubmit="return confirm('Decline <?= htmlspecialchars(mc_dr(addslashes($req['doctor_name']))) ?>?');">
               <input type="hidden" name="csrf_token" value="<?= $csrf ?>">
               <input type="hidden" name="request_id" value="<?= (int)$req['id'] ?>">
               <input type="hidden" name="action" value="deny">
