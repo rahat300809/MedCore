@@ -5,6 +5,7 @@
  * Production backend: Groq Whisper (whisper-large-v3-turbo).
  */
 require_once __DIR__ . '/../config/chatbot.php';
+require_once __DIR__ . '/AiClient.php';
 
 class AudioToTextService {
 
@@ -43,6 +44,7 @@ class AudioToTextService {
             CURLOPT_POSTFIELDS     => $postData,
             CURLOPT_HTTPHEADER     => ['Authorization: Bearer ' . $apiKey],
             CURLOPT_TIMEOUT        => 45,
+            CURLOPT_SSL_VERIFYPEER => DIRECTORY_SEPARATOR !== '\\',
         ]);
         $response = curl_exec($ch);
         $httpCode = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
@@ -93,7 +95,8 @@ class AudioToTextService {
 
         if ($httpCode === 200 && $response) {
             $data = json_decode($response, true);
-            $out = trim((string)($data['choices'][0]['message']['content'] ?? ''));
+            $out = preg_replace('/<think>[\s\S]*?<\/think>/i', '', (string)($data['choices'][0]['message']['content'] ?? ''));
+            $out = trim((string)$out);
             if ($out !== '') {
                 return $out;
             }

@@ -303,14 +303,15 @@
 
     let client = null;
     let isRecording = false;
+    let baseValue = '';
     const originalHtml = btn.innerHTML;
 
     client = createAudioToText(Object.assign({
       onPartial: function (text) {
-        target.value = text;
+        target.value = baseValue ? (baseValue + ' ' + text) : text;
       },
       onFinal: function (text) {
-        target.value = (target.value ? target.value + ' ' : '') + text;
+        target.value = baseValue ? (baseValue + ' ' + text) : text;
         btn.innerHTML = originalHtml;
         btn.classList.remove('mc-btn-danger');
         isRecording = false;
@@ -331,6 +332,7 @@
     btn.addEventListener('click', function (e) {
       e.preventDefault();
       if (!isRecording) {
+        baseValue = (target.value || '').trim();
         client.start().then(function () {
           isRecording = true;
           btn.classList.add('mc-btn-danger');
@@ -349,8 +351,37 @@
     return client;
   }
 
+  async function uploadAudioFile(file, options) {
+    if (!file) throw new Error('No audio file selected.');
+    const opts = Object.assign({
+      endpoint: (global.APP_URL || '') + '/audio-transcribe.php',
+      mode: 'clinical',
+      language: '',
+    }, options || {});
+    if (!opts.endpoint.startsWith('http') && !opts.endpoint.startsWith('/')) {
+      opts.endpoint = '/' + opts.endpoint;
+    }
+    const fd = new FormData();
+    fd.append('audio', file, file.name || 'audio.webm');
+    fd.append('mode', opts.mode);
+    fd.append('refine', '1');
+    if (opts.language) fd.append('language', opts.language);
+
+    const res = await fetch(opts.endpoint, {
+      method: 'POST',
+      body: fd,
+      credentials: 'same-origin',
+    });
+    const data = await res.json().catch(function () { return null; });
+    if (!res.ok || !data || !data.success || !data.text) {
+      throw new Error((data && data.message) ? data.message : ('Transcription failed (HTTP ' + res.status + ')'));
+    }
+    return data;
+  }
+
   global.MedCoreAudioToText = {
     create: createAudioToText,
-    attachDictation: attachDictation
+    attachDictation: attachDictation,
+    uploadAudioFile: uploadAudioFile
   };
 })(typeof window !== 'undefined' ? window : this);
