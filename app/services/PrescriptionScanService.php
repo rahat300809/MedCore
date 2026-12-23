@@ -53,10 +53,11 @@ Return raw JSON only. Do not wrap in markdown fences if avoidable.
 PROMPT;
 
         $models = [
+            'google/gemma-4-26b-a4b-it',
+            'openrouter/free',
+            'particle-ai/particle-1:free',
             'google/gemma-4-26b-a4b-it:free',
             'google/gemma-4-31b-it:free',
-            'nvidia/nemotron-3.5-super-vl:free',
-            'nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free',
         ];
         $lastError = 'No response';
         foreach ($models as $model) {
