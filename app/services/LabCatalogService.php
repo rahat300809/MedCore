@@ -164,6 +164,43 @@ class LabCatalogService {
                 }
             }
         }
+
+        // Ensure every verified hospital has at least one dedicated lab account under it
+        $hosps = $db->query("SELECT id, name, city, address FROM hospitals WHERE verification_status = 'VERIFIED' ORDER BY id ASC")->fetchAll(PDO::FETCH_ASSOC);
+        $demoHash = '$2y$10$bKegWKXdQS.uiOtw00yKguIFli0QawgzZOwfN1DKE5qDjzUq2LiXO'; // Demo123!
+        foreach ($hosps as $h) {
+            $hid = (int)$h['id'];
+            $cnt = (int)$db->query("SELECT COUNT(*) FROM hospital_laboratories WHERE hospital_id = {$hid} AND status = 'APPROVED'")->fetchColumn();
+            if ($cnt > 0) continue;
+
+            $slug = preg_replace('/[^a-z0-9]+/', '', strtolower(explode(' ', trim($h['name']))[0] ?? 'hosp'));
+            $email = "lab.{$slug}@medcore.local";
+            $stU = $db->prepare("SELECT id FROM users WHERE email = ? LIMIT 1");
+            $stU->execute([$email]);
+            $uid = (int)$stU->fetchColumn();
+            if ($uid <= 0) {
+                $phone = '01799' . str_pad((string)(100000 + $hid), 6, '0', STR_PAD_LEFT);
+                $db->prepare("INSERT INTO users (role, email, phone, password_hash, status) VALUES ('LABORATORY', ?, ?, ?, 'ACTIVE')")
+                    ->execute([$email, $phone, $demoHash]);
+                $uid = (int)$db->lastInsertId();
+            }
+
+            $labUid = 'LAB-' . str_pad((string)(100 + $hid), 6, '0', STR_PAD_LEFT);
+            $stL = $db->prepare("SELECT id FROM laboratories WHERE user_id = ? LIMIT 1");
+            $stL->execute([$uid]);
+            $lid = (int)$stL->fetchColumn();
+            $now = date('Y-m-d H:i:s');
+            if ($lid <= 0) {
+                $labName = $h['name'] . ' Central Lab';
+                $regNo = 'DGHS-LAB-H' . str_pad((string)$hid, 4, '0', STR_PAD_LEFT);
+                $db->prepare("INSERT INTO laboratories (user_id, lab_uid, name, registration_number, contact_email, address, city, services, verification_status, verified_by, verified_at) VALUES (?, ?, ?, ?, ?, ?, ?, 'Hematology, Biochemistry, Radiology, Microbiology', 'VERIFIED', 1, ?)")
+                    ->execute([$uid, $labUid, $labName, $regNo, $email, $h['address'] ?? 'Main Campus', $h['city'] ?? 'Dhaka', $now]);
+                $lid = (int)$db->lastInsertId();
+            }
+
+            $db->prepare("INSERT INTO hospital_laboratories (laboratory_id, hospital_id, status, approved_by, approved_at) VALUES (?, ?, 'APPROVED', 1, ?)")
+                ->execute([$lid, $hid, $now]);
+        }
     }
 
     public static function getMasterCatalog(PDO $db): array {

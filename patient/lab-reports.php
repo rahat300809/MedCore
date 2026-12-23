@@ -242,17 +242,21 @@ require __DIR__ . '/../app/views/layout/portal_shell_start.php';
                         <span class="lab-status"><?= htmlspecialchars($t['status'] ?? ($t['result_status'] ?? 'PENDING')) ?></span>
                       </div>
                     </div>
-                    <?php if (!empty($avails) && empty($t['result_id'])): ?>
-                      <div style="margin-top:.4rem;padding-top:.35rem;border-top:1px dashed #e2e8f0">
-                        <span style="font-size:0.74rem;font-weight:700;color:#475569;text-transform:uppercase">Available in (choose any hospital with token):</span>
-                        <div style="display:flex;flex-wrap:wrap;gap:.35rem;margin-top:.25rem">
+                    <?php if (!empty($avails) && empty($t['result_id'])):
+                      $minAvailPrice = min(array_map(fn($a) => (float)$a['price_bdt'], $avails));
+                    ?>
+                      <details style="margin-top:.4rem;padding-top:.35rem;border-top:1px dashed #e2e8f0">
+                        <summary style="cursor:pointer;font-size:0.78rem;font-weight:700;color:#0f766e;user-select:none;list-style:none">
+                          <i class="bi bi-hospital"></i> Available in <?= count($avails) ?> hospital(s) · from ৳<?= number_format($minAvailPrice, 0) ?> <span style="font-weight:500;color:#475569">(click to compare prices)</span>
+                        </summary>
+                        <div style="display:flex;flex-wrap:wrap;gap:.35rem;margin-top:.4rem">
                           <?php foreach ($avails as $idx => $av): ?>
-                            <span style="font-size:0.76rem;padding:2px 8px;border-radius:999px;background:<?= $idx === 0 ? '#ecfdf5' : '#fff' ?>;border:1px solid <?= $idx === 0 ? '#6ee7b7' : '#cbd5e1' ?>;color:#0f172a">
-                              <?= htmlspecialchars($av['hospital_name']) ?>: <strong style="color:#0f766e">৳<?= number_format((float)$av['price_bdt'], 0) ?></strong> · <?= htmlspecialchars($av['turnaround_label']) ?>
+                            <span style="font-size:0.78rem;padding:4px 10px;border-radius:10px;background:<?= $idx === 0 ? '#ecfdf5' : '#fff' ?>;border:1px solid <?= $idx === 0 ? '#6ee7b7' : '#cbd5e1' ?>;color:#0f172a">
+                              <strong><?= htmlspecialchars($av['hospital_name']) ?></strong>: <strong style="color:#0f766e">৳<?= number_format((float)$av['price_bdt'], 0) ?></strong> · <?= htmlspecialchars($av['turnaround_label']) ?>
                             </span>
                           <?php endforeach; ?>
                         </div>
-                      </div>
+                      </details>
                     <?php endif; ?>
                     <?php if (!empty($t['result_id'])): ?>
                       <div style="margin-top:.35rem;padding:.45rem .6rem;border-radius:8px;background:#f0fdf4;border:1px solid #bbf7d0">

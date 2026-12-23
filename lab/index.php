@@ -18,11 +18,11 @@ $plLede = 'LT-XXXXX দিয়ে অর্ডার খুঁজুন, রি�
 $plImage = MC_IMG_LAB;
 $plAccent = '#0f766e';
 $plAccent2 = '#134e4a';
-$plLogin = APP_URL . '/lab/login.php';
+$plLogin = APP_URL . '/lab/select-hospital.php';
 $plLoginLabel = 'Enter lab portal';
 $plSecondary = APP_URL . '/docs.php';
 $plSecondaryLabel = 'How tokens work';
-$plDemo = 'Demo: <code>lab@apexdiagnostics.com</code> · <code>Demo123!</code>';
+$plDemo = 'Select any hospital → sign in with its lab account (Demo pass: <code>Demo123!</code>)';
 $plHighlights = [
     ['icon' => 'bi-search', 'title' => 'Token search', 'body' => 'Find LT-XXXXX in seconds'],
     ['icon' => 'bi-upload', 'title' => 'Upload results', 'body' => 'PDF / values → patient sync'],

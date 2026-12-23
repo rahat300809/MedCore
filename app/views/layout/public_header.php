@@ -28,7 +28,6 @@ $brandHref = $scopeInfo ? $scopeInfo['home'] : (APP_URL . '/');
         <li><a href="<?= htmlspecialchars($scopeInfo['home']) ?>">Overview</a></li>
         <?php if ($portalScope === 'patient'): ?>
           <li><a href="<?= APP_URL ?>/book-doctor.php?portal=patient">Book a doctor</a></li>
-          <li><a href="<?= APP_URL ?>/lab-prices.php?portal=patient">Lab prices</a></li>
           <li><a href="<?= APP_URL ?>/scan-prescription.php?portal=patient">Scan prescription</a></li>
           <li><a href="<?= APP_URL ?>/patient/register.php">Register</a></li>
         <?php elseif ($portalScope === 'doctor'): ?>
@@ -53,7 +52,6 @@ $brandHref = $scopeInfo ? $scopeInfo['home'] : (APP_URL . '/');
         <li><a href="<?= APP_URL ?>/doctor">Doctors</a></li>
         <li><a href="<?= APP_URL ?>/hospital">Hospitals</a></li>
         <li><a href="<?= APP_URL ?>/lab">Labs</a></li>
-        <li><a href="<?= APP_URL ?>/lab-prices.php">Lab prices</a></li>
         <li><a href="<?= APP_URL ?>/scan-prescription.php">Scan prescription</a></li>
         <li><a href="<?= APP_URL ?>/book-doctor.php">Book a doctor</a></li>
         <li><a href="<?= APP_URL ?>/docs.php">Help</a></li>
