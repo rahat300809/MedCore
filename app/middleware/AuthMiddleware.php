@@ -27,7 +27,7 @@ function mc_auth_secret(): string {
         }
     }
     if ($seed === '') {
-        $seed = getenv('GROQ_API_KEY') . '|' . getenv('DB_PASS') . '|' . getenv('DB_PASSWORD');
+        $seed = getenv('OPENROUTER_API_KEY') . '|' . getenv('GROQ_API_KEY') . '|' . getenv('DB_PASS') . '|' . getenv('DB_PASSWORD');
         error_log('MedCore: set MEDCORE_AUTH_SECRET. Sign-in cookies are signed with a weak key until you do.');
     }
     return $secret = hash('sha256', 'medcore_ctx_v1|' . SESSION_NAME . '|' . $seed . '|' . __DIR__);
