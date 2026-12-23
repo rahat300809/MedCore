@@ -13,7 +13,7 @@ class PrescriptionScanService {
      * Scan a prescription image directly using Vision AI (handles doctor handwriting)
      */
     public static function scanImage(string $imageDataUrl): array {
-        $apiKey = getenv('OPENROUTER_API_KEY') ?: '';
+        $apiKey = trim((string)(getenv('OPENROUTER_API_KEY') ?: ($_ENV['OPENROUTER_API_KEY'] ?? $_SERVER['OPENROUTER_API_KEY'] ?? '')));
         if ($apiKey === '' || !str_starts_with($imageDataUrl, 'data:image/')) {
             return ['success' => false, 'fallback_to_ocr' => true, 'message' => 'Vision key unavailable'];
         }
@@ -52,7 +52,13 @@ Return a strictly valid JSON object matching this exact schema:
 Return raw JSON only. Do not wrap in markdown fences if avoidable.
 PROMPT;
 
-        $models = ['google/gemma-4-26b-a4b-it', 'openrouter/free'];
+        $models = [
+            'google/gemma-4-26b-a4b-it:free',
+            'google/gemma-4-31b-it:free',
+            'nvidia/nemotron-3.5-super-vl:free',
+            'nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free',
+        ];
+        $lastError = 'No response';
         foreach ($models as $model) {
             $ch = curl_init('https://openrouter.ai/api/v1/chat/completions');
             curl_setopt_array($ch, [
@@ -68,7 +74,7 @@ PROMPT;
                         ]
                     ]],
                     'temperature' => 0.1,
-                    'max_tokens' => 1200,
+                    'max_tokens' => 1400,
                 ]),
                 CURLOPT_HTTPHEADER => [
                     'Authorization: Bearer ' . $apiKey,
@@ -76,10 +82,11 @@ PROMPT;
                     'HTTP-Referer: https://medcore-main-2026.vercel.app',
                     'X-Title: MedCore Prescription Scanner',
                 ],
-                CURLOPT_TIMEOUT => 22,
+                CURLOPT_TIMEOUT => 16,
                 CURLOPT_SSL_VERIFYPEER => false,
             ]);
             $resp = curl_exec($ch);
+            $curlErr = curl_error($ch);
             $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
             curl_close($ch);
 
@@ -89,18 +96,27 @@ PROMPT;
                 $clean = preg_replace('/^```(?:json)?\s*/i', '', trim($raw));
                 $clean = preg_replace('/\s*```$/', '', $clean);
                 $parsed = json_decode($clean, true);
+                if (!is_array($parsed) && preg_match('/\{[\s\S]*\}/', $clean, $m)) {
+                    $parsed = json_decode($m[0], true);
+                }
                 if (is_array($parsed) && !empty($parsed['medicines'])) {
                     return [
                         'success' => true,
                         'engine' => 'vision',
+                        'model' => $model,
                         'prescription' => $parsed,
                         'extracted_text' => $parsed['extracted_text'] ?? ''
                     ];
                 }
+                $lastError = "$model: empty/invalid JSON";
+            } else {
+                $errJson = $resp ? json_decode($resp, true) : null;
+                $errMsg = $errJson['error']['message'] ?? $curlErr ?: 'HTTP ' . $httpCode;
+                $lastError = "$model: HTTP $httpCode ($errMsg)";
             }
         }
 
-        return ['success' => false, 'fallback_to_ocr' => true, 'message' => 'Vision service busy; using OCR fallback.'];
+        return ['success' => false, 'fallback_to_ocr' => true, 'message' => 'Vision service busy; using OCR fallback.', 'debug' => $lastError];
     }
 
     public static function structureText(string $rawText): array {

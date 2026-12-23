@@ -368,7 +368,7 @@ async function runOcrOnSource(imgSrc) {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ image_base64: compressed })
     });
-    const vData = await vRes.json();
+    const vData = vRes.ok ? await vRes.json().catch(() => null) : null;
 
     if (vData && vData.success && vData.prescription && Array.isArray(vData.prescription.medicines) && vData.prescription.medicines.length > 0) {
       progBar.style.width = '100%';
