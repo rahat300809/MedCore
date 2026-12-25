@@ -130,7 +130,7 @@ $shouldShowChatbot = (!$portalScope || $portalScope === 'patient') && (!isset($i
 if ($shouldShowChatbot):
 ?>
 <link rel="stylesheet" href="<?= APP_URL ?>/assets/css/chatbot.css?v=76">
-<script src="<?= APP_URL ?>/assets/js/chatbot.js?v=76" defer></script>
+<script src="<?= APP_URL ?>/assets/js/chatbot.js?v=77" defer></script>
 <?php endif; ?>
 </body>
 </html>

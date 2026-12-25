@@ -20,7 +20,7 @@ $mcCurrentScript = basename($_SERVER['SCRIPT_NAME'] ?? '');
 if (($_SESSION['role'] ?? '') === 'PATIENT' && $mcCurrentScript !== 'sidekick.php'):
 ?>
 <link rel="stylesheet" href="<?= APP_URL ?>/assets/css/chatbot.css?v=75">
-<script src="<?= APP_URL ?>/assets/js/chatbot.js?v=75" defer></script>
+<script src="<?= APP_URL ?>/assets/js/chatbot.js?v=77" defer></script>
 <?php endif; ?>
 </body>
 </html>

@@ -2,7 +2,7 @@
  * MedCore RAG AI Health & Booking Assistant Widget
  * Features:
  *  - Hybrid RAG (Patient EHR + Clinical Pharmacology/Lab/ACLS KB + Verified Doctor Directory)
- *  - Clean per-tab session isolation (new links/tabs start fresh; login handoff preserved in active tab)
+ *  - Fresh chat on every page reload (in-memory only; no chat history persisted in browser storage)
  *  - Cross-Lambda reliable auth sync + Instant In-Chat Quick Login + 1-Click Direct Serial Booking
  *  - Voice-to-text Bangla/English symptom input
  */
@@ -18,14 +18,17 @@
   const STORAGE_PREFIX = 'medcore_chat_v3_';
   const SESSION_WELCOMED_KEY = 'medcore_login_welcomed_v3';
 
-  // Clean up legacy global localStorage history so old chats never haunt new links/tabs
-  try {
-    localStorage.removeItem('medcore_ai_chat_history_v2');
-    localStorage.removeItem('medcore_ai_chat_history');
-  } catch (e) {}
-
-  const urlParams = new URLSearchParams(window.location.search);
-  if (urlParams.get('logged_out') === '1' || urlParams.get('new_chat') === '1') {
+  // Always clear any saved chat history from localStorage / sessionStorage on page load or reload
+  function clearStoredChatHistory() {
+    try {
+      localStorage.removeItem('medcore_ai_chat_history_v2');
+      localStorage.removeItem('medcore_ai_chat_history');
+      Object.keys(localStorage).forEach(k => {
+        if (k.startsWith(STORAGE_PREFIX) || k === SESSION_WELCOMED_KEY) {
+          localStorage.removeItem(k);
+        }
+      });
+    } catch (e) {}
     try {
       Object.keys(sessionStorage).forEach(k => {
         if (k.startsWith(STORAGE_PREFIX) || k === SESSION_WELCOMED_KEY) {
@@ -35,17 +38,15 @@
     } catch (e) {}
   }
 
-  // Clear active chat when clicking Sign Out
+  clearStoredChatHistory();
+
+  const urlParams = new URLSearchParams(window.location.search);
+
+  // Clear any chat state when clicking Sign Out
   document.addEventListener('click', (e) => {
     const link = e.target.closest('a[href*="logout.php"]');
     if (link) {
-      try {
-        Object.keys(sessionStorage).forEach(k => {
-          if (k.startsWith(STORAGE_PREFIX) || k === SESSION_WELCOMED_KEY) {
-            sessionStorage.removeItem(k);
-          }
-        });
-      } catch (err) {}
+      clearStoredChatHistory();
     }
   });
 
@@ -148,13 +149,6 @@
     patient_id: null
   };
 
-  function getActiveStorageKey() {
-    const scope = currentUser.is_logged_in && currentUser.patient_uid
-      ? currentUser.patient_uid
-      : (currentUser.role || 'guest');
-    return STORAGE_PREFIX + scope;
-  }
-
   function scrollToBottom() {
     setTimeout(() => {
       messagesBox.scrollTop = messagesBox.scrollHeight;
@@ -176,12 +170,6 @@
     esc = esc.replace(/^\s*[-*]\s+(.*)$/gm, '• $1');
     esc = esc.replace(/\n/g, '<br>');
     return esc;
-  }
-
-  function saveHistoryToStorage() {
-    try {
-      sessionStorage.setItem(getActiveStorageKey(), JSON.stringify(conversationHistory));
-    } catch (e) {}
   }
 
   function buildLoginUrl() {
@@ -409,14 +397,12 @@
           });
           const data = await res.json();
           if (data.success && data.is_logged_in) {
-            const oldKey = getActiveStorageKey();
             currentUser.is_logged_in = true;
             currentUser.role = 'PATIENT';
             currentUser.patient_name = data.patient_name;
             currentUser.patient_uid = data.patient_uid;
             currentUser.patient_id = data.patient_id;
-            try { sessionStorage.removeItem(oldKey); } catch (e) {}
-            saveHistoryToStorage();
+            clearStoredChatHistory();
             statusText.innerHTML = `<span style="color:#34D399; font-weight:700;">● ${escapeHtml(currentUser.patient_name)} (ভেরিফাইড)</span>`;
             refreshActionCardsAuth();
           } else {
@@ -455,24 +441,6 @@
     scrollToBottom();
   }
 
-  function restoreHistory() {
-    try {
-      const saved = sessionStorage.getItem(getActiveStorageKey());
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          conversationHistory = parsed;
-          const welcome = document.getElementById('mc-welcome-bubble');
-          if (welcome) welcome.style.display = 'none';
-          parsed.forEach(item => {
-            appendBubbleToDOM(item.role, item.content, item.action_cards || [], item.rag_sources || []);
-          });
-          scrollToBottom();
-        }
-      }
-    } catch (e) {}
-  }
-
   function refreshActionCardsAuth() {
     const cards = messagesBox.querySelectorAll('.chat-doctor-card');
     cards.forEach(cardEl => {
@@ -502,41 +470,6 @@
 
         if (currentUser.is_logged_in && currentUser.patient_name) {
           statusText.innerHTML = `<span style="color:#34D399; font-weight:700;">● ${escapeHtml(currentUser.patient_name)} (ভেরিফাইড)</span>`;
-
-          // If returning from login redirect in the same tab, transfer guest chat only for this login handoff
-          if (urlParams.get('chat') === 'open' || urlParams.get('chat_open') === '1') {
-            try {
-              const guestRaw = sessionStorage.getItem(STORAGE_PREFIX + 'guest');
-              if (guestRaw && conversationHistory.length === 0) {
-                const guestParsed = JSON.parse(guestRaw);
-                if (Array.isArray(guestParsed) && guestParsed.length > 0) {
-                  conversationHistory = guestParsed;
-                  const welcome = document.getElementById('mc-welcome-bubble');
-                  if (welcome) welcome.style.display = 'none';
-                  guestParsed.forEach(item => {
-                    appendBubbleToDOM(item.role, item.content, item.action_cards || [], item.rag_sources || []);
-                  });
-                }
-                sessionStorage.removeItem(STORAGE_PREFIX + 'guest');
-                saveHistoryToStorage();
-              }
-            } catch (e) {}
-
-            if (!sessionStorage.getItem(SESSION_WELCOMED_KEY)) {
-              sessionStorage.setItem(SESSION_WELCOMED_KEY, 'true');
-              const welcomeBackMsg = `স্বাগতম **জনাব ${currentUser.patient_name}**! আপনার নাগরিক অ্যাকাউন্ট এখন কানেক্টেড। নিচের কার্ডে তারিখ ও সময় দিয়ে সরাসরি সিরিয়াল নিশ্চিত করুন।`;
-              appendBubbleToDOM('bot', welcomeBackMsg);
-              conversationHistory.push({
-                role: 'assistant',
-                content: welcomeBackMsg,
-                action_cards: [],
-                timestamp: Date.now()
-              });
-              saveHistoryToStorage();
-            }
-          } else {
-            restoreHistory();
-          }
           refreshActionCardsAuth();
         } else {
           if (currentUser.role) {
@@ -544,12 +477,9 @@
           } else {
             statusText.textContent = 'RAG ক্লিনিক্যাল তথ্য · ডাক্তার ও সিরিয়াল';
           }
-          restoreHistory();
         }
       }
-    } catch (e) {
-      restoreHistory();
-    }
+    } catch (e) {}
   }
 
   async function sendMessage(userText) {
@@ -562,7 +492,6 @@
       content: userText,
       timestamp: Date.now()
     });
-    saveHistoryToStorage();
 
     typingIndicator.classList.add('active');
     scrollToBottom();
@@ -604,7 +533,6 @@
           rag_sources: ragSources,
           timestamp: Date.now()
         });
-        saveHistoryToStorage();
       } else {
         const errorBubble = document.createElement('div');
         errorBubble.className = 'chat-bubble bot';
@@ -652,11 +580,7 @@
   refreshBtn.addEventListener('click', () => {
     if (confirm('নতুন চ্যাট শুরু করতে পূর্বের মেসেজ মুছে ফেলবেন?')) {
       conversationHistory = [];
-      try {
-        sessionStorage.removeItem(getActiveStorageKey());
-        sessionStorage.removeItem(STORAGE_PREFIX + 'guest');
-        sessionStorage.removeItem(SESSION_WELCOMED_KEY);
-      } catch (e) {}
+      clearStoredChatHistory();
 
       messagesBox.querySelectorAll('.chat-bubble').forEach(b => {
         if (b.id !== 'mc-welcome-bubble') b.remove();
