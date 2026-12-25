@@ -163,6 +163,30 @@ class RagService {
                 $extras[] = $expansion;
             }
         }
+
+        // Bangla written in English letters. Whole words only, so "pet" does not match "petition".
+        $banglish = [
+            'buk|buke|buker|heart|hart' => 'chest cardiac cardiology heart ecg troponin',
+            'shash|shas|sash|nishash|shaskosto' => 'breath dyspnea asthma lung',
+            'pet|pete|peter|gas|gastric|acidity' => 'abdomen stomach gastroenterology acidity ulcer gastritis',
+            'jor|jhor|jwor|joor' => 'fever dengue cbc platelet paracetamol medicine',
+            'kashi|kasi|thanda' => 'cough respiratory medicine fever',
+            'baccha|bacchar|bachchar|bacha|bachar|babu|babur|shishu|shishur' => 'pediatrics child infant',
+            'matha|mathar|mathay|matharbetha' => 'headache migraine neurology vertigo',
+            'pressure|presar|presher' => 'hypertension blood pressure cardiology',
+            'diabetis|diabetics|sugar|suger' => 'diabetes fbs hba1c metformin insulin',
+            'chamra|chamrar|chulkani|culkani' => 'skin itching rash dermatology',
+            'chokh|chokhe|chokher|cokh' => 'eye vision ophthalmology',
+            'kan|kane|kaner|gola|golay|nak' => 'ear nose throat ent',
+            'har|harer|hatu|hatur|komor|komore|komorer' => 'bone joint back knee orthopedics',
+            'gorbhoboti|gorvoboti|mashik|masik' => 'pregnancy period gynecology obstetrics',
+            'betha|batha|bytha' => 'pain',
+            'oshud|osud|ousod|oshudh' => 'medication medicine drug prescription',
+            'daktar|doctar' => 'doctor specialist hospital appointment',
+        ];
+        foreach ($banglish as $words => $expansion) {
+            if (preg_match('/\b(?:' . $words . ')\b/u', $q)) $extras[] = $expansion;
+        }
         return trim($q . ' ' . implode(' ', $extras));
     }
 

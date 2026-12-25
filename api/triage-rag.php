@@ -80,12 +80,12 @@ Evaluate the patient's described symptoms strictly using the RETRIEVED RAG EVIDE
 ### RETRIEVED RAG EVIDENCE:
 {$ragContext}
 
-### PATIENT SYMPTOMS:
+### PATIENT SYMPTOMS (may be Bangla, English, or Banglish, which is Bangla in English letters with loose spelling; work out the meaning first):
 "{$symptoms}"
 
 ### TASKS:
 1. Classify clinical urgency: "ROUTINE", "URGENT", or "EMERGENCY" (e.g. crushing chest pain, stroke signs, severe breathing distress, heavy bleeding = EMERGENCY).
-2. Recommend the primary medical specialty from the MedCore catalog (e.g. Cardiology, Internal Medicine, Gastroenterology, Pediatrics, Neurology, Orthopedics).
+2. Recommend one specialty, copied exactly from this list: Cardiology, Dermatology, ENT, Gastroenterology, Gynecology & Obstetrics, Internal Medicine, Neurology, Ophthalmology, Orthopedics, Pediatrics. A baby or child always goes to Pediatrics. Chest pain goes to Cardiology.
 3. Explain why in 1-2 simple, reassuring sentences in Bengali (and a short 1-line emergency warning in Bengali if URGENT/EMERGENCY).
 4. Pick up to 2 matching Doctor IDs from the RAG doctor directory chunks above.
 
@@ -126,14 +126,18 @@ if (!is_array($parsed) || empty($parsed['recommended_specialty'])) {
     $warn = '';
     if (str_contains($exp, 'cardiology') || str_contains($exp, 'chest')) {
         $spec = 'Cardiology';
-        $urg = 'URGENT';
+        $urg = str_contains($exp, 'chest') && str_contains($exp, 'dyspnea') ? 'EMERGENCY' : 'URGENT';
         $warn = 'তীব্র বুকে ব্যথা, ঘাম বা শ্বাসকষ্ট হলে অবিলম্বে নিকটস্থ হাসপাতালের জরুরি বিভাগে যান অথবা ৯৯৯-এ কল করুন।';
-    } elseif (str_contains($exp, 'gastroenterology')) {
-        $spec = 'Gastroenterology';
     } elseif (str_contains($exp, 'pediatrics')) {
         $spec = 'Pediatrics';
+    } elseif (str_contains($exp, 'gastroenterology')) {
+        $spec = 'Gastroenterology';
     } elseif (str_contains($exp, 'neurology')) {
         $spec = 'Neurology';
+    } else {
+        foreach (['dermatology' => 'Dermatology', 'ophthalmology' => 'Ophthalmology', 'ear nose throat' => 'ENT', 'orthopedics' => 'Orthopedics', 'gynecology' => 'Gynecology & Obstetrics'] as $word => $name) {
+            if (str_contains($exp, $word)) { $spec = $name; break; }
+        }
     }
     $parsed = [
         'urgency' => $urg,
@@ -149,6 +153,29 @@ $recSpec = strtolower((string)($parsed['recommended_specialty'] ?? ''));
 $recIds = array_map('intval', $parsed['recommended_doctor_ids'] ?? []);
 $matchedDocs = [];
 $seenDocIds = [];
+
+// The short catalog above may hold nobody from this specialty, so look the specialty up directly
+if ($recSpec !== '' && isset($baseSql)) {
+    try {
+        $specSql = $baseSql . ' AND LOWER(d.specialization) LIKE ?';
+        $order = ' ORDER BY d.rating_score DESC, d.rating_count DESC LIMIT 5';
+        $found = [];
+        if ($district !== '') {
+            $stmt = $db->prepare($specSql . ' AND (h.district = ? OR h.city = ?)' . $order);
+            $stmt->execute(["%{$recSpec}%", $district, $district]);
+            $found = $stmt->fetchAll(PDO::FETCH_ASSOC);
+            $districtMatched = !empty($found);
+        }
+        if (!$found) {
+            $stmt = $db->prepare($specSql . $order);
+            $stmt->execute(["%{$recSpec}%"]);
+            $found = $stmt->fetchAll(PDO::FETCH_ASSOC);
+        }
+        $doctorCatalog = array_merge($found, $doctorCatalog);
+    } catch (\Throwable $e) {
+        error_log('Triage specialty lookup: ' . $e->getMessage());
+    }
+}
 
 foreach ($doctorCatalog as $doc) {
     $did = (int)$doc['id'];
