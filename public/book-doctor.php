@@ -1338,7 +1338,7 @@ document.addEventListener('DOMContentLoaded', () => {
 <script src="<?= APP_URL ?>/assets/js/competition.js?v=66" defer></script>
 <!-- MedCore AI Chatbot Agent -->
 <link rel="stylesheet" href="<?= APP_URL ?>/assets/css/chatbot.css?v=75">
-<script src="<?= APP_URL ?>/assets/js/chatbot.js?v=77" defer></script>
+<script src="<?= APP_URL ?>/assets/js/chatbot.js?v=78" defer></script>
 
 </body>
 </html>
