@@ -420,7 +420,15 @@ function validateCsrf(): void {
     initSession();
     if (!isset($_POST['csrf_token']) || !hash_equals($_SESSION['csrf_token'] ?? '', $_POST['csrf_token'])) {
         http_response_code(419);
-        die(json_encode(['error' => 'CSRF token mismatch. Please refresh and try again.']));
+        $isAjax = (!empty($_SERVER['HTTP_X_REQUESTED_WITH']) && strtolower($_SERVER['HTTP_X_REQUESTED_WITH']) === 'xmlhttprequest')
+            || str_contains(strtolower($_SERVER['HTTP_ACCEPT'] ?? ''), 'application/json');
+        if ($isAjax) {
+            header('Content-Type: application/json; charset=utf-8');
+            die(json_encode(['error' => 'CSRF token mismatch. Please refresh and try again.']));
+        }
+        $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+        $back = htmlspecialchars($_SERVER['REQUEST_URI'] ?? (APP_URL . '/'));
+        die('<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Session Expired — MedCore</title><style>body{font-family:system-ui,sans-serif;background:#f8fafc;color:#0f172a;display:grid;place-items:center;min-height:100vh;margin:0;padding:1rem}.card{background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:2rem;max-width:440px;text-align:center;box-shadow:0 12px 30px rgba(15,23,42,.08)}a{display:inline-block;margin-top:1rem;padding:.65rem 1.25rem;background:#0f766e;color:#fff;text-decoration:none;border-radius:10px;font-weight:700}</style></head><body><div class="card"><h2>Session refreshed</h2><p style="color:#475569">Your form session expired before submission. Please reload the page and try again.</p><a href="' . $back . '">Reload &amp; try again</a></div></body></html>');
     }
     // Regenerate token after use
     $_SESSION['csrf_token'] = bin2hex(random_bytes(32));

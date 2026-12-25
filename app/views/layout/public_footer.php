@@ -64,7 +64,7 @@ $portalScope = $isolatedPortal ?? null;
         <h4>Laboratory desk</h4>
         <ul>
           <li><a href="<?= APP_URL ?>/lab">Lab home</a></li>
-          <li><a href="<?= APP_URL ?>/lab/login.php">Lab sign in</a></li>
+          <li><a href="<?= APP_URL ?>/lab/select-hospital.php">Lab sign in</a></li>
           <li><a href="<?= APP_URL ?>/lab/register.php">Register laboratory</a></li>
         </ul>
       </div>

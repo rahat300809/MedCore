@@ -5,7 +5,7 @@ $portalMetaMap = [
     'patient'  => ['label' => 'Patient Portal', 'home' => APP_URL . '/patient', 'login' => APP_URL . '/patient/login.php'],
     'doctor'   => ['label' => 'Doctor Portal',  'home' => APP_URL . '/doctor',  'login' => APP_URL . '/doctor/select-hospital.php'],
     'hospital' => ['label' => 'Hospital Portal','home' => APP_URL . '/hospital','login' => APP_URL . '/hospital/login.php'],
-    'lab'      => ['label' => 'Lab Portal',     'home' => APP_URL . '/lab',     'login' => APP_URL . '/lab/login.php'],
+    'lab'      => ['label' => 'Lab Portal',     'home' => APP_URL . '/lab',     'login' => APP_URL . '/lab/select-hospital.php'],
     'admin'    => ['label' => 'Admin Console',  'home' => APP_URL . '/admin',   'login' => APP_URL . '/admin/login.php'],
 ];
 $scopeInfo = ($portalScope && isset($portalMetaMap[$portalScope])) ? $portalMetaMap[$portalScope] : null;
