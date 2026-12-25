@@ -115,11 +115,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 $csrf = generateCsrfToken();
 
-$districts = [
-    'Dhaka','Chattogram','Chittagong','Rajshahi','Khulna','Sylhet','Barishal','Rangpur','Mymensingh',
-    'Gazipur','Narayanganj','Cumilla','Comilla','Noakhali','Cox\'s Bazar','Bogura','Jessore',
-    'Dinajpur','Tangail','Faridpur','Feni','Brahmanbaria','Pabna','Kushtia','Satkhira','Narsingdi','Savar'
-];
+$districts = mc_bd_districts();
 ?>
 <!DOCTYPE html>
 <html lang="en">

@@ -13,12 +13,13 @@ if (isset($_GET['district'])) {
     $_SESSION['patient_district'] = trim($_GET['district']);
 }
 $patientDistrict = trim($_SESSION['patient_district'] ?? '');
-$allLabDistricts = $db->query("
+$dbLabDistricts = $db->query("
     SELECT DISTINCT COALESCE(NULLIF(district, ''), city) AS dist
     FROM hospitals
     WHERE verification_status = 'VERIFIED' AND COALESCE(NULLIF(district, ''), city) IS NOT NULL AND COALESCE(NULLIF(district, ''), city) != ''
     ORDER BY dist ASC
 ")->fetchAll(PDO::FETCH_COLUMN);
+$allLabDistricts = mc_bd_districts($dbLabDistricts);
 $patientId = (int)$_SESSION['patient_id'];
 
 // Handle lab report upload by patient

@@ -199,13 +199,14 @@ if (isset($_GET['district'])) {
 }
 $sortBy       = trim($_GET['sort'] ?? 'rating');
 
-// Fetch all available districts from verified hospitals
-$allDistricts = $db->query("
+// Fetch all 64 Bangladesh districts + any custom districts from verified hospitals
+$dbDistricts = $db->query("
     SELECT DISTINCT COALESCE(NULLIF(district, ''), city) AS dist
     FROM hospitals
     WHERE verification_status = 'VERIFIED' AND COALESCE(NULLIF(district, ''), city) IS NOT NULL AND COALESCE(NULLIF(district, ''), city) != ''
     ORDER BY dist ASC
 ")->fetchAll(PDO::FETCH_COLUMN);
+$allDistricts = mc_bd_districts($dbDistricts);
 
 // Fetch all available specialties for category pills
 $stmtCats = $db->query("

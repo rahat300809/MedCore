@@ -3,6 +3,7 @@ require_once __DIR__ . '/../app/config/app.php';
 require_once __DIR__ . '/../app/config/database.php';
 require_once __DIR__ . '/../app/middleware/AuthMiddleware.php';
 require_once __DIR__ . '/../app/services/AuditService.php';
+require_once __DIR__ . '/../app/services/RevenueService.php';
 
 requireAuth('SYSTEM_ADMIN');
 
@@ -79,6 +80,11 @@ $stats['total_labs']         = (int)$db->query("SELECT COUNT(*) FROM laboratorie
 $stats['pending_labs']       = (int)$db->query("SELECT COUNT(*) FROM laboratories WHERE verification_status = 'PENDING'")->fetchColumn();
 $stats['verified_labs']      = (int)$db->query("SELECT COUNT(*) FROM laboratories WHERE verification_status = 'VERIFIED'")->fetchColumn();
 $stats['total_lab_orders']   = (int)$db->query("SELECT COUNT(*) FROM prescription_lab_orders")->fetchColumn();
+
+RevenueService::ensureSchema($db);
+RevenueService::syncFromLiveTables($db);
+$stats['total_revenue']      = (float)$db->query("SELECT COALESCE(SUM(revenue_amount), 0) FROM platform_revenue_ledger")->fetchColumn();
+$stats['collected_revenue']  = (float)$db->query("SELECT COALESCE(SUM(revenue_amount), 0) FROM platform_revenue_ledger WHERE settlement_status = 'COLLECTED'")->fetchColumn();
 
 // Fetch Pending Doctors Queue (Top priority for Admin)
 $stmt = $db->prepare("
@@ -195,6 +201,13 @@ require __DIR__ . '/../app/views/layout/portal_shell_start.php';
     <div style="font-size:.78rem;color:var(--muted);margin-top:.25rem;">
       <span style="color:#027a48;font-weight:700;"><?= $stats['verified_labs'] ?> Verified</span> ·
       <span style="color:#b54708;font-weight:700;"><?= $stats['pending_labs'] ?> Pending</span>
+    </div>
+  </a>
+  <a href="<?= APP_URL ?>/admin/revenue.php" class="mc-stat" style="display:block;border-color:#0f766e;">
+    <div class="l">Platform Revenue</div>
+    <div class="v" style="color:#0f766e;">৳<?= number_format($stats['total_revenue'], 0) ?></div>
+    <div style="font-size:.78rem;color:#027a48;font-weight:700;margin-top:.25rem;">
+      Collected ৳<?= number_format($stats['collected_revenue'], 0) ?> · View Docs →
     </div>
   </a>
 </section>

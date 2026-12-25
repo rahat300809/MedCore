@@ -64,3 +64,39 @@ function mc_upload_problem(string $name, int $error, int $size): ?string {
     }
     return null;
 }
+
+/**
+ * All 64 districts of Bangladesh (sorted alphabetically), optionally merged with
+ * any additional district/city names present in the database.
+ */
+function mc_bd_districts(array $extra = []): array {
+    $districts = [
+        'Bagerhat', 'Bandarban', 'Barguna', 'Barishal', 'Bhola', 'Bogura',
+        'Brahmanbaria', 'Chandpur', 'Chapainawabganj', 'Chattogram', 'Chuadanga',
+        'Cox\'s Bazar', 'Cumilla', 'Dhaka', 'Dinajpur', 'Faridpur', 'Feni',
+        'Gaibandha', 'Gazipur', 'Gopalganj', 'Habiganj', 'Jamalpur', 'Jashore',
+        'Jhalokati', 'Jhenaidah', 'Joypurhat', 'Khagrachhari', 'Khulna',
+        'Kishoreganj', 'Kurigram', 'Kushtia', 'Lakshmipur', 'Lalmonirhat',
+        'Madaripur', 'Magura', 'Manikganj', 'Meherpur', 'Moulvibazar',
+        'Munshiganj', 'Mymensingh', 'Naogaon', 'Narail', 'Narayanganj',
+        'Narsingdi', 'Natore', 'Netrokona', 'Nilphamari', 'Noakhali', 'Pabna',
+        'Panchagarh', 'Patuakhali', 'Pirojpur', 'Rajbari', 'Rajshahi',
+        'Rangamati', 'Rangpur', 'Satkhira', 'Shariatpur', 'Sherpur',
+        'Sirajganj', 'Sunamganj', 'Sylhet', 'Tangail', 'Thakurgaon',
+    ];
+
+    $seen = [];
+    foreach ($districts as $d) {
+        $seen[strtolower($d)] = $d;
+    }
+    foreach ($extra as $item) {
+        $val = trim((string)$item);
+        if ($val !== '' && !isset($seen[strtolower($val)])) {
+            $seen[strtolower($val)] = $val;
+        }
+    }
+
+    $result = array_values($seen);
+    natcasesort($result);
+    return array_values($result);
+}

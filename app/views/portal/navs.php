@@ -115,6 +115,7 @@ function mc_admin_nav(string $active = '', int $pendingDoctors = 0, int $pending
         ['key' => 'laboratories', 'href' => APP_URL . '/admin/laboratories.php', 'label' => 'Laboratories', 'bn' => '', 'icon' => 'bi-droplet', 'group' => 'Verify and manage', 'tab' => 'Labs', 'badge' => $pendingLabs > 0 ? $pendingLabs : null],
         ['key' => 'affiliations', 'href' => APP_URL . '/admin/affiliations.php', 'label' => 'Doctor and hospital links', 'bn' => '', 'icon' => 'bi-diagram-3', 'group' => 'Verify and manage', 'badge' => $pendingAffils > 0 ? $pendingAffils : null],
         ['key' => 'patients', 'href' => APP_URL . '/admin/patients.php', 'label' => 'Patients', 'bn' => '', 'icon' => 'bi-people', 'group' => 'Oversight'],
+        ['key' => 'revenue', 'href' => APP_URL . '/admin/revenue.php', 'label' => 'Revenue & docs', 'bn' => 'রেভিনিউ', 'icon' => 'bi-cash-coin', 'group' => 'Oversight', 'tab' => 'Revenue'],
         ['key' => 'audit', 'href' => APP_URL . '/admin/audit-logs.php', 'label' => 'Audit log', 'bn' => '', 'icon' => 'bi-shield-check', 'group' => 'Oversight'],
         ['key' => 'chatbot', 'href' => APP_URL . '/admin/chatbot-settings.php', 'label' => 'Assistant settings', 'bn' => '', 'icon' => 'bi-chat-dots', 'group' => 'Oversight'],
     ];
