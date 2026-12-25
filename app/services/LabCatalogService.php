@@ -398,6 +398,8 @@ class LabCatalogService {
 
     public static function checkInOrderToHospital(PDO $db, int $orderId, int $hospitalId, int $labId): array {
         self::ensureSchema($db);
+        require_once __DIR__ . '/QueueService.php';
+        QueueService::ensureSchema($db);
 
         $priceMap = self::getHospitalPriceMap($db, $hospitalId);
         $stmtTests = $db->prepare("SELECT id, test_name FROM lab_order_tests WHERE lab_order_id = ? ORDER BY id ASC");
@@ -430,7 +432,7 @@ class LabCatalogService {
 
         $db->prepare("
             UPDATE prescription_lab_orders
-            SET fulfilling_hospital_id = ?, laboratory_id = ?, queue_number = ?, queue_status = 'QUEUED',
+            SET fulfilling_hospital_id = ?, laboratory_id = ?, queue_number = ?, queue_status = 'QUEUED', lab_checked_in_at = COALESCE(lab_checked_in_at, NOW()),
                 total_amount = ?, status = CASE WHEN status = 'PENDING' THEN 'IN_PROGRESS' ELSE status END,
                 updated_at = NOW()
             WHERE id = ?

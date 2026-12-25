@@ -55,7 +55,7 @@ function medcore_ensure_demo_day(PDO $pdo): void {
             VALUES (?, ?, ?, ?, ?, ?, ?, '05:00 PM - 09:00 PM', ?, ?, 800.00, 'PAID', ?)
         ");
         foreach ($apts as $i => $a) {
-            $who = [$p, $p2, $p3, $p2][$i];
+            $who = [$p2, $p3, $p2, $p][$i]; // the demo patient is last, so the live serial can be watched moving
             try {
                 $ins->execute([$a[0], $a[1], $who, $d, $h, $dept, $today, $a[3], $a[4], $a[2]]);
             } catch (\Throwable $e) {

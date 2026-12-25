@@ -242,20 +242,11 @@ $stmtNotif = $db->prepare("SELECT COUNT(*) AS cnt FROM notifications WHERE user_
 $stmtNotif->execute([$_SESSION['user_id']]);
 $unreadCount = (int)$stmtNotif->fetch()['cnt'];
 
-// Active Lab Tokens for quick presentation at diagnostic labs
-$stmtActiveTokens = $db->prepare("
-    SELECT plo.*, d.full_name AS doctor_name, h.name AS hospital_name,
-           (SELECT COUNT(*) FROM lab_order_tests lot WHERE lot.lab_order_id = plo.id) AS total_tests,
-           (SELECT COUNT(*) FROM lab_order_tests lot WHERE lot.lab_order_id = plo.id AND lot.status = 'COMPLETED') AS done_tests
-    FROM prescription_lab_orders plo
-    JOIN doctors d ON plo.doctor_id = d.id
-    JOIN hospitals h ON plo.hospital_id = h.id
-    WHERE plo.patient_id = ? AND plo.status IN ('PENDING', 'IN_PROGRESS', 'PARTIAL') AND plo.expires_at > NOW()
-    ORDER BY plo.created_at DESC
-    LIMIT 3
-");
-$stmtActiveTokens->execute([$patientId]);
-$activeLabTokens = $stmtActiveTokens->fetchAll();
+// Lab orders with their progress, so nobody has to visit the lab to ask
+require_once __DIR__ . '/../app/services/QueueService.php';
+require_once __DIR__ . '/../app/services/LabCatalogService.php';
+LabCatalogService::ensureSchema($db);
+$activeLabTokens = QueueService::labForPatient($db, $patientId);
 
 // Upcoming doctor appointments
 $stmtUpcomingApt = $db->prepare("

@@ -3,6 +3,8 @@ require_once __DIR__ . '/../app/config/app.php';
 require_once __DIR__ . '/../app/config/database.php';
 require_once __DIR__ . '/../app/middleware/AuthMiddleware.php';
 require_once __DIR__ . '/../app/services/AuditService.php';
+require_once __DIR__ . '/../app/services/QueueService.php';
+require_once __DIR__ . '/../app/views/partials/live_status.php';
 require_once __DIR__ . '/../app/services/LabCatalogService.php';
 
 requireAuth('PATIENT');
@@ -125,6 +127,7 @@ $stmtLabOrders->execute([$patientId]);
 $prescriptionLabOrders = $stmtLabOrders->fetchAll();
 
 $labOrdersWithDetails = [];
+$labProgress = array_column(QueueService::labForPatient($db, $patientId, true), null, 'id');
 $completedOrdersCount = 0;
 $allOrderTestNames = [];
 foreach ($prescriptionLabOrders as $ord) {
@@ -249,6 +252,9 @@ require __DIR__ . '/../app/views/layout/portal_shell_start.php';
               · Prescribed at <?= htmlspecialchars($ord['hospital_name']) ?>
               · <?= date('d M Y', strtotime($ord['created_at'])) ?>
             </div>
+            <?php if (isset($labProgress[$ord['id']]) && !in_array($ord['status'], ['CANCELLED', 'EXPIRED'], true)): ?>
+              <div data-live-lab="<?= (int)$ord['id'] ?>" aria-live="polite"><?= mc_lab_steps_html($labProgress[$ord['id']]) ?></div>
+            <?php endif; ?>
             <?php if (!empty($ord['tests'])): ?>
               <div style="margin-top:.55rem;display:grid;gap:.45rem">
                 <?php foreach ($ord['tests'] as $t):
@@ -420,4 +426,5 @@ require __DIR__ . '/../app/views/layout/portal_shell_start.php';
 </div>
 <?php endif; ?>
 
+<script src="<?= APP_URL ?>/assets/js/live-status.js?v=1" defer></script>
 <?php require __DIR__ . '/../app/views/layout/portal_shell_end.php'; ?>

@@ -1,5 +1,6 @@
 <?php
 require_once dirname(__DIR__) . '/portal/navs.php';
+require_once dirname(__DIR__) . '/partials/live_status.php';
 $portalRole = 'Patient';
 $portalRoleBn = 'Patient portal';
 $portalAccent = '#0f766e';
@@ -61,6 +62,8 @@ require dirname(__DIR__) . '/layout/portal_shell_start.php';
   </div>
 </div>
 <?php endif; ?>
+
+<div data-live-queue aria-live="polite"><?= mc_live_queue_html(QueueService::forPatient($db, $patientId)) ?></div>
 
 <?php
 $quickActions = [
@@ -125,15 +128,15 @@ require dirname(__DIR__) . '/partials/quick_actions.php';
 
 <?php if (!empty($activeLabTokens)): ?>
 <div class="mc-panel">
-  <div class="mc-panel-h"><h2>Tests waiting</h2><span class="mc-hint" style="margin:0">ল্যাবে এই টোকেন দেখান</span></div>
+  <div class="mc-panel-h"><h2>Lab tests</h2><a class="mc-link" href="<?= APP_URL ?>/patient/lab-reports.php">Open reports</a></div>
   <div class="mc-list">
     <?php foreach ($activeLabTokens as $tok): ?>
-      <div class="mc-list-item">
+      <div class="mc-list-item" style="display:block">
         <div>
-          <div class="mc-mono" style="font-size:1.1rem;color:var(--warn)"><?= htmlspecialchars($tok['lab_token'] ?? 'LT-XXXXX') ?></div>
+          <div class="mc-mono" style="font-size:1.1rem"><?= htmlspecialchars($tok['lab_token'] ?? 'LT-XXXXX') ?></div>
           <div style="font-size:.86rem;color:var(--muted)"><?= htmlspecialchars(mc_dr($tok['doctor_name'])) ?> · <?= htmlspecialchars($tok['hospital_name']) ?></div>
         </div>
-        <div style="font-size:.85rem;font-weight:700;color:var(--muted)"><?= (int)($tok['done_tests'] ?? 0) ?>/<?= (int)($tok['total_tests'] ?? 0) ?> done</div>
+        <div data-live-lab="<?= (int)$tok['id'] ?>" aria-live="polite"><?= mc_lab_steps_html($tok) ?></div>
       </div>
     <?php endforeach; ?>
   </div>
@@ -183,4 +186,5 @@ require dirname(__DIR__) . '/partials/quick_actions.php';
   </div>
 </div>
 
+<script src="<?= APP_URL ?>/assets/js/live-status.js?v=1" defer></script>
 <?php require dirname(__DIR__) . '/layout/portal_shell_end.php'; ?>

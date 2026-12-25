@@ -3,6 +3,7 @@ require_once __DIR__ . '/../app/config/app.php';
 require_once __DIR__ . '/../app/config/database.php';
 require_once __DIR__ . '/../app/middleware/AuthMiddleware.php';
 require_once __DIR__ . '/../app/services/AuditService.php';
+require_once __DIR__ . '/../app/services/QueueService.php';
 require_once __DIR__ . '/../app/services/LabCatalogService.php';
 require_once __DIR__ . '/../app/views/portal/navs.php';
 
@@ -132,6 +133,7 @@ require __DIR__ . '/../app/views/layout/portal_shell_start.php';
   <div class="mc-stat"><div class="l">Pending</div><div class="v"><?= (int)($stats['pending_orders'] ?? 0) ?></div></div>
   <div class="mc-stat"><div class="l">In progress</div><div class="v"><?= (int)($stats['in_progress'] ?? 0) ?></div></div>
   <div class="mc-stat"><div class="l">Completed</div><div class="v"><?= (int)($stats['completed_by_lab'] ?? 0) ?></div></div>
+  <div class="mc-stat"><div class="l">Average report time</div><div class="v"><?= QueueService::label(QueueService::reportMinutes($db, $hospitalId)) ?></div></div>
   <div class="mc-stat"><div class="l">Uploads today</div><div class="v"><?= (int)($stats['today_uploads'] ?? 0) ?></div></div>
 </div>
 

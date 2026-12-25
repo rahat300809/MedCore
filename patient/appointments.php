@@ -3,6 +3,8 @@ require_once __DIR__ . '/../app/config/app.php';
 require_once __DIR__ . '/../app/config/database.php';
 require_once __DIR__ . '/../app/middleware/AuthMiddleware.php';
 require_once __DIR__ . '/../app/services/AuditService.php';
+require_once __DIR__ . '/../app/services/QueueService.php';
+require_once __DIR__ . '/../app/views/partials/live_status.php';
 require_once __DIR__ . '/../app/views/portal/navs.php';
 
 requireAuth('PATIENT');
@@ -91,6 +93,8 @@ require __DIR__ . '/../app/views/layout/portal_shell_start.php';
     <?= htmlspecialchars($flash['msg'] ?? '') ?>
   </div>
 <?php endif; ?>
+
+<div data-live-queue aria-live="polite"><?= mc_live_queue_html(QueueService::forPatient($db, $patientId)) ?></div>
 
 <div class="mc-panel" style="background:linear-gradient(135deg,#0b3a4a,#0f766e);color:#fff;border:0">
   <div style="display:flex;justify-content:space-between;gap:1rem;align-items:center;flex-wrap:wrap">
@@ -207,4 +211,5 @@ function printSlip(apt){
 }
 </script>
 
+<script src="<?= APP_URL ?>/assets/js/live-status.js?v=1" defer></script>
 <?php require __DIR__ . '/../app/views/layout/portal_shell_end.php'; ?>

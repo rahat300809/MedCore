@@ -8,7 +8,7 @@
  */
 class RevenueService {
     public const DEFAULT_RATES = [
-        'APPOINTMENT'  => 10.0, // 10% of each consultation charge
+        'APPOINTMENT'  => 5.0, // 5% of each consultation charge
         'LAB_ORDER'    => 8.0,  // 8% platform share from diagnostic lab token orders
         'DIAGNOSTIC'   => 6.0,  // 6% platform share from hospital radiology / imaging
         'SUBSCRIPTION' => 3.0,  // 3% platform share from hospital digital OPD/EHR billing

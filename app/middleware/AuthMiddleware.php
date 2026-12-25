@@ -145,6 +145,7 @@ function mc_load_session_cookie(): void {
 }
 
 function mc_save_session_cookie(): void {
+    if (defined('MC_READ_ONLY_REQUEST')) return; // background checks must not overwrite a newer session
     $value = '';
     if (!empty($_SESSION)) {
         $keep = $_SESSION;

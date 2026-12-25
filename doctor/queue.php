@@ -3,6 +3,7 @@ require_once __DIR__ . '/../app/config/app.php';
 require_once __DIR__ . '/../app/config/database.php';
 require_once __DIR__ . '/../app/middleware/AuthMiddleware.php';
 require_once __DIR__ . '/../app/services/AuditService.php';
+require_once __DIR__ . '/../app/services/QueueService.php';
 require_once __DIR__ . '/includes/session_bar.php';
 
 requireDoctorHospitalContext();
@@ -13,6 +14,7 @@ $hospitalId = (int)$_SESSION['hospital_id'];
 $doctorName = $_SESSION['name'] ?? 'Doctor';
 $hospitalName = $_SESSION['hospital_name'] ?? 'Hospital';
 
+QueueService::ensureSchema($db);
 $activePatientSession = getDoctorActivePatientSession($db, $doctorId, $hospitalId);
 
 $today = date('Y-m-d');
@@ -22,6 +24,13 @@ $selectedDate = trim($_GET['date'] ?? $today);
 // Handle Status Actions (Call Patient, Complete, Cancel)
 // -------------------------------------------------------------
 $message = $error = '';
+
+/** The serial must belong to this doctor at this hospital. */
+function mc_queue_owns(PDO $db, int $aptId, int $doctorId, int $hospitalId): bool {
+    $stmt = $db->prepare("SELECT 1 FROM appointments WHERE id = ? AND doctor_id = ? AND hospital_id = ?");
+    $stmt->execute([$aptId, $doctorId, $hospitalId]);
+    return (bool)$stmt->fetchColumn();
+}
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     validateCsrf();
@@ -46,7 +55,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $patientId = (int)$apt['p_id'];
 
             // 1. Update appointment status to IN_CONSULTATION
-            $db->prepare("UPDATE appointments SET status = 'IN_CONSULTATION', updated_at = NOW() WHERE id = ?")->execute([$aptId]);
+            QueueService::setStatus($db, $aptId, 'IN_CONSULTATION');
 
             // 2. Check if active session already exists, or create a 1-hour active consultation session
             $stmtSess = $db->prepare("
@@ -90,13 +99,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             exit;
         }
     } elseif ($action === 'mark_completed' && $aptId > 0) {
-        $db->prepare("UPDATE appointments SET status = 'COMPLETED', updated_at = NOW() WHERE id = ? AND doctor_id = ? AND hospital_id = ?")
-           ->execute([$aptId, $doctorId, $hospitalId]);
-        $message = "Appointment marked as completed.";
+        if (mc_queue_owns($db, $aptId, $doctorId, $hospitalId)) {
+            QueueService::setStatus($db, $aptId, 'COMPLETED');
+            $message = "Appointment marked as completed.";
+        }
     } elseif ($action === 'cancel_appointment' && $aptId > 0) {
-        $db->prepare("UPDATE appointments SET status = 'CANCELLED', updated_at = NOW() WHERE id = ? AND doctor_id = ? AND hospital_id = ?")
-           ->execute([$aptId, $doctorId, $hospitalId]);
-        $message = "Appointment cancelled.";
+        if (mc_queue_owns($db, $aptId, $doctorId, $hospitalId)) {
+            QueueService::setStatus($db, $aptId, 'CANCELLED');
+            $message = "Appointment cancelled.";
+        }
     } elseif ($action === 'add_emergency_patient') {
         // Fast-track add an emergency patient directly into today's queue
         $targetPatientId = (int)($_POST['target_patient_id'] ?? 0);
@@ -235,6 +246,8 @@ require __DIR__ . '/../app/views/layout/portal_shell_start.php';
   <div class="mc-stat"><div class="l">Total serials</div><div class="v"><?= (int)$totalInQueue ?></div></div>
   <div class="mc-stat"><div class="l">Waiting</div><div class="v" style="color:var(--warn)"><?= (int)$waitingCount ?></div></div>
   <div class="mc-stat"><div class="l">In consultation</div><div class="v" style="color:#0284c7"><?= (int)$inConsultCount ?></div></div>
+  <?php $pace = QueueService::pace($db, $doctorId, $hospitalId); ?>
+  <div class="mc-stat"><div class="l"><?= $pace['measured'] ? 'Average per patient' : 'Per patient (estimate)' ?></div><div class="v"><?= (int)$pace['minutes'] ?> min</div></div>
   <div class="mc-stat"><div class="l">Emergency / STAT</div><div class="v" style="color:var(--danger)"><?= (int)$emergencyCount ?></div></div>
 </div>
 

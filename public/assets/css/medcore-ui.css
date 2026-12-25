@@ -337,3 +337,17 @@ body .medcore-chat-btn .chat-btn-pulse { animation: none; }
 
 .lab-price-form { display: grid; grid-template-columns: 2fr 1.2fr 1fr 1fr 1.2fr auto; gap: .75rem; align-items: end; }
 @media (max-width: 1100px) { .lab-price-form { grid-template-columns: 1fr 1fr; } .lab-price-form > label:first-of-type, .lab-price-form > button { grid-column: 1 / -1; } }
+
+/* Live serial and lab progress */
+.mc-live { border-color: #99d5cf; background: #f3fbfa; }
+.mc-live.is-near { border-color: #f0b429; background: #fffaf0; }
+.mc-live-dot { display: inline-block; width: .6rem; height: .6rem; border-radius: 50%; background: #0f766e; margin-right: .3rem; }
+.mc-live-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: .75rem 1.25rem; }
+.mc-live-grid span { display: block; font-size: .84rem; color: var(--muted); }
+.mc-live-grid strong { display: block; font-size: 1.5rem; line-height: 1.25; color: var(--ink); white-space: nowrap; }
+.mc-live-msg { margin: .85rem 0 0; font-weight: 600; font-size: 1rem; color: var(--ink); }
+.mc-steps { list-style: none; display: grid; grid-template-columns: repeat(4, 1fr); gap: .35rem; margin: .6rem 0 0; padding: 0; }
+.mc-steps li { border-top: 4px solid var(--line); padding-top: .35rem; font-size: .8rem; color: var(--muted); }
+.mc-steps li.done { border-color: #0f766e; color: var(--ink); }
+.mc-steps li.now { border-color: #f0b429; color: var(--ink); font-weight: 700; }
+.mc-steps-msg { margin: .45rem 0 0; font-size: .88rem; color: var(--ink); }

@@ -2,6 +2,7 @@
 require_once __DIR__ . '/../app/config/app.php';
 require_once __DIR__ . '/../app/config/database.php';
 require_once __DIR__ . '/../app/middleware/AuthMiddleware.php';
+require_once __DIR__ . '/../app/services/QueueService.php';
 
 requireAuth('HOSPITAL_ADMIN');
 
@@ -98,6 +99,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
+$today = QueueService::hospitalToday($db, $hospitalId);
+
 $csrf = generateCsrfToken();
 require_once __DIR__ . '/../app/views/portal/navs.php';
 $portalRole = 'Hospital';
@@ -128,6 +131,38 @@ $quickActions = [
 ];
 require __DIR__ . '/../app/views/partials/quick_actions.php';
 ?>
+
+<div class="mc-panel">
+  <div class="mc-panel-h">
+    <h2>Time today</h2>
+    <span class="mc-hint" style="margin:0">Measured from check-in, call and finish</span>
+  </div>
+  <div class="mc-live-grid">
+    <div><span>Average wait</span><strong><?= QueueService::label($today['avg_wait']) ?></strong></div>
+    <div><span>Average visit</span><strong><?= QueueService::label($today['avg_visit']) ?></strong></div>
+    <div><span>Seen today</span><strong><?= (int)$today['seen'] ?></strong></div>
+    <div><span>Still waiting</span><strong><?= (int)$today['waiting'] ?></strong></div>
+    <div><span>Lab report time, 30 days</span><strong><?= QueueService::label($today['avg_report']) ?></strong></div>
+  </div>
+  <?php if ($today['doctors']): ?>
+  <div style="overflow-x:auto;margin-top:1rem">
+    <table class="lab-table">
+      <thead><tr><th>Doctor</th><th>Serial now</th><th>Waiting</th><th>Seen</th><th>Minutes per patient</th></tr></thead>
+      <tbody data-show-first="8" data-show-word="doctors">
+        <?php foreach ($today['doctors'] as $doc): ?>
+        <tr>
+          <td><strong><?= htmlspecialchars(mc_dr($doc['name'])) ?></strong></td>
+          <td><?= $doc['now'] ? '#' . (int)$doc['now'] : '—' ?></td>
+          <td><?= (int)$doc['waiting'] ?></td>
+          <td><?= (int)$doc['seen'] ?></td>
+          <td><?= $doc['pace']['measured'] ? (int)$doc['pace']['minutes'] : 'Not measured yet' ?></td>
+        </tr>
+        <?php endforeach; ?>
+      </tbody>
+    </table>
+  </div>
+  <?php endif; ?>
+</div>
 
 <?php if (!empty($pendingAffiliations)): ?>
 <div class="mc-panel mc-panel-ask" id="affiliations">

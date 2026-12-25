@@ -3,6 +3,7 @@ require_once __DIR__ . '/../app/config/app.php';
 require_once __DIR__ . '/../app/config/database.php';
 require_once __DIR__ . '/../app/middleware/AuthMiddleware.php';
 require_once __DIR__ . '/../app/services/AuditService.php';
+require_once __DIR__ . '/../app/services/QueueService.php';
 
 requireAuth('HOSPITAL_ADMIN');
 
@@ -31,8 +32,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
 
     if (isset($allowedStatuses[$action]) && $aptId > 0) {
         $newStatus = $allowedStatuses[$action];
-        $stmtUpd = $db->prepare("UPDATE appointments SET status = ?, updated_at = NOW() WHERE id = ? AND hospital_id = ?");
-        $stmtUpd->execute([$newStatus, $aptId, $hospitalId]);
+        $stmtOwn = $db->prepare("SELECT 1 FROM appointments WHERE id = ? AND hospital_id = ?");
+        $stmtOwn->execute([$aptId, $hospitalId]);
+        if ($stmtOwn->fetchColumn()) QueueService::setStatus($db, $aptId, $newStatus);
 
         AuditService::log('HOSPITAL_UPDATE_APPOINTMENT', [
             'user_id'     => $_SESSION['user_id'],

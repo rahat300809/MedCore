@@ -3,12 +3,14 @@ require_once __DIR__ . '/../app/config/app.php';
 require_once __DIR__ . '/../app/config/database.php';
 require_once __DIR__ . '/../app/middleware/AuthMiddleware.php';
 require_once __DIR__ . '/../app/services/AuditService.php';
+require_once __DIR__ . '/../app/services/QueueService.php';
 require_once __DIR__ . '/../app/services/LabCatalogService.php';
 
 requireLabContext();
 
 $db         = getDB();
 LabCatalogService::ensureSchema($db);
+QueueService::ensureSchema($db);
 $labId      = (int)$_SESSION['lab_id'];
 $hospitalId = (int)$_SESSION['hospital_id'];
 $orderId    = (int)($_GET['order_id'] ?? 0);
@@ -194,11 +196,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['upload_result'])) {
 
         $newOrderStatus = ($remaining === 0) ? 'COMPLETED' : 'PARTIAL';
         $newQueueStatus = ($remaining === 0) ? 'COMPLETED' : 'PROCESSING';
-        $stmtOrderStatus = $db->prepare("UPDATE prescription_lab_orders SET status=?, queue_status=?, laboratory_id=?, fulfilling_hospital_id=COALESCE(fulfilling_hospital_id, ?) WHERE id=?");
+        $stmtOrderStatus = $db->prepare("UPDATE prescription_lab_orders SET status=?, queue_status=?, completed_at=?, laboratory_id=?, fulfilling_hospital_id=COALESCE(fulfilling_hospital_id, ?) WHERE id=?");
         if (!$stmtOrderStatus) {
             throw new RuntimeException('Could not update order status.');
         }
-        $stmtOrderStatus->execute([$newOrderStatus, $newQueueStatus, $labId, $hospitalId, $orderId]);
+        $stmtOrderStatus->execute([$newOrderStatus, $newQueueStatus, $remaining === 0 ? date('Y-m-d H:i:s') : null, $labId, $hospitalId, $orderId]);
 
         $db->commit();
 

@@ -53,6 +53,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['end_session'])) {
     validateCsrf();
     $db->prepare("UPDATE access_sessions SET status = 'EXPIRED', revoked_at = NOW() WHERE id = ?")
        ->execute([$accessSession['id']]);
+    require_once __DIR__ . '/../app/services/QueueService.php';
+    QueueService::finishVisit($db, $doctorId, $hospitalId, $patientId);
     AuditService::log('SESSION_ENDED_BY_DOCTOR', [
         'user_id'    => $_SESSION['user_id'],
         'doctor_id'  => $doctorId,

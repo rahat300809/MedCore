@@ -3,6 +3,7 @@ require_once __DIR__ . '/../app/config/app.php';
 require_once __DIR__ . '/../app/config/database.php';
 require_once __DIR__ . '/../app/middleware/AuthMiddleware.php';
 require_once __DIR__ . '/../app/services/AuditService.php';
+require_once __DIR__ . '/../app/services/QueueService.php';
 
 requireDoctorHospitalContext();
 validateCsrf();
@@ -28,6 +29,7 @@ if ($sessionId > 0) {
         $db->prepare("UPDATE access_sessions SET status = 'EXPIRED', revoked_at = NOW() WHERE id = ?")
            ->execute([$sessionId]);
         
+        QueueService::finishVisit($db, $doctorId, $hospitalId, (int)$sess['patient_id']);
         AuditService::log('SESSION_ENDED_BY_DOCTOR', [
             'user_id'    => $_SESSION['user_id'],
             'doctor_id'  => $doctorId,
@@ -55,6 +57,7 @@ if ($sessionId > 0) {
     foreach ($activeList as $row) {
         $db->prepare("UPDATE access_sessions SET status = 'EXPIRED', revoked_at = NOW() WHERE id = ?")
            ->execute([$row['id']]);
+        QueueService::finishVisit($db, $doctorId, $hospitalId, (int)$row['patient_id']);
         AuditService::log('SESSION_ENDED_BY_DOCTOR', [
             'user_id'    => $_SESSION['user_id'],
             'doctor_id'  => $doctorId,
