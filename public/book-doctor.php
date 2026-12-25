@@ -727,8 +727,16 @@ require_once __DIR__ . '/../app/views/media.php';
         <button type="button" class="cat-pill" style="padding:4px 10px; font-size:11px;" onclick="quickTriage('পেটে জ্বালাপোড়া ও গ্যাস্ট্রিক সমস্যা')">গ্যাস্ট্রিক</button>
       </div>
     </div>
-    <div style="display:flex; gap:8px; flex-wrap:wrap;">
-      <input type="text" id="triage-symptom-input" class="filter-input" style="flex:1; min-width:220px; padding-left:14px;" placeholder="যেমন: মাথা ঘুরছে ও প্রেসার বেশি, বা ডায়াবেটিস চেকআপ...">
+    <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+      <input type="text" id="triage-symptom-input" class="filter-input" style="flex:2; min-width:220px; padding-left:14px;" placeholder="১. কী অসুখ বা লক্ষণ? (যেমন: জ্বর, বুকে ব্যথা, গ্যাস্ট্রিক...)">
+      <select id="triage-district-select" class="filter-select" style="flex:1; min-width:170px; height:48px;" onchange="const ds=document.getElementById('district-select'); if(ds){ds.value=this.value;}">
+        <option value="">২. সব জেলা (All Districts)</option>
+        <?php foreach ($allDistricts as $dist): ?>
+          <option value="<?= htmlspecialchars($dist) ?>" <?= strcasecmp($districtFilter, $dist) === 0 ? 'selected' : '' ?>>
+            📍 <?= htmlspecialchars($dist) ?>
+          </option>
+        <?php endforeach; ?>
+      </select>
       <button type="button" id="triage-mic-btn" onclick="voiceTriageInput()" class="cat-pill" style="height:48px; border-radius:12px; padding:0 14px;" title="মুখে বলুন">
         <i class="bi bi-mic-fill" style="color:#0f766e"></i> বলুন
       </button>
@@ -744,7 +752,7 @@ require_once __DIR__ . '/../app/views/media.php';
     <form method="GET" class="filter-form-grid" id="doctor-search-form">
       <!-- Search Input -->
       <div class="filter-field-col">
-        <label for="search-input">Search Doctor / Specialty / Hospital</label>
+        <label for="search-input">Doctor / Specialty <span style="font-weight:500;color:#94a3b8">(Optional)</span></label>
         <div class="filter-input-wrap">
           <i class="bi bi-search"></i>
           <input type="text" id="search-input" name="q" class="filter-input" placeholder="e.g. Dr. Farhana, Medicine, Cardiology, ABC..."
@@ -767,7 +775,7 @@ require_once __DIR__ . '/../app/views/media.php';
 
       <!-- Hospital Filter -->
       <div class="filter-field-col">
-        <label for="hospital-select">Hospital / Chamber</label>
+        <label for="hospital-select">Hospital / Chamber <span style="font-weight:500;color:#94a3b8">(Optional)</span></label>
         <select id="hospital-select" name="hospital" class="filter-select" onchange="this.form.submit()">
           <option value="0">🏥 All Accredited Hospitals</option>
           <?php foreach ($allHospitals as $hosp): ?>
@@ -780,7 +788,7 @@ require_once __DIR__ . '/../app/views/media.php';
 
       <!-- Sort By -->
       <div class="filter-field-col">
-        <label for="sort-select">Sort By</label>
+        <label for="sort-select">Sort / Rating <span style="font-weight:500;color:#94a3b8">(Optional)</span></label>
         <select id="sort-select" name="sort" class="filter-select" onchange="this.form.submit()">
           <option value="rating" <?= $sortBy === 'rating' ? 'selected' : '' ?>>⭐ Top Rated (সর্বোচ্চ রেটিং)</option>
           <option value="experience" <?= $sortBy === 'experience' ? 'selected' : '' ?>>🎓 Experience (বেশি অভিজ্ঞ)</option>
@@ -1246,8 +1254,10 @@ function voiceTriageInput() {
 
 async function runSmartTriage() {
   const inp = document.getElementById('triage-symptom-input');
+  const distSel = document.getElementById('triage-district-select');
   const out = document.getElementById('triage-result-box');
   const symptoms = (inp.value || '').trim();
+  const district = distSel ? (distSel.value || '').trim() : '';
   if (!symptoms) {
     alert('অনুগ্রহ করে রোগের লক্ষণ লিখুন।');
     return;
@@ -1260,7 +1270,7 @@ async function runSmartTriage() {
     const res = await fetch('<?= APP_URL ?>/api/triage-rag.php', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ symptoms })
+      body: JSON.stringify({ symptoms, district })
     });
     const d = await res.json();
     if (!d.success) {
@@ -1275,7 +1285,7 @@ async function runSmartTriage() {
           <span style="background:${urgColor};color:#fff;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:800;">${d.urgency}</span>
           <strong style="margin-left:6px;color:#0f172a;font-size:14px;">প্রস্তাবিত বিভাগ: ${d.recommended_specialty}</strong>
         </div>
-        <a href="?category=${encodeURIComponent(d.recommended_specialty)}" class="cat-pill active" style="padding:4px 12px;font-size:11.5px;">এই বিভাগের সব ডাক্তার দেখুন →</a>
+        <a href="?category=${encodeURIComponent(d.recommended_specialty)}${district ? '&district=' + encodeURIComponent(district) : ''}" class="cat-pill active" style="padding:4px 12px;font-size:11.5px;">এই বিভাগের সব ডাক্তার দেখুন →</a>
       </div>
       <p style="margin:0 0 8px;font-size:13px;color:#334155;">${d.reasoning_bn || ''}</p>
     `;

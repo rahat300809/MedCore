@@ -26,6 +26,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 $raw = file_get_contents('php://input');
 $body = json_decode($raw, true) ?: $_POST;
 $symptoms = trim((string)($body['symptoms'] ?? $body['query'] ?? ''));
+$district = trim((string)($body['district'] ?? ''));
 
 if ($symptoms === '') {
     echo json_encode(['success' => false, 'message' => 'অনুগ্রহ করে রোগের লক্ষণ লিখুন।']);
@@ -34,30 +35,38 @@ if ($symptoms === '') {
 
 $patientId = (isset($_SESSION['role']) && $_SESSION['role'] === 'PATIENT') ? (int)($_SESSION['patient_id'] ?? 0) : 0;
 
-$rag = RagService::retrieve($symptoms, [
+$rag = RagService::retrieve($symptoms . ($district !== '' ? ' ' . $district : ''), [
     'patient_id' => $patientId,
     'include_clinical_kb' => true,
     'include_doctors' => true,
     'limit' => 8,
 ]);
 
-// Extract available doctor directory rows from DB for deterministic ID matching
+// Extract available doctor directory rows from DB (prefer selected district)
 $doctorCatalog = [];
+$districtMatched = false;
 try {
     $db = getDB();
-    $stmt = $db->query("
+    $baseSql = "
         SELECT d.id, d.full_name, d.specialization, d.qualification, d.consultation_fee,
                d.rating_score, d.available_time,
                dh.hospital_id, dh.department_id,
-               h.name AS hospital_name
+               h.name AS hospital_name, COALESCE(NULLIF(h.district,''), h.city) AS hospital_district
         FROM doctors d
         JOIN doctor_hospitals dh ON dh.doctor_id = d.id AND dh.status = 'APPROVED'
         JOIN hospitals h ON h.id = dh.hospital_id
         WHERE d.verification_status = 'VERIFIED'
-        ORDER BY d.rating_score DESC, d.rating_count DESC
-        LIMIT 25
-    ");
-    $doctorCatalog = $stmt->fetchAll(PDO::FETCH_ASSOC);
+    ";
+    if ($district !== '') {
+        $stmt = $db->prepare($baseSql . " AND (h.district = ? OR h.city = ?) ORDER BY d.rating_score DESC, d.rating_count DESC LIMIT 25");
+        $stmt->execute([$district, $district]);
+        $doctorCatalog = $stmt->fetchAll(PDO::FETCH_ASSOC);
+        $districtMatched = !empty($doctorCatalog);
+    }
+    if (empty($doctorCatalog)) {
+        $stmt = $db->query($baseSql . " ORDER BY d.rating_score DESC, d.rating_count DESC LIMIT 25");
+        $doctorCatalog = $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
 } catch (\Throwable $e) {
     $doctorCatalog = [];
 }
@@ -135,25 +144,36 @@ if (!is_array($parsed) || empty($parsed['recommended_specialty'])) {
     ];
 }
 
-// Match real doctors from catalog
+// Match real doctors from catalog (preferring selected district & recommended specialty)
 $recSpec = strtolower((string)($parsed['recommended_specialty'] ?? ''));
 $recIds = array_map('intval', $parsed['recommended_doctor_ids'] ?? []);
 $matchedDocs = [];
+$seenDocIds = [];
 
 foreach ($doctorCatalog as $doc) {
-    if (in_array((int)$doc['id'], $recIds, true)) {
+    $did = (int)$doc['id'];
+    if ($recSpec !== '' && str_contains(strtolower($doc['specialization'] ?? ''), $recSpec) && !isset($seenDocIds[$did])) {
         $matchedDocs[] = $doc;
+        $seenDocIds[$did] = true;
     }
 }
 if (empty($matchedDocs)) {
     foreach ($doctorCatalog as $doc) {
-        if ($recSpec !== '' && str_contains(strtolower($doc['specialization'] ?? ''), $recSpec)) {
+        $did = (int)$doc['id'];
+        if (in_array($did, $recIds, true) && !isset($seenDocIds[$did])) {
             $matchedDocs[] = $doc;
+            $seenDocIds[$did] = true;
         }
     }
 }
 if (empty($matchedDocs) && !empty($doctorCatalog)) {
-    $matchedDocs = array_slice($doctorCatalog, 0, 2);
+    foreach ($doctorCatalog as $doc) {
+        $did = (int)$doc['id'];
+        if (!isset($seenDocIds[$did])) {
+            $matchedDocs[] = $doc;
+            $seenDocIds[$did] = true;
+        }
+    }
 }
 
 echo json_encode([
@@ -162,6 +182,8 @@ echo json_encode([
     'recommended_specialty' => $parsed['recommended_specialty'] ?? 'Internal Medicine',
     'reasoning_bn' => $parsed['reasoning_bn'] ?? '',
     'emergency_warning_bn' => $parsed['emergency_warning_bn'] ?? '',
-    'matched_doctors' => array_slice($matchedDocs, 0, 2),
+    'district' => $district,
+    'district_matched' => $districtMatched,
+    'matched_doctors' => array_slice($matchedDocs, 0, 3),
     'rag_sources' => $rag['sources'] ?? [],
 ], JSON_UNESCAPED_UNICODE);
