@@ -224,6 +224,11 @@ PROMPT;
         'methotrexate'  => ['methotrexate'],
         'digoxin'       => ['digoxin'],
         'amiodarone'    => ['amiodarone'],
+        'glitazone'     => ['pioglitazone', 'rosiglitazone'],
+        'hf_gliptin'    => ['saxagliptin', 'alogliptin'],
+        'metformin'     => ['metformin', 'glucophage', 'comet'],
+        'rate_ccb'      => ['verapamil', 'diltiazem'],
+        'beta_blocker'  => ['propranolol', 'atenolol', 'metoprolol', 'bisoprolol', 'carvedilol', 'nadolol'],
     ];
 
     /** Well-established interactions: class A, class B, severity, effect. */
@@ -246,6 +251,32 @@ PROMPT;
         ['methotrexate', 'sulfa', 'SEVERE', 'Risk of bone marrow suppression.'],
         ['digoxin', 'amiodarone', 'SEVERE', 'Raises digoxin levels. Reduce the digoxin dose and monitor.'],
         ['digoxin', 'macrolide', 'SEVERE', 'Raises digoxin levels with a risk of toxicity.'],
+    ];
+
+    /** Recorded illnesses, matched in the patient's history. */
+    private const CONDITIONS = [
+        'heart_failure' => '/heart failure|cardiac failure|cardiomyopathy|\bCHF\b|\bHFrEF\b/i',
+        'heart_disease' => '/isch(a)?emic heart|coronary|myocardial infarction|heart attack|heart disease|angina/i',
+        'kidney'        => '/kidney disease|renal (failure|impairment|insufficiency)|nephropathy|\bCKD\b/i',
+        'asthma'        => '/asthma/i',
+        'ulcer'         => '/peptic|ulcer|gastrointestinal bleed/i',
+        'pregnancy'     => '/pregnan/i',
+    ];
+
+    /** Medicines that can make a recorded illness worse: condition, drug class, severity, effect. */
+    private const CONDITION_RISKS = [
+        ['heart_failure', 'glitazone', 'SEVERE', 'This diabetes medicine can cause or worsen heart failure. Choose another one.'],
+        ['heart_failure', 'hf_gliptin', 'SEVERE', 'This diabetes medicine may raise the risk of hospital admission for heart failure. Consider another one.'],
+        ['heart_failure', 'nsaid', 'SEVERE', 'NSAIDs hold fluid in the body and can worsen heart failure.'],
+        ['heart_failure', 'rate_ccb', 'SEVERE', 'Can weaken the heartbeat and worsen heart failure with reduced ejection fraction.'],
+        ['heart_disease', 'glitazone', 'MODERATE', 'Can cause heart failure. Check heart function first.'],
+        ['heart_disease', 'nsaid', 'MODERATE', 'Raises the risk of heart attack. Use the lowest dose for the shortest time, or avoid.'],
+        ['kidney', 'nsaid', 'SEVERE', 'Can reduce kidney function further.'],
+        ['kidney', 'metformin', 'MODERATE', 'Dose depends on eGFR. Do not use when eGFR is below 30.'],
+        ['asthma', 'beta_blocker', 'SEVERE', 'Beta blockers can trigger a severe asthma attack.'],
+        ['ulcer', 'nsaid', 'MODERATE', 'Higher risk of stomach bleeding.'],
+        ['ulcer', 'aspirin', 'MODERATE', 'Higher risk of stomach bleeding.'],
+        ['pregnancy', 'raas', 'SEVERE', 'Can harm the unborn baby.'],
     ];
 
     private static function drugClasses(string $name): array {
@@ -322,6 +353,20 @@ PROMPT;
             }
         }
 
+        if (!empty($rxData['patient_id'])) {
+            $stmt = getDB()->prepare("SELECT condition_name FROM medical_histories WHERE patient_id = ? AND status <> 'RESOLVED'");
+            $stmt->execute([(int)$rxData['patient_id']]);
+            foreach (array_unique($stmt->fetchAll(PDO::FETCH_COLUMN)) as $condition) {
+                foreach ($draft as $drug) {
+                    foreach (self::CONDITION_RISKS as [$key, $class, $severity, $effect]) {
+                        if (!preg_match(self::CONDITIONS[$key], (string)$condition) || !in_array($class, self::drugClasses($drug), true)) continue;
+                        $pair = "{$drug} + {$condition} (in history)";
+                        $interactions[] = ['drug_pair' => $pair, 'pair' => $pair, 'severity' => $severity, 'effect' => $effect];
+                    }
+                }
+            }
+        }
+
         return ['allergy_alerts' => $allergyAlerts, 'interaction_alerts' => $interactions];
     }
 
@@ -339,7 +384,7 @@ PROMPT;
         foreach ($rules as $key => $alerts) {
             $parsed[$key] = is_array($parsed[$key] ?? null) ? $parsed[$key] : [];
             foreach ($alerts as $alert) {
-                $names = explode(' + ', str_replace(' (already taking)', '', strtolower($alert['drug_pair'] ?? $alert['drug'])));
+                $names = explode(' + ', str_replace([' (already taking)', ' (in history)'], '', strtolower($alert['drug_pair'] ?? $alert['drug'])));
                 $known = array_filter($names, fn($n) => str_contains($text, explode(' ', $n)[0]));
                 if (count($known) < count($names)) $parsed[$key][] = $alert;
             }
@@ -365,8 +410,8 @@ PROMPT;
             'overall_safety' => $level === 2 ? 'HIGH_RISK' : 'MODERATE_RISK',
             'score_label' => $level === 2 ? 'Serious safety concern' : ($level === 1 ? 'Check before signing' : 'Full check not completed'),
             'summary' => ($level > 0
-                    ? 'The basic allergy and interaction rules found a problem. '
-                    : 'The basic allergy and interaction rules found nothing, but they cover common medicines only. ')
+                    ? 'The basic allergy, interaction and history rules found a problem. '
+                    : 'The basic allergy, interaction and history rules found nothing, but they cover common medicines only. ')
                 . 'The AI review is unavailable right now, so please review this prescription yourself.',
             'dosage_notes' => ['Dosing was not checked. Verify renal and hepatic dosing against the latest lab values.'],
             'recommendations' => ['Run the safety check again in a few minutes for a full review.'],

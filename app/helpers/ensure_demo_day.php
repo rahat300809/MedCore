@@ -40,6 +40,14 @@ function medcore_ensure_demo_day(PDO $pdo): void {
         $p2 = (int)($others[0] ?? $p);
         $p3 = (int)($others[1] ?? $p);
 
+        // One demo patient whose history matters: a diabetes medicine that is wrong for a failing heart
+        $hist = $pdo->prepare("SELECT COUNT(*) FROM medical_histories WHERE patient_id = ? AND condition_name = ?");
+        $addHist = $pdo->prepare("INSERT INTO medical_histories (patient_id, condition_name, diagnosed_date, status, notes) VALUES (?, ?, ?, 'CHRONIC', ?)");
+        foreach ($p2 !== $p ? [['Type 2 Diabetes Mellitus', '2023-02-10', 'Diet control'], ['Heart Failure', '2025-08-04', 'Seen at another hospital']] : [] as [$name, $since, $note]) {
+            $hist->execute([$p2, $name]);
+            if (!(int)$hist->fetchColumn()) $addHist->execute([$p2, $name, $since, $note]);
+        }
+
         // IDs carry the date: they are unique, so fixed ones only ever worked on the first day
         $day = date('ymd');
         $apts = [
