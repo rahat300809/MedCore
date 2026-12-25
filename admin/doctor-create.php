@@ -46,8 +46,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $db->beginTransaction();
 
                     // Generate Doctor UID
-                    $lastId = (int)$db->query("SELECT MAX(id) FROM doctors")->fetchColumn() + 1;
-                    $doctorUid = sprintf('DR-%06d', $lastId);
+                    $doctorUid = mc_next_uid($db, 'doctors', 'doctor_uid', 'DR-');
 
                     // Insert User
                     $passHash = password_hash($password, PASSWORD_BCRYPT);

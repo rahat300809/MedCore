@@ -99,3 +99,35 @@
     window.addEventListener('scroll', onScroll, { passive: true });
   }
 })();
+
+/* Long lists: <tbody|div data-show-first="12" data-show-word="doctors"> shows the first items and
+   a button for more. Without JavaScript the whole list is shown. */
+(function () {
+  document.querySelectorAll('[data-show-first]').forEach(function (list) {
+    const step = parseInt(list.dataset.showFirst, 10) || 12;
+    const items = Array.from(list.children);
+    if (items.length <= step + 2) return;
+    let shown = step;
+    const wrap = document.createElement('div');
+    wrap.className = 'mc-show-more';
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'mc-btn mc-btn-secondary mc-btn-sm';
+    wrap.appendChild(btn);
+    const draw = function () {
+      items.forEach(function (el, i) { el.hidden = i >= shown; });
+      const left = items.length - shown;
+      wrap.hidden = left <= 0;
+      btn.textContent = 'Show ' + Math.min(left, step * 2) + ' more ' + (list.dataset.showWord || '') + ' (' + left + ' left)';
+    };
+    btn.addEventListener('click', function () {
+      const next = items[shown];
+      shown += step * 2;
+      draw();
+      if (next) { next.tabIndex = -1; next.focus({ preventScroll: true }); }
+    });
+    const host = list.tagName === 'TBODY' ? list.closest('table') : list;
+    host.insertAdjacentElement('afterend', wrap);
+    draw();
+  });
+})();

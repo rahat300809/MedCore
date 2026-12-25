@@ -8,7 +8,7 @@
  */
 class RevenueService {
     public const DEFAULT_RATES = [
-        'APPOINTMENT'  => 5.0,  // 5% platform share from doctor consultation bookings
+        'APPOINTMENT'  => 10.0, // 10% of each consultation charge
         'LAB_ORDER'    => 8.0,  // 8% platform share from diagnostic lab token orders
         'DIAGNOSTIC'   => 6.0,  // 6% platform share from hospital radiology / imaging
         'SUBSCRIPTION' => 3.0,  // 3% platform share from hospital digital OPD/EHR billing
@@ -180,6 +180,41 @@ class RevenueService {
     }
 
     /**
+     * Record a bill, or bring its unsettled entry up to date.
+     * A pending entry follows the live bill (amount, payment, cancellation) at the rate it was
+     * recorded with. A collected entry is final and is never changed here.
+     */
+    private static function syncRow(PDO $db, array &$known, array $row, bool $cancelled = false): bool {
+        $key = $row['source_type'] . '|' . $row['source_ref'];
+        $old = $known[$key] ?? null;
+        if ($old === null) {
+            if ($cancelled) return false;
+            try {
+                $added = self::recordIfMissing($db, $row);
+            } catch (PDOException $e) {
+                // Two admin pages can sync at the same moment; the other one saved this bill or number
+                error_log('MedCore revenue: ' . $e->getMessage());
+                return false;
+            }
+            $known[$key] = ['settlement_status' => $row['settlement_status'], 'gross_amount' => $row['gross_amount'], 'commission_rate' => $row['commission_rate']];
+            return $added;
+        }
+        if ($old['settlement_status'] === 'COLLECTED') return false;
+
+        $status = $cancelled ? 'CANCELLED' : $row['settlement_status'];
+        $gross  = $cancelled ? 0.0 : round((float)$row['gross_amount'], 2);
+        if ($status === $old['settlement_status'] && abs($gross - (float)$old['gross_amount']) < 0.005) return false;
+
+        $rev = round($gross * (float)$old['commission_rate'] / 100, 2);
+        $db->prepare("
+            UPDATE platform_revenue_ledger
+            SET gross_amount = ?, revenue_amount = ?, hospital_net_amount = ?, settlement_status = ?
+            WHERE source_type = ? AND source_ref = ? AND settlement_status <> 'COLLECTED'
+        ")->execute([$gross, $rev, round($gross - $rev, 2), $status, $row['source_type'], $row['source_ref']]);
+        return false;
+    }
+
+    /**
      * Automatically synchronize revenue entries from live operational tables:
      * 1. appointments (Doctor consultation bookings)
      * 2. prescription_lab_orders (Lab token diagnostic bills)
@@ -189,13 +224,17 @@ class RevenueService {
         self::ensureSchema($db);
         $rates = self::getRates($db);
         $added = 0;
+        $known = [];
+        foreach ($db->query('SELECT source_type, source_ref, settlement_status, gross_amount, commission_rate FROM platform_revenue_ledger') as $r) {
+            $known[$r['source_type'] . '|' . $r['source_ref']] = $r;
+        }
 
         // 1. Appointments
         $aptRows = $db->query("
             SELECT a.id, a.appointment_uid, a.consultation_fee, a.payment_status, a.status, a.created_at, a.appointment_date,
                    h.id AS hospital_id, h.name AS hospital_name, COALESCE(NULLIF(h.district,''), h.city, 'Dhaka') AS hospital_district,
                    d.full_name AS doctor_name, d.specialization,
-                   p.full_name AS patient_name, p.patient_uid
+                   p.patient_uid
             FROM appointments a
             JOIN hospitals h ON a.hospital_id = h.id
             JOIN doctors d ON a.doctor_id = d.id
@@ -205,8 +244,8 @@ class RevenueService {
         ")->fetchAll(PDO::FETCH_ASSOC);
 
         foreach ($aptRows as $a) {
-            $status = (strtoupper((string)$a['payment_status']) === 'PAID' || strtoupper((string)$a['status']) === 'COMPLETED') ? 'COLLECTED' : 'PENDING';
-            $inserted = self::recordIfMissing($db, [
+            $status = strtoupper((string)$a['payment_status']) === 'PAID' ? 'COLLECTED' : 'PENDING';
+            $inserted = self::syncRow($db, $known, [
                 'hospital_id'       => (int)$a['hospital_id'],
                 'hospital_name'     => $a['hospital_name'],
                 'hospital_district' => $a['hospital_district'],
@@ -214,10 +253,9 @@ class RevenueService {
                 'source_ref'        => $a['appointment_uid'] ?: ('APT-' . $a['id']),
                 'source_origin'     => 'Online / Reception Booking (' . ($a['doctor_name'] ?: 'Doctor') . ')',
                 'purpose'           => sprintf(
-                    'Doctor consultation fee share — %s (%s) · Patient: %s (%s)',
+                    'Doctor consultation fee share — %s (%s) · Patient %s',
                     $a['doctor_name'],
                     $a['specialization'] ?: 'General',
-                    $a['patient_name'] ?: 'Patient',
                     $a['patient_uid'] ?: '-'
                 ),
                 'gross_amount'      => (float)$a['consultation_fee'],
@@ -225,18 +263,18 @@ class RevenueService {
                 'payment_channel'   => 'Booking Gateway / Counter',
                 'settlement_status' => $status,
                 'recorded_at'       => $a['created_at'] ?: ($a['appointment_date'] . ' 10:00:00'),
-            ]);
+            ], in_array(strtoupper((string)$a['status']), ['CANCELLED', 'NO_SHOW'], true) && $status !== 'COLLECTED');
             if ($inserted) $added++;
         }
 
         // 2. Prescription Lab Orders
         $labRows = $db->query("
-            SELECT plo.id, plo.lab_token, plo.total_amount, plo.paid_amount, plo.payment_status, plo.payment_method, plo.created_at,
+            SELECT plo.id, plo.lab_token, plo.total_amount, plo.paid_amount, plo.status, plo.payment_status, plo.payment_method, plo.created_at,
                    COALESCE(fh.id, h.id) AS hospital_id,
                    COALESCE(fh.name, h.name) AS hospital_name,
                    COALESCE(NULLIF(fh.district,''), NULLIF(h.district,''), h.city, 'Dhaka') AS hospital_district,
                    l.name AS lab_name,
-                   p.full_name AS patient_name, p.patient_uid
+                   p.patient_uid
             FROM prescription_lab_orders plo
             JOIN hospitals h ON plo.hospital_id = h.id
             LEFT JOIN hospitals fh ON plo.fulfilling_hospital_id = fh.id
@@ -247,15 +285,9 @@ class RevenueService {
 
         foreach ($labRows as $lo) {
             $gross = (float)($lo['total_amount'] ?? 0);
-            if ($gross <= 0) {
-                // Estimate standard diagnostic bill from number of ordered tests if total_amount not yet billed
-                $cntStmt = $db->prepare('SELECT COUNT(*) FROM lab_order_tests WHERE lab_order_id = ?');
-                $cntStmt->execute([(int)$lo['id']]);
-                $testCount = max(1, (int)$cntStmt->fetchColumn());
-                $gross = $testCount * 750.0;
-            }
+            if ($gross <= 0) continue; // the lab has not priced this order yet
             $status = strtoupper((string)($lo['payment_status'] ?? '')) === 'PAID' ? 'COLLECTED' : 'PENDING';
-            $inserted = self::recordIfMissing($db, [
+            $inserted = self::syncRow($db, $known, [
                 'hospital_id'       => (int)$lo['hospital_id'],
                 'hospital_name'     => $lo['hospital_name'],
                 'hospital_district' => $lo['hospital_district'],
@@ -263,9 +295,8 @@ class RevenueService {
                 'source_ref'        => $lo['lab_token'] ?: ('LAB-' . $lo['id']),
                 'source_origin'     => 'Diagnostic Lab Token (' . ($lo['lab_name'] ?: 'Affiliated Lab') . ')',
                 'purpose'           => sprintf(
-                    'Diagnostic lab token billing share (%s) · Patient: %s (%s)',
+                    'Diagnostic lab bill share (%s) · Patient %s',
                     $lo['lab_token'],
-                    $lo['patient_name'] ?: 'Patient',
                     $lo['patient_uid'] ?: '-'
                 ),
                 'gross_amount'      => $gross,
@@ -273,7 +304,7 @@ class RevenueService {
                 'payment_channel'   => $lo['payment_method'] ?: 'Lab Counter Settlement',
                 'settlement_status' => $status,
                 'recorded_at'       => $lo['created_at'] ?: date('Y-m-d H:i:s'),
-            ]);
+            ], in_array(strtoupper((string)$lo['status']), ['CANCELLED', 'EXPIRED'], true) && $status !== 'COLLECTED');
             if ($inserted) $added++;
         }
 
@@ -281,7 +312,7 @@ class RevenueService {
         $diagRows = $db->query("
             SELECT pd.id, pd.diagnostic_uid, pd.modality, pd.title, pd.status, pd.test_date, pd.created_at,
                    h.id AS hospital_id, h.name AS hospital_name, COALESCE(NULLIF(h.district,''), h.city, 'Dhaka') AS hospital_district,
-                   p.full_name AS patient_name, p.patient_uid
+                   p.patient_uid
             FROM patient_diagnostics pd
             JOIN hospitals h ON pd.hospital_id = h.id
             LEFT JOIN patients p ON pd.patient_id = p.id
@@ -296,7 +327,7 @@ class RevenueService {
         foreach ($diagRows as $dg) {
             $mod = strtoupper(trim((string)($dg['modality'] ?? '')));
             $gross = $modalityTariff[$mod] ?? 1500.0;
-            $inserted = self::recordIfMissing($db, [
+            $inserted = self::syncRow($db, $known, [
                 'hospital_id'       => (int)$dg['hospital_id'],
                 'hospital_name'     => $dg['hospital_name'],
                 'hospital_district' => $dg['hospital_district'],
@@ -304,21 +335,21 @@ class RevenueService {
                 'source_ref'        => $dg['diagnostic_uid'] ?: ('DIAG-' . $dg['id']),
                 'source_origin'     => 'Hospital Imaging Desk (' . ($dg['modality'] ?: 'Radiology') . ')',
                 'purpose'           => sprintf(
-                    'Hospital imaging service share — %s · Patient: %s (%s)',
+                    'Hospital imaging share at standard price — %s · Patient %s',
                     $dg['title'] ?: ($dg['modality'] ?: 'Diagnostic Scan'),
-                    $dg['patient_name'] ?: 'Patient',
                     $dg['patient_uid'] ?: '-'
                 ),
                 'gross_amount'      => $gross,
                 'commission_rate'   => $rates['DIAGNOSTIC'],
                 'payment_channel'   => 'Hospital Billing Desk',
-                'settlement_status' => 'COLLECTED',
+                'settlement_status' => 'PENDING', // standard price, confirmed by an admin when the hospital pays
                 'recorded_at'       => $dg['created_at'] ?: (($dg['test_date'] ?: date('Y-m-d')) . ' 12:00:00'),
             ]);
             if ($inserted) $added++;
         }
 
-        // 4. Seed realistic multi-district hospital subscriptions & network settlements once (if none exist)
+        // 4. Sample hospital billing, only in the built-in demo database: never in a real MySQL ledger
+        if ($db->getAttribute(PDO::ATTR_DRIVER_NAME) !== 'sqlite') return $added;
         $subCount = (int)$db->query("SELECT COUNT(*) FROM platform_revenue_ledger WHERE source_type IN ('SUBSCRIPTION','VERIFICATION')")->fetchColumn();
         if ($subCount === 0) {
             $seedHospitals = $db->query("
@@ -345,7 +376,7 @@ class RevenueService {
                     'source_type'       => 'SUBSCRIPTION',
                     'source_ref'        => 'OPD-' . $h['hospital_uid'] . '-' . $ym,
                     'source_origin'     => 'Hospital Digital OPD Counter (' . $h['district'] . ')',
-                    'purpose'           => "Monthly Hospital Digital OPD & EHR Billing Share ({$monthLabel}) — {$h['type']} Hospital",
+                    'purpose'           => "Sample data: monthly hospital digital OPD & EHR Billing Share ({$monthLabel}) — {$h['type']} Hospital",
                     'gross_amount'      => $opdGross,
                     'commission_rate'   => $opdRate,
                     'payment_channel'   => ($i % 2 === 0) ? 'Bank EFT / Corporate' : 'bKash Merchant',
@@ -364,7 +395,7 @@ class RevenueService {
                         'source_type'       => 'VERIFICATION',
                         'source_ref'        => 'ER-' . $h['hospital_uid'] . '-' . $ym,
                         'source_origin'     => 'Emergency & Code Blue Desk (' . $h['district'] . ')',
-                        'purpose'           => "Emergency Triage & Priority Desk Service Share ({$monthLabel})",
+                        'purpose'           => "Sample data: emergency triage & Priority Desk Service Share ({$monthLabel})",
                         'gross_amount'      => $erGross,
                         'commission_rate'   => $erRate,
                         'payment_channel'   => 'SSLCommerz / Bank',

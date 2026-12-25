@@ -328,3 +328,12 @@ body .medcore-chat-btn .chat-btn-pulse { animation: none; }
 @media (min-width: 781px) { .lab-table td:has(> div.mc-mono) { min-width: 13rem; } }
 @media (max-width: 780px) { .is-stacked td, .is-stacked td[style] { text-align: left !important; } }
 .is-stacked td::before { font-family: var(--font-b); }
+
+/* Long lists: see data-show-first in competition.js */
+[data-show-first] > [hidden] { display: none !important; }
+[data-show-first] > :focus { outline: none; }
+.mc-show-more { display: flex; justify-content: center; padding: 1rem 0 .25rem; }
+.mc-show-more[hidden] { display: none; }
+
+.lab-price-form { display: grid; grid-template-columns: 2fr 1.2fr 1fr 1fr 1.2fr auto; gap: .75rem; align-items: end; }
+@media (max-width: 1100px) { .lab-price-form { grid-template-columns: 1fr 1fr; } .lab-price-form > label:first-of-type, .lab-price-form > button { grid-column: 1 / -1; } }

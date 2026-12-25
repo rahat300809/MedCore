@@ -832,7 +832,7 @@ require_once __DIR__ . '/../app/views/media.php';
       <a href="<?= APP_URL ?>/book-doctor.php" class="btn btn-sm btn-primary" style="background:#0F766E; border-color:#0F766E;">View All Doctors</a>
     </div>
   <?php else: ?>
-    <div class="doctor-cards-grid">
+    <div class="doctor-cards-grid" data-show-first="12" data-show-word="doctors">
       <?php foreach ($doctors as $doc): ?>
         <div class="doc-card">
           <!-- Top strip: Avatar + Name + Rating -->
@@ -1338,6 +1338,7 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 </script>
 
+<script src="<?= APP_URL ?>/assets/js/competition.js?v=66" defer></script>
 <!-- MedCore AI Chatbot Agent -->
 <link rel="stylesheet" href="<?= APP_URL ?>/assets/css/chatbot.css?v=75">
 <script src="<?= APP_URL ?>/assets/js/chatbot.js?v=75" defer></script>

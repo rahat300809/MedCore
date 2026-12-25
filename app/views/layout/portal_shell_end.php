@@ -13,7 +13,7 @@
 </nav>
 <?php endif; ?>
 <script src="<?= APP_URL ?>/assets/js/audio-to-text.js?v=6"></script>
-<script src="<?= APP_URL ?>/assets/js/competition.js?v=65" defer></script>
+<script src="<?= APP_URL ?>/assets/js/competition.js?v=66" defer></script>
 <script src="<?= APP_URL ?>/assets/js/medcore.js" defer></script>
 <?php
 $mcCurrentScript = basename($_SERVER['SCRIPT_NAME'] ?? '');

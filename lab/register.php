@@ -47,9 +47,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['register'])) {
                 $db->beginTransaction();
                 try {
                     // Generate unique lab UID
-                    $stmtMax = $db->query("SELECT MAX(CAST(SUBSTRING(lab_uid,5) AS UNSIGNED)) AS mx FROM laboratories");
-                    $maxRow   = $stmtMax->fetch();
-                    $labUid   = 'LAB-' . str_pad(($maxRow['mx'] ?? 0) + 1, 6, '0', STR_PAD_LEFT);
+                    $labUid = mc_next_uid($db, 'laboratories', 'lab_uid', 'LAB-');
 
                     // Create user
                     $hash = password_hash($password, PASSWORD_BCRYPT, ['cost' => 12]);

@@ -39,7 +39,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } elseif ($action === 'mark_collected') {
         $entryId = (int)($_POST['entry_id'] ?? 0);
         if ($entryId > 0) {
-            $db->prepare("UPDATE platform_revenue_ledger SET settlement_status = 'COLLECTED' WHERE id = ?")
+            $db->prepare("UPDATE platform_revenue_ledger SET settlement_status = 'COLLECTED' WHERE id = ? AND settlement_status = 'PENDING'")
                 ->execute([$entryId]);
             AuditService::log('REVENUE_COLLECTED', [
                 'user_id'  => $_SESSION['user_id'],
@@ -53,7 +53,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $origin     = trim($_POST['source_origin'] ?? '');
         $purpose    = trim($_POST['purpose'] ?? '');
         $gross      = (float)($_POST['gross_amount'] ?? 0);
-        $rate       = (float)($_POST['commission_rate'] ?? 100);
+        $rate       = (float)($_POST['commission_rate'] ?? 0);
         $channel    = trim($_POST['payment_channel'] ?? 'Bank EFT / Corporate');
         $status     = in_array($_POST['settlement_status'] ?? '', ['COLLECTED', 'PENDING'], true) ? $_POST['settlement_status'] : 'COLLECTED';
 
@@ -131,7 +131,7 @@ $stmtEntries = $db->prepare("
     SELECT * FROM platform_revenue_ledger
     {$whereSql}
     ORDER BY recorded_at DESC, id DESC
-    LIMIT 300
+    " . (($_GET['export'] ?? '') === 'csv' ? '' : 'LIMIT 300') . "
 ");
 $stmtEntries->execute($params);
 $entries = $stmtEntries->fetchAll();
@@ -164,26 +164,28 @@ if (isset($_GET['export']) && $_GET['export'] === 'csv') {
     exit;
 }
 
-// Totals for current filter
-$totals = ['gross' => 0.0, 'revenue' => 0.0, 'collected' => 0.0, 'pending' => 0.0, 'count' => count($entries)];
+// Totals cover every matching entry, not only the rows listed below
+$totals = ['gross' => 0.0, 'revenue' => 0.0, 'collected' => 0.0, 'pending' => 0.0, 'count' => 0];
 $bySource = [];
 foreach (RevenueService::SOURCE_META as $k => $m) {
     $bySource[$k] = ['count' => 0, 'gross' => 0.0, 'revenue' => 0.0];
 }
-foreach ($entries as $e) {
-    $rev = (float)$e['revenue_amount'];
-    $gr  = (float)$e['gross_amount'];
-    $totals['gross']   += $gr;
-    $totals['revenue'] += $rev;
-    if ($e['settlement_status'] === 'COLLECTED') {
-        $totals['collected'] += $rev;
-    } else {
-        $totals['pending'] += $rev;
-    }
-    if (isset($bySource[$e['source_type']])) {
-        $bySource[$e['source_type']]['count']++;
-        $bySource[$e['source_type']]['gross']   += $gr;
-        $bySource[$e['source_type']]['revenue'] += $rev;
+$stmtTotals = $db->prepare("
+    SELECT source_type, settlement_status, COUNT(*) AS n, SUM(gross_amount) AS gross, SUM(revenue_amount) AS revenue
+    FROM platform_revenue_ledger
+    {$whereSql}
+    GROUP BY source_type, settlement_status
+");
+$stmtTotals->execute($params);
+foreach ($stmtTotals->fetchAll() as $t) {
+    $totals['count']   += (int)$t['n'];
+    $totals['gross']   += (float)$t['gross'];
+    $totals['revenue'] += (float)$t['revenue'];
+    $totals[$t['settlement_status'] === 'COLLECTED' ? 'collected' : 'pending'] += (float)$t['revenue'];
+    if (isset($bySource[$t['source_type']])) {
+        $bySource[$t['source_type']]['count']   += (int)$t['n'];
+        $bySource[$t['source_type']]['gross']   += (float)$t['gross'];
+        $bySource[$t['source_type']]['revenue'] += (float)$t['revenue'];
     }
 }
 
@@ -242,6 +244,8 @@ require __DIR__ . '/../app/views/layout/portal_shell_start.php';
   .rev-kpi.accent .k-val { color:#fff; }
   .rev-source-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(185px, 1fr)); gap:.75rem; margin-bottom:1.15rem; }
   .rev-source-card { background:#f8fafc; border:1px solid var(--line); border-radius:12px; padding:.85rem 1rem; }
+  .rev-source-card .rev-badge { white-space:normal; }
+  .rev-source-card .s-meta strong { display:inline; font-size:inherit; }
   .rev-source-card strong { display:block; font-size:.86rem; color:#0f172a; }
   .rev-source-card .s-amt { font-size:1.15rem; font-weight:800; color:#0f766e; margin-top:.2rem; }
   .rev-source-card .s-meta { font-size:.75rem; color:var(--muted); margin-top:.15rem; }
@@ -270,7 +274,7 @@ require __DIR__ . '/../app/views/layout/portal_shell_start.php';
   </div>
   <div style="display:flex;flex-wrap:wrap;gap:.5rem;">
     <a href="<?= APP_URL ?>/admin/revenue-document.php?mode=statement&<?= htmlspecialchars($queryString) ?>" target="_blank" class="mc-btn mc-btn-primary mc-btn-sm">
-      <i class="bi bi-printer"></i> Print Official Statement
+      <i class="bi bi-printer"></i> Print statement
     </a>
     <a href="<?= APP_URL ?>/admin/revenue.php?export=csv&<?= htmlspecialchars($queryString) ?>" class="mc-btn mc-btn-secondary mc-btn-sm">
       <i class="bi bi-download"></i> Export CSV
@@ -283,12 +287,12 @@ require __DIR__ . '/../app/views/layout/portal_shell_start.php';
   <div class="rev-kpi accent">
     <div class="k-label">Total MedCore Revenue (মোট আয়)</div>
     <div class="k-val">৳<?= number_format($totals['revenue'], 2) ?></div>
-    <div class="k-sub">From <?= $totals['count'] ?> verified transactions</div>
+    <div class="k-sub">From <?= $totals['count'] ?> recorded bills</div>
   </div>
   <div class="rev-kpi">
     <div class="k-label">Collected (আদায় হয়েছে)</div>
     <div class="k-val" style="color:#15803d;">৳<?= number_format($totals['collected'], 2) ?></div>
-    <div class="k-sub">Settled into MedCore account</div>
+    <div class="k-sub">Paid to MedCore</div>
   </div>
   <div class="rev-kpi">
     <div class="k-label">Pending Settlement (বকেয়া)</div>
@@ -429,7 +433,7 @@ require __DIR__ . '/../app/views/layout/portal_shell_start.php';
           <th>Statement Document</th>
         </tr>
       </thead>
-      <tbody>
+      <tbody data-show-first="8" data-show-word="hospitals">
         <?php if (empty($hospitalSummary)): ?>
           <tr><td colspan="7" style="text-align:center;padding:1.5rem;color:var(--muted);">No hospital revenue records match the current filter.</td></tr>
         <?php endif; ?>
@@ -533,7 +537,7 @@ require __DIR__ . '/../app/views/layout/portal_shell_start.php';
           <th>Document</th>
         </tr>
       </thead>
-      <tbody>
+      <tbody data-show-first="20" data-show-word="entries">
         <?php if (empty($entries)): ?>
           <tr><td colspan="8" style="text-align:center;padding:2rem;color:var(--muted);">No revenue entries match your filters.</td></tr>
         <?php endif; ?>
@@ -569,6 +573,8 @@ require __DIR__ . '/../app/views/layout/portal_shell_start.php';
             <td style="white-space:nowrap;">
               <?php if ($e['settlement_status'] === 'COLLECTED'): ?>
                 <span class="lab-status ok">COLLECTED</span>
+              <?php elseif ($e['settlement_status'] === 'CANCELLED'): ?>
+                <span class="lab-status">CANCELLED</span>
               <?php else: ?>
                 <span class="lab-status warn">PENDING</span>
                 <form method="POST" style="margin-top:.3rem;">

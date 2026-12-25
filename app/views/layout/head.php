@@ -15,7 +15,7 @@ $pageDescription = $pageDescription ?? 'Consent-driven national EHR for Banglade
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
   <link rel="stylesheet" href="<?= APP_URL ?>/assets/css/competition.css?v=71">
   <link rel="stylesheet" href="<?= APP_URL ?>/assets/css/medcore-polish.css?v=1">
-  <link rel="stylesheet" href="<?= APP_URL ?>/assets/css/medcore-ui.css?v=7">
+  <link rel="stylesheet" href="<?= APP_URL ?>/assets/css/medcore-ui.css?v=8">
   <script>window.MEDCORE_APP_URL = <?= json_encode(APP_URL) ?>;</script>
   <style>
     body{margin:0;-webkit-font-smoothing:antialiased}

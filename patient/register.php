@@ -106,9 +106,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['register'])) {
 
         try {
             // Generate patient UID
-            $stmt = $db->query("SELECT MAX(id) + 1 AS next FROM patients");
-            $next = max(1, (int)($stmt->fetch()['next'] ?? 1));
-            $patientUid = 'PT-' . str_pad($next, 6, '0', STR_PAD_LEFT);
+            $patientUid = mc_next_uid($db, 'patients', 'patient_uid', 'PT-');
 
             // Create user
             $hash = password_hash($password, PASSWORD_BCRYPT);

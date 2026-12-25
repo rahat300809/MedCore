@@ -64,14 +64,14 @@ if ($mode === 'voucher') {
     }
 
     $whereSql = $where ? ('WHERE ' . implode(' AND ', $where)) : '';
-    $stmt = $db->prepare("SELECT * FROM platform_revenue_ledger {$whereSql} ORDER BY recorded_at DESC, id DESC LIMIT 500");
+    $stmt = $db->prepare("SELECT * FROM platform_revenue_ledger {$whereSql} ORDER BY recorded_at DESC, id DESC LIMIT 5000");
     $stmt->execute($params);
     $entries = $stmt->fetchAll();
 }
 
 $docTitle = $mode === 'voucher'
     ? ('Revenue Voucher ' . $entry['voucher_no'] . ' — MedCore')
-    : ('Official Revenue Statement — MedCore');
+    : ('Revenue Statement — MedCore');
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -106,6 +106,15 @@ $docTitle = $mode === 'voucher'
     .doc-footer { margin-top: 32px; padding-top: 16px; border-top: 1px dashed #cbd5e1; display: flex; justify-content: space-between; align-items: flex-end; font-size: 12px; color: #64748b; }
     .sig-box { text-align: center; min-width: 210px; }
     .sig-line { border-top: 1px solid #0f172a; margin-top: 34px; padding-top: 6px; font-weight: 700; color: #0f172a; }
+    .table-scroll { overflow-x: auto; }
+    @media (max-width: 640px) {
+      body { padding: 12px; }
+      .sheet { padding: 20px 16px; }
+      .doc-header, .doc-footer { flex-direction: column; align-items: flex-start; gap: 14px; }
+      .doc-meta { text-align: left; }
+      .info-grid { grid-template-columns: 1fr; }
+      .table-scroll table { min-width: 620px; }
+    }
     @media print {
       body { background: #fff; padding: 0; }
       .toolbar { display: none; }
@@ -122,9 +131,9 @@ $docTitle = $mode === 'voucher'
   <div class="sheet">
     <div class="doc-header">
       <div class="brand">
-        <h1>MedCore Central Revenue Office</h1>
-        <p>National Digital Healthcare Ecosystem · Bangladesh</p>
-        <p>Official Revenue Settlement &amp; Audit Document</p>
+        <h1>MedCore Revenue Statement</h1>
+        <p>One Record. Every Care.</p>
+        <p>Platform share by hospital and service</p>
       </div>
       <div class="doc-meta">
         <?php if ($mode === 'voucher'): ?>
@@ -169,7 +178,7 @@ $docTitle = $mode === 'voucher'
         <div><?= htmlspecialchars($entry['purpose']) ?></div>
       </div>
 
-      <table>
+      <div class="table-scroll"><table>
         <thead>
           <tr>
             <th>Description</th>
@@ -193,7 +202,7 @@ $docTitle = $mode === 'voucher'
             <td class="num">৳<?= number_format((float)$entry['hospital_net_amount'], 2) ?></td>
           </tr>
         </tbody>
-      </table>
+      </table></div>
     <?php else:
       $sumGross = 0.0; $sumRev = 0.0; $sumNet = 0.0; $sumCollected = 0.0; $sumPending = 0.0;
       foreach ($entries as $e) {
@@ -224,7 +233,7 @@ $docTitle = $mode === 'voucher'
         </div>
       </div>
 
-      <table>
+      <div class="table-scroll"><table>
         <thead>
           <tr>
             <th>Voucher &amp; Date</th>
@@ -267,13 +276,13 @@ $docTitle = $mode === 'voucher'
             <td>—</td>
           </tr>
         </tbody>
-      </table>
+      </table></div>
     <?php endif; ?>
 
     <div class="doc-footer">
       <div>
         <strong>MedCore Audit Verification</strong><br>
-        This is a system-generated official revenue record from the MedCore Central Administration Portal.<br>
+        This is a system-generated revenue record from the MedCore Central Administration Portal.<br>
         Printed on <?= date('d M Y, h:i A') ?> (Asia/Dhaka)
       </div>
       <div class="sig-box">

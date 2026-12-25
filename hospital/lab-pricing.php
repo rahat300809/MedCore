@@ -99,7 +99,7 @@ require __DIR__ . '/../app/views/layout/portal_shell_start.php';
     </div>
     <a href="<?= APP_URL ?>/lab-prices.php" target="_blank" class="mc-btn mc-btn-secondary mc-btn-sm"><i class="bi bi-box-arrow-up-right"></i> Public price tracker</a>
   </div>
-  <form method="POST" class="mc-form-grid" style="display:grid;grid-template-columns:2fr 1.2fr 1fr 1fr 1.2fr auto;gap:.75rem;align-items:end">
+  <form method="POST" class="mc-form-grid lab-price-form">
     <input type="hidden" name="csrf_token" value="<?= $csrf ?>">
     <input type="hidden" name="action" value="add_custom_test">
     <label class="mc-field" style="margin:0">

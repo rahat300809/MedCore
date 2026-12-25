@@ -60,8 +60,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $db->beginTransaction();
 
                     // Generate hospital UID
-                    $lastId = (int)$db->query("SELECT MAX(id) FROM hospitals")->fetchColumn() + 1;
-                    $hospitalUid = sprintf('HOSP-%06d', $lastId);
+                    $hospitalUid = mc_next_uid($db, 'hospitals', 'hospital_uid', 'HOSP-');
 
                     // Create HOSPITAL_ADMIN user (status=PENDING until hospital verified)
                     $passHash = password_hash($adminPassword, PASSWORD_BCRYPT);

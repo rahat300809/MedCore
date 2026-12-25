@@ -66,6 +66,16 @@ function mc_upload_problem(string $name, int $error, int $size): ?string {
 }
 
 /**
+ * Next free public number for a new record, such as DR-000128. It follows the highest number in
+ * use: row ids and public numbers can differ, and a number taken from the row id could be in use.
+ */
+function mc_next_uid(PDO $db, string $table, string $column, string $prefix): string {
+    $start = strlen($prefix) + 1;
+    $max = (int)$db->query("SELECT MAX(CAST(SUBSTR({$column}, {$start}) AS UNSIGNED)) FROM {$table} WHERE {$column} LIKE '{$prefix}%'")->fetchColumn();
+    return sprintf('%s%06d', $prefix, $max + 1);
+}
+
+/**
  * All 64 districts of Bangladesh (sorted alphabetically), optionally merged with
  * any additional district/city names present in the database.
  */

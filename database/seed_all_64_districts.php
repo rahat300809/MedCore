@@ -7,13 +7,24 @@
 
 require_once __DIR__ . '/../app/helpers/format.php';
 
-$sqlitePath = __DIR__ . '/medcore.sqlite';
-if (!file_exists($sqlitePath)) {
-    fwrite(STDERR, "SQLite database not found at: {$sqlitePath}\n");
-    exit(1);
-}
+if (PHP_SAPI !== 'cli') exit;
 
-$db = new PDO('sqlite:' . $sqlitePath);
+// By default this fills the bundled demo database. With --live it fills the database set in .env.
+$live = in_array('--live', $argv, true);
+$sqlitePath = __DIR__ . '/medcore.sqlite';
+if ($live) {
+    require_once __DIR__ . '/../app/config/env.php';
+    require_once __DIR__ . '/../app/config/app.php';
+    require_once __DIR__ . '/../app/config/database.php';
+    $db = getDB();
+    echo 'Database: ' . $db->getAttribute(PDO::ATTR_DRIVER_NAME) . "\n";
+} else {
+    if (!file_exists($sqlitePath)) {
+        fwrite(STDERR, "SQLite database not found at: {$sqlitePath}\n");
+        exit(1);
+    }
+    $db = new PDO('sqlite:' . $sqlitePath);
+}
 $db->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
 $db->setAttribute(PDO::ATTR_DEFAULT_FETCH_MODE, PDO::FETCH_ASSOC);
 
@@ -29,8 +40,8 @@ $existingDistricts = $db->query("
 $existingMap = array_flip($existingDistricts);
 
 // Starting sequence numbers for UIDs
-$nextHospSeq = (int)$db->query("SELECT COALESCE(MAX(id), 0) FROM hospitals")->fetchColumn() + 1;
-$nextDocSeq  = (int)$db->query("SELECT COALESCE(MAX(id), 0) FROM doctors")->fetchColumn() + 1;
+$nextHospSeq = (int)$db->query("SELECT COALESCE(MAX(CAST(SUBSTR(hospital_uid, 6) AS UNSIGNED)), 0) FROM hospitals WHERE hospital_uid LIKE 'HOSP-%'")->fetchColumn() + 1;
+$nextDocSeq  = (int)$db->query("SELECT COALESCE(MAX(CAST(SUBSTR(doctor_uid, 4) AS UNSIGNED)), 0) FROM doctors WHERE doctor_uid LIKE 'DR-%'")->fetchColumn() + 1;
 
 $hospitalTemplates = [
     '%s Central General Hospital',
@@ -194,9 +205,13 @@ try {
     exit(1);
 }
 
+require_once __DIR__ . '/../app/helpers/format.php';
+require_once __DIR__ . '/../app/services/LabCatalogService.php';
+echo 'Added labs: ' . LabCatalogService::seedDemoLabs($db) . "\n";
+
 // Sync runtime SQLite copy in temp dir so localhost immediately sees all 64 districts
 $tmpDb = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'medcore.sqlite';
-if (@copy($sqlitePath, $tmpDb)) {
+if (!$live && @copy($sqlitePath, $tmpDb)) {
     echo "Synced runtime SQLite: {$tmpDb}\n";
 }
 

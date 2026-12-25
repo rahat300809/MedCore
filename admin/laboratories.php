@@ -230,7 +230,7 @@ require __DIR__ . '/../app/views/layout/portal_shell_start.php';
           <th style="text-align:right;">Actions</th>
         </tr>
       </thead>
-      <tbody>
+      <tbody data-show-first="20" data-show-word="laboratories">
         <?php if (empty($laboratories)): ?>
           <tr>
             <td colspan="7" style="text-align:center;padding:2.5rem 1rem;color:var(--muted);">

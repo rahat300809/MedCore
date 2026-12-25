@@ -49,8 +49,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 try {
                     $db->beginTransaction();
 
-                    $lastId = (int)$db->query("SELECT MAX(id) FROM doctors")->fetchColumn() + 1;
-                    $doctorUid = sprintf('DR-%06d', $lastId);
+                    $doctorUid = mc_next_uid($db, 'doctors', 'doctor_uid', 'DR-');
 
                     $passHash = password_hash($password, PASSWORD_BCRYPT);
                     $stmtUser = $db->prepare("

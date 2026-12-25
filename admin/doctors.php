@@ -198,7 +198,7 @@ require __DIR__ . '/../app/views/layout/portal_shell_start.php';
           <th style="text-align:right;">Action</th>
         </tr>
       </thead>
-      <tbody>
+      <tbody data-show-first="20" data-show-word="doctors">
         <?php if (empty($doctors)): ?>
           <tr>
             <td colspan="6" style="text-align:center;padding:2.5rem 1rem;color:var(--muted);">

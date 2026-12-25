@@ -164,43 +164,55 @@ class LabCatalogService {
                 }
             }
         }
+    }
 
-        // Ensure every verified hospital has at least one dedicated lab account under it
-        $hosps = $db->query("SELECT id, name, city, address FROM hospitals WHERE verification_status = 'VERIFIED' ORDER BY id ASC")->fetchAll(PDO::FETCH_ASSOC);
-        $demoHash = '$2y$10$bKegWKXdQS.uiOtw00yKguIFli0QawgzZOwfN1DKE5qDjzUq2LiXO'; // Demo123!
+    /**
+     * Demo data only, run by database/seed_*districts.php: gives each demo hospital a lab account
+     * and a price list. Never call this from a page. The accounts share the public demo password,
+     * so a real hospital must add its own lab instead.
+     */
+    public static function seedDemoLabs(PDO $db): int {
+        self::ensureSchema($db);
+        $added = 0;
+        $hosps = $db->query("
+            SELECT h.id, h.name, h.city, h.address
+            FROM hospitals h JOIN users u ON u.id = h.user_id
+            WHERE h.verification_status = 'VERIFIED' AND (u.email LIKE '%medcore.local' OR u.email IN ('admin@xyz-medical.com', 'admin@dhaka-care.com'))
+              AND NOT EXISTS (SELECT 1 FROM hospital_laboratories hl WHERE hl.hospital_id = h.id)
+            ORDER BY h.id
+        ")->fetchAll(PDO::FETCH_ASSOC);
+        $hash = password_hash('Demo123!', PASSWORD_BCRYPT);
+        $now  = date('Y-m-d H:i:s');
         foreach ($hosps as $h) {
-            $hid = (int)$h['id'];
-            $cnt = (int)$db->query("SELECT COUNT(*) FROM hospital_laboratories WHERE hospital_id = {$hid} AND status = 'APPROVED'")->fetchColumn();
-            if ($cnt > 0) continue;
-
-            $slug = preg_replace('/[^a-z0-9]+/', '', strtolower(explode(' ', trim($h['name']))[0] ?? 'hosp'));
-            $email = "lab.{$slug}@medcore.local";
-            $stU = $db->prepare("SELECT id FROM users WHERE email = ? LIMIT 1");
-            $stU->execute([$email]);
-            $uid = (int)$stU->fetchColumn();
-            if ($uid <= 0) {
-                $phone = '01799' . str_pad((string)(100000 + $hid), 6, '0', STR_PAD_LEFT);
-                $db->prepare("INSERT INTO users (role, email, phone, password_hash, status) VALUES ('LABORATORY', ?, ?, ?, 'ACTIVE')")
-                    ->execute([$email, $phone, $demoHash]);
-                $uid = (int)$db->lastInsertId();
-            }
-
-            $labUid = 'LAB-' . str_pad((string)(100 + $hid), 6, '0', STR_PAD_LEFT);
-            $stL = $db->prepare("SELECT id FROM laboratories WHERE user_id = ? LIMIT 1");
-            $stL->execute([$uid]);
-            $lid = (int)$stL->fetchColumn();
-            $now = date('Y-m-d H:i:s');
-            if ($lid <= 0) {
-                $labName = $h['name'] . ' Central Lab';
-                $regNo = 'DGHS-LAB-H' . str_pad((string)$hid, 4, '0', STR_PAD_LEFT);
-                $db->prepare("INSERT INTO laboratories (user_id, lab_uid, name, registration_number, contact_email, address, city, services, verification_status, verified_by, verified_at) VALUES (?, ?, ?, ?, ?, ?, ?, 'Hematology, Biochemistry, Radiology, Microbiology', 'VERIFIED', 1, ?)")
-                    ->execute([$uid, $labUid, $labName, $regNo, $email, $h['address'] ?? 'Main Campus', $h['city'] ?? 'Dhaka', $now]);
-                $lid = (int)$db->lastInsertId();
-            }
-
+            $hid   = (int)$h['id'];
+            $email = "lab.h{$hid}@medcore.local";
+            $db->prepare("INSERT INTO users (role, email, phone, password_hash, status) VALUES ('LABORATORY', ?, ?, ?, 'ACTIVE')")
+                ->execute([$email, '01799' . sprintf('%06d', 100000 + $hid), $hash]);
+            $uid = (int)$db->lastInsertId();
+            $db->prepare("INSERT INTO laboratories (user_id, lab_uid, name, registration_number, contact_email, address, city, services, verification_status, verified_by, verified_at) VALUES (?, ?, ?, ?, ?, ?, ?, 'Hematology, Biochemistry, Radiology, Microbiology', 'VERIFIED', 1, ?)")
+                ->execute([$uid, mc_next_uid($db, 'laboratories', 'lab_uid', 'LAB-'), $h['name'] . ' Lab', sprintf('DGHS-LAB-H%04d', $hid), $email, $h['address'] ?: 'Main Campus', $h['city'] ?: 'Dhaka', $now]);
             $db->prepare("INSERT INTO hospital_laboratories (laboratory_id, hospital_id, status, approved_by, approved_at) VALUES (?, ?, 'APPROVED', 1, ?)")
-                ->execute([$lid, $hid, $now]);
+                ->execute([(int)$db->lastInsertId(), $hid, $now]);
+            $added++;
         }
+
+        // Price lists: the first hospital's prices, varied a little so that comparison has something to show
+        $base = $db->query("SELECT catalog_test_id, test_name, category, price_bdt, turnaround_hours, turnaround_label FROM hospital_lab_tests WHERE hospital_id = (SELECT MIN(hospital_id) FROM hospital_lab_tests)")->fetchAll(PDO::FETCH_ASSOC);
+        $empty = $db->query("
+            SELECT h.id FROM hospitals h JOIN users u ON u.id = h.user_id
+            WHERE h.verification_status = 'VERIFIED' AND (u.email LIKE '%medcore.local' OR u.email IN ('admin@xyz-medical.com', 'admin@dhaka-care.com'))
+              AND NOT EXISTS (SELECT 1 FROM hospital_lab_tests t WHERE t.hospital_id = h.id)
+            ORDER BY h.id
+        ")->fetchAll(PDO::FETCH_COLUMN);
+        $ins = $db->prepare("INSERT INTO hospital_lab_tests (hospital_id, catalog_test_id, test_name, category, price_bdt, turnaround_hours, turnaround_label, is_available) VALUES (?, ?, ?, ?, ?, ?, ?, 1)");
+        foreach ($empty as $n => $hid) {
+            $factor = [0.90, 1.05, 0.85, 1.12, 0.95][$n % 5];
+            foreach ($base as $t => $b) {
+                if ($t % 7 === $n % 7) continue; // not every hospital offers every test
+                $ins->execute([(int)$hid, $b['catalog_test_id'], $b['test_name'], $b['category'], round($b['price_bdt'] * $factor / 10) * 10, $b['turnaround_hours'], $b['turnaround_label']]);
+            }
+        }
+        return $added;
     }
 
     public static function getMasterCatalog(PDO $db): array {
@@ -330,10 +342,14 @@ class LabCatalogService {
         }
     }
 
-    public static function getComparisonMatrix(PDO $db, string $category = '', string $search = ''): array {
+    public static function getComparisonMatrix(PDO $db, string $category = '', string $search = '', string $district = ''): array {
         self::ensureSchema($db);
-        $where = ["hlt.is_available = 1"];
+        $where = ["hlt.is_available = 1", "hosp.verification_status = 'VERIFIED'"];
         $params = [];
+        if ($district !== '') {
+            $where[] = "(hosp.district = ? OR hosp.city = ?)";
+            array_push($params, $district, $district);
+        }
         if ($category !== '') {
             $where[] = "hlt.category = ?";
             $params[] = $category;
@@ -348,7 +364,7 @@ class LabCatalogService {
 
         $sql = "
             SELECT hlt.test_name, hlt.category, hlt.price_bdt, hlt.turnaround_hours, hlt.turnaround_label,
-                   hosp.id AS hospital_id, hosp.name AS hospital_name, hosp.city,
+                   hosp.id AS hospital_id, hosp.name AS hospital_name, hosp.city, COALESCE(NULLIF(hosp.district, ''), hosp.city) AS district,
                    c.sample_type, c.default_instructions
             FROM hospital_lab_tests hlt
             JOIN hospitals hosp ON hosp.id = hlt.hospital_id
