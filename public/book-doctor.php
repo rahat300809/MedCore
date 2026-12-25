@@ -711,97 +711,84 @@ require_once __DIR__ . '/../app/views/media.php';
 <!-- MAIN CONTENT & FILTERS -->
 <main class="container" style="max-width:1200px; margin:0 auto; padding:0 20px 60px;">
 
-  <!-- Symptom & Specialist Finder -->
-  <div style="background:#ffffff; border:1.5px solid #cbd5e1; border-radius:16px; padding:18px 22px; margin-top:-26px; margin-bottom:24px; position:relative; z-index:11; box-shadow:0 14px 30px -10px rgba(15,23,42,0.1);">
-    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
-      <div style="display:flex; align-items:center; gap:10px;">
-        <span style="width:34px; height:34px; border-radius:10px; background:#0f766e; color:#fff; display:inline-flex; align-items:center; justify-content:center; font-size:1rem;"><i class="bi bi-heart-pulse"></i></span>
-        <div>
-          <strong style="font-size:0.95rem; color:#0f172a; display:block;">কোন ডাক্তার দেখাবেন বুঝতে পারছেন না? লক্ষণ লিখুন</strong>
-          <span style="font-size:12px; color:#64748B;">আপনার সমস্যা অনুযায়ী সঠিক বিভাগ ও বিশেষজ্ঞ ডাক্তার খুঁজে নিন</span>
-        </div>
-      </div>
-      <div style="display:flex; gap:6px; flex-wrap:wrap;">
-        <button type="button" class="cat-pill" style="padding:4px 10px; font-size:11px;" onclick="quickTriage('বুকে ব্যথা এবং হালকা শ্বাসকষ্ট হচ্ছে')">বুকে ব্যথা</button>
-        <button type="button" class="cat-pill" style="padding:4px 10px; font-size:11px;" onclick="quickTriage('বাচ্চার ৩ দিন ধরে জ্বর ও কাশি')">বাচ্চার জ্বর</button>
-        <button type="button" class="cat-pill" style="padding:4px 10px; font-size:11px;" onclick="quickTriage('পেটে জ্বালাপোড়া ও গ্যাস্ট্রিক সমস্যা')">গ্যাস্ট্রিক</button>
-      </div>
-    </div>
-    <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
-      <input type="text" id="triage-symptom-input" class="filter-input" style="flex:2; min-width:220px; padding-left:14px;" placeholder="১. কী অসুখ বা লক্ষণ? (যেমন: জ্বর, বুকে ব্যথা, গ্যাস্ট্রিক...)">
-      <select id="triage-district-select" class="filter-select" style="flex:1; min-width:170px; height:48px;" onchange="const ds=document.getElementById('district-select'); if(ds){ds.value=this.value;}">
-        <option value="">২. সব জেলা (All Districts)</option>
-        <?php foreach ($allDistricts as $dist): ?>
-          <option value="<?= htmlspecialchars($dist) ?>" <?= strcasecmp($districtFilter, $dist) === 0 ? 'selected' : '' ?>>
-            📍 <?= htmlspecialchars($dist) ?>
-          </option>
-        <?php endforeach; ?>
-      </select>
-      <button type="button" id="triage-mic-btn" onclick="voiceTriageInput()" class="cat-pill" style="height:48px; border-radius:12px; padding:0 14px;" title="মুখে বলুন">
-        <i class="bi bi-mic-fill" style="color:#0f766e"></i> বলুন
-      </button>
-      <button type="button" onclick="runSmartTriage()" class="btn-book-doc" style="width:auto; height:48px; padding:0 22px; font-size:13.5px;">
-        <i class="bi bi-search"></i> ডাক্তার খুঁজুন
-      </button>
-    </div>
-    <div id="triage-result-box" style="display:none; margin-top:14px; padding-top:12px; border-top:1px dashed #cbd5e1;"></div>
-  </div>
+  <!-- Unified Connected Search & Filter Card -->
+  <div class="filter-card-bar" style="margin-top:-26px; position:relative; z-index:11;">
+    <form method="GET" id="doctor-search-form">
+      <input type="hidden" name="category" value="<?= htmlspecialchars($category) ?>">
 
-  <!-- Filter Card -->
-  <div class="filter-card-bar" style="margin-top:0;">
-    <form method="GET" class="filter-form-grid" id="doctor-search-form">
-      <!-- Search Input -->
-      <div class="filter-field-col">
-        <label for="search-input">Doctor / Specialty <span style="font-weight:500;color:#94a3b8">(Optional)</span></label>
-        <div class="filter-input-wrap">
-          <i class="bi bi-search"></i>
-          <input type="text" id="search-input" name="q" class="filter-input" placeholder="e.g. Dr. Farhana, Medicine, Cardiology, ABC..."
-                 value="<?= htmlspecialchars($search) ?>">
+      <!-- Step 1 & 2: Symptoms + District -->
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+        <div style="display:flex; align-items:center; gap:10px;">
+          <span style="width:34px; height:34px; border-radius:10px; background:#0f766e; color:#fff; display:inline-flex; align-items:center; justify-content:center; font-size:1rem;"><i class="bi bi-heart-pulse"></i></span>
+          <div>
+            <strong style="font-size:0.95rem; color:#0f172a; display:block;">১. কী অসুখ বা লক্ষণ? → ২. আপনার জেলা বেছে ডাক্তার খুঁজুন</strong>
+            <span style="font-size:12px; color:#64748B;">ডাক্তার, হাসপাতাল ও রেটিং অপশনাল — না দিলেও জেলার সব সেরা ডাক্তার দেখাবে</span>
+          </div>
+        </div>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <button type="button" class="cat-pill" style="padding:4px 10px; font-size:11px;" onclick="quickTriage('বুকে ব্যথা এবং হালকা শ্বাসকষ্ট হচ্ছে')">বুকে ব্যথা</button>
+          <button type="button" class="cat-pill" style="padding:4px 10px; font-size:11px;" onclick="quickTriage('বাচ্চার ৩ দিন ধরে জ্বর ও কাশি')">বাচ্চার জ্বর</button>
+          <button type="button" class="cat-pill" style="padding:4px 10px; font-size:11px;" onclick="quickTriage('পেটে জ্বালাপোড়া ও গ্যাস্ট্রিক সমস্যা')">গ্যাস্ট্রিক</button>
         </div>
       </div>
 
-      <!-- District Filter (Ask patient where they are located) -->
-      <div class="filter-field-col">
-        <label for="district-select">Your District (আপনার জেলা)</label>
-        <select id="district-select" name="district" class="filter-select" onchange="document.getElementById('hospital-select').value='0'; this.form.submit()">
-          <option value="">📍 All Districts (সব জেলা)</option>
+      <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+        <input type="text" id="triage-symptom-input" class="filter-input" style="flex:2; min-width:220px; padding-left:14px;" placeholder="১. কী অসুখ বা লক্ষণ? (যেমন: জ্বর, বুকে ব্যথা, গ্যাস্ট্রিক...)">
+        <select id="district-select" name="district" class="filter-select" style="flex:1; min-width:190px; height:48px;" onchange="document.getElementById('hospital-select').value='0'; this.form.submit()">
+          <option value="">২. সব জেলা (All Districts)</option>
           <?php foreach ($allDistricts as $dist): ?>
             <option value="<?= htmlspecialchars($dist) ?>" <?= strcasecmp($districtFilter, $dist) === 0 ? 'selected' : '' ?>>
-              <?= htmlspecialchars($dist) ?>
+              📍 <?= htmlspecialchars($dist) ?>
             </option>
           <?php endforeach; ?>
         </select>
+        <button type="button" id="triage-mic-btn" onclick="voiceTriageInput()" class="cat-pill" style="height:48px; border-radius:12px; padding:0 14px;" title="মুখে বলুন">
+          <i class="bi bi-mic-fill" style="color:#0f766e"></i> বলুন
+        </button>
+        <button type="button" onclick="if(document.getElementById('triage-symptom-input').value.trim()){runSmartTriage();}else{document.getElementById('doctor-search-form').submit();}" class="btn-book-doc" style="width:auto; height:48px; padding:0 22px; font-size:13.5px;">
+          <i class="bi bi-search"></i> ডাক্তার খুঁজুন
+        </button>
       </div>
 
-      <!-- Hospital Filter -->
-      <div class="filter-field-col">
-        <label for="hospital-select">Hospital / Chamber <span style="font-weight:500;color:#94a3b8">(Optional)</span></label>
-        <select id="hospital-select" name="hospital" class="filter-select" onchange="this.form.submit()">
-          <option value="0">🏥 All Accredited Hospitals</option>
-          <?php foreach ($allHospitals as $hosp): ?>
-            <option value="<?= $hosp['id'] ?>" <?= $hospitalFilter == $hosp['id'] ? 'selected' : '' ?>>
-              <?= htmlspecialchars($hosp['name']) ?> (<?= htmlspecialchars($hosp['district'] ?: $hosp['city']) ?>)
-            </option>
-          <?php endforeach; ?>
-        </select>
-      </div>
+      <div id="triage-result-box" style="display:none; margin-top:14px; padding-top:12px; border-top:1px dashed #cbd5e1;"></div>
 
-      <!-- Sort By -->
-      <div class="filter-field-col">
-        <label for="sort-select">Sort / Rating <span style="font-weight:500;color:#94a3b8">(Optional)</span></label>
-        <select id="sort-select" name="sort" class="filter-select" onchange="this.form.submit()">
-          <option value="rating" <?= $sortBy === 'rating' ? 'selected' : '' ?>>⭐ Top Rated (সর্বোচ্চ রেটিং)</option>
-          <option value="experience" <?= $sortBy === 'experience' ? 'selected' : '' ?>>🎓 Experience (বেশি অভিজ্ঞ)</option>
-          <option value="fee_low" <?= $sortBy === 'fee_low' ? 'selected' : '' ?>>৳ Fee (কম থেকে বেশি)</option>
-          <option value="name" <?= $sortBy === 'name' ? 'selected' : '' ?>>🔤 Alphabetical (A-Z)</option>
-        </select>
-      </div>
+      <!-- Step 3: Optional Filters (All in same card) -->
+      <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:14px; margin-top:16px; padding-top:16px; border-top:1px solid #F1F5F9;">
+        <div class="filter-field-col">
+          <label for="search-input">Doctor / Specialty <span style="font-weight:500;color:#94a3b8">(Optional)</span></label>
+          <div class="filter-input-wrap">
+            <i class="bi bi-search"></i>
+            <input type="text" id="search-input" name="q" class="filter-input" placeholder="Optional: Dr. Farhana, Medicine..."
+                   value="<?= htmlspecialchars($search) ?>">
+          </div>
+        </div>
 
-      <input type="hidden" name="category" value="<?= htmlspecialchars($category) ?>">
+        <div class="filter-field-col">
+          <label for="hospital-select">Hospital / Chamber <span style="font-weight:500;color:#94a3b8">(Optional)</span></label>
+          <select id="hospital-select" name="hospital" class="filter-select" onchange="this.form.submit()">
+            <option value="0">🏥 All Accredited Hospitals</option>
+            <?php foreach ($allHospitals as $hosp): ?>
+              <option value="<?= $hosp['id'] ?>" <?= $hospitalFilter == $hosp['id'] ? 'selected' : '' ?>>
+                <?= htmlspecialchars($hosp['name']) ?> (<?= htmlspecialchars($hosp['district'] ?: $hosp['city']) ?>)
+              </option>
+            <?php endforeach; ?>
+          </select>
+        </div>
+
+        <div class="filter-field-col">
+          <label for="sort-select">Sort / Rating <span style="font-weight:500;color:#94a3b8">(Optional)</span></label>
+          <select id="sort-select" name="sort" class="filter-select" onchange="this.form.submit()">
+            <option value="rating" <?= $sortBy === 'rating' ? 'selected' : '' ?>>⭐ Top Rated (সর্বোচ্চ রেটিং)</option>
+            <option value="experience" <?= $sortBy === 'experience' ? 'selected' : '' ?>>🎓 Experience (বেশি অভিজ্ঞ)</option>
+            <option value="fee_low" <?= $sortBy === 'fee_low' ? 'selected' : '' ?>>৳ Fee (কম থেকে বেশি)</option>
+            <option value="name" <?= $sortBy === 'name' ? 'selected' : '' ?>>🔤 Alphabetical (A-Z)</option>
+          </select>
+        </div>
+      </div>
     </form>
 
-    <!-- Category Pills -->
-    <div style="margin-top:20px; padding-top:16px; border-top:1px solid #F1F5F9; display:flex; align-items:center; gap:8px; overflow-x:auto; padding-bottom:6px;">
+    <!-- Category Pills (wrap cleanly, no cutoff) -->
+    <div style="margin-top:16px; padding-top:14px; border-top:1px solid #F1F5F9; display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
       <span style="font-size:12px; font-weight:700; color:#64748B; margin-right:4px; text-transform:uppercase; letter-spacing:0.5px;">Specialty:</span>
       <a href="?category=all&district=<?= urlencode($districtFilter) ?>&hospital=<?= $hospitalFilter ?>&sort=<?= $sortBy ?>&q=<?= urlencode($search) ?>"
          class="cat-pill <?= $category === 'all' ? 'active' : '' ?>">
@@ -1254,7 +1241,7 @@ function voiceTriageInput() {
 
 async function runSmartTriage() {
   const inp = document.getElementById('triage-symptom-input');
-  const distSel = document.getElementById('triage-district-select');
+  const distSel = document.getElementById('district-select');
   const out = document.getElementById('triage-result-box');
   const symptoms = (inp.value || '').trim();
   const district = distSel ? (distSel.value || '').trim() : '';
