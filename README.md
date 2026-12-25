@@ -84,21 +84,18 @@ The figures and their sources are in the [slides](docs/MedCore-Pitch-Slides.pdf)
 
 ```mermaid
 flowchart TB
-    subgraph portals["Five portals"]
-        P[Patient]
-        D[Doctor]
-        H[Hospital]
-        L[Laboratory]
-        A[Admin]
-    end
-    portals --> G["Security gate<br/>sign-in, role, approved link, patient consent"]
-    G --> B["PHP 8 backend<br/>booking, consent, consultation, lab orders, audit"]
-    B --> DB[("Database<br/>MySQL, or SQLite for the demo")]
-    B --> F["Private files<br/>reports and scans"]
+    P[Patient] --> G
+    D[Doctor] --> G
+    H[Hospital] --> G
+    L[Laboratory] --> G
+    A[Admin] --> G
+    G["Security gate: sign-in, role, approved link, consent"] --> B["PHP 8 backend: booking, consultation, lab orders, audit"]
+    B --> DB["Database: MySQL, or SQLite for the demo"]
+    B --> F["Private files: reports and scans"]
     B --> AI["AI gateway"]
-    AI --> GM["Gemini<br/>text and images"]
-    AI --> GQ["Groq<br/>backup text model, Whisper speech"]
-    AI -. "no model answers" .-> R["Fixed safety rules"]
+    AI --> GM["Gemini: text and images"]
+    AI --> GQ["Groq: backup text, Whisper speech"]
+    AI -->|no model answers| R["Fixed safety rules"]
 ```
 
 ## Sequence diagrams
